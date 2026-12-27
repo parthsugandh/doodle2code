@@ -1,0 +1,18 @@
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: left;
+}
+
+.app h1 {
+  margin: 0 0 12px;
+}
+
+.next-step {
+  margin-top: 32px;
+  padding: 16px 20px;
+  border: 2px dashed currentColor;
+  border-radius: 18px 26px 20px 30px;
+  opacity: 0.85;
+}
