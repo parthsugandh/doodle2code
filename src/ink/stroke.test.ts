@@ -22,6 +22,13 @@ describe('strokeToPath', () => {
     expect(heightOf(path)).toBeGreaterThan(1)
   })
 
+  it('makes that dot round', () => {
+    const path = strokeToPath([[10, 10, 0.5]], true)
+    const edge = [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)]
+    const radii = edge.map((m) => Math.hypot(Number(m[1]) - 10, Number(m[2]) - 10))
+    expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(0.3)
+  })
+
   it('draws a wider line when the Pencil presses harder', () => {
     const light = heightOf(strokeToPath(flatLine(0.1), true))
     const hard = heightOf(strokeToPath(flatLine(0.9), true))

@@ -18,7 +18,10 @@ const INK_STYLE = {
  * filled in, which is how one stroke can be thin in one place and thick in another.
  */
 export function strokeToPath(points: InkPoint[], done: boolean): string {
-  const outline = getStroke(points, {
+  // Given one point, perfect-freehand adds a second one a pixel away, which makes
+  // a lopsided dot. Repeating the point ourselves gives a round one.
+  const input = points.length === 1 ? [points[0], points[0]] : points
+  const outline = getStroke(input, {
     ...INK_STYLE,
     simulatePressure: false, // use the Pencil's real pressure, not a guess from speed
     last: done, // a finished stroke reaches all the way to its last point
