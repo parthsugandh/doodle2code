@@ -1,5 +1,19 @@
+/* The app fills the window and stays still. Only the page inside it scrolls. */
+.app {
+  position: relative;
+  height: 100dvh; /* the height you can see, without Safari's bars */
+  overflow: hidden;
+}
+
+.page-scroll {
+  height: 100%;
+  overflow: hidden auto;
+}
+
+/* Outside the scrolling part, so it needs no position: fixed. After turning an iPad,
+   a fixed button could not be tapped until the page was scrolled. */
 .clear-ink {
-  position: fixed;
+  position: absolute;
   right: 20px;
   bottom: 20px;
   min-height: 44px; /* big enough to tap comfortably */

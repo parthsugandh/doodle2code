@@ -8,15 +8,17 @@ function App() {
   const [strokes, setStrokes] = useState<Stroke[]>([])
 
   return (
-    <>
-      {/* The page and the ink share one frame, so they scroll and scale together. */}
-      <PageFrame>
-        <SamplePage />
-        <InkLayer
-          strokes={strokes}
-          onStroke={(stroke) => setStrokes((all) => [...all, stroke])}
-        />
-      </PageFrame>
+    <div className="app">
+      <div className="page-scroll">
+        {/* The page and the ink share one frame, so they scroll and scale together. */}
+        <PageFrame>
+          <SamplePage />
+          <InkLayer
+            strokes={strokes}
+            onStroke={(stroke) => setStrokes((all) => [...all, stroke])}
+          />
+        </PageFrame>
+      </div>
       <button
         type="button"
         className="clear-ink"
@@ -25,7 +27,7 @@ function App() {
       >
         Clear ink
       </button>
-    </>
+    </div>
   )
 }
 

@@ -36,3 +36,6 @@ during a stroke or up to half a second after it, so a palm does not scroll.
 
 Turning the iPad cut ink off and moved the words under it. The page is now always laid
 out 1024 px wide and scaled to fit the screen, with ink stored in page positions.
+
+After a turn, "Clear ink" ignored taps until the page scrolled. We think Safari misplaced
+the `position: fixed` button, so now only the page area scrolls and the button sits outside it.
