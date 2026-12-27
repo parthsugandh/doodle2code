@@ -1,3 +1,5 @@
+<img src="src/assets/logo.svg" alt="Doodle2Code logo" width="360">
+
 # Doodle2Code
 
 Draw a web element with Apple Pencil and it lands on a live page as real HTML, CSS and SVG, keeping the shape you drew.

@@ -1,21 +1,40 @@
-/* The app fills the window and stays still. Only the page inside it scrolls. */
+/* The app fills the window and stays still: a bar on top, and the page filling the
+   rest. Only the page scrolls, so the bar needs no position: fixed. That matters on
+   an iPad: after a turn, a fixed button could not be tapped until the page scrolled. */
 .app {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100dvh; /* the height you can see, without Safari's bars */
   overflow: hidden;
 }
 
+.top-bar {
+  display: flex;
+  flex: none; /* never squash the bar to make room for the page */
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  border-bottom: 1px solid #dfe2ea;
+  background: #fff;
+  /* A stray swipe or long press on the bar should do nothing. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.logo {
+  display: block;
+  height: 36px;
+}
+
 .page-scroll {
-  height: 100%;
+  flex: 1;
+  min-height: 0; /* lets this part be shorter than the page, so it can scroll */
   overflow: hidden auto;
 }
 
-/* Outside the scrolling part, so it needs no position: fixed. After turning an iPad,
-   a fixed button could not be tapped until the page was scrolled. */
 .clear-ink {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
   min-height: 44px; /* big enough to tap comfortably */
   padding: 0 20px;
   border: 0;
@@ -23,10 +42,9 @@
   background: #1d2b53;
   color: #fff;
   font: 500 16px system-ui, sans-serif;
-  touch-action: manipulation;
 }
 
 .clear-ink:disabled {
-  background: #d5d8e0;
+  background: #e6e8ee;
   color: #596075;
 }
