@@ -2,6 +2,8 @@
 
 Draw a web element with Apple Pencil and it lands on a live page as real HTML, CSS and SVG, keeping the shape you drew.
 
+Live site: https://doodle2code.vercel.app
+
 ## The problem
 
 Website tools and AI builders turn every element into a template shape. An oval button becomes a pill, and a hand-drawn icon becomes a PNG or a stock icon. Doodle2Code keeps your exact stroke and only smooths it.
