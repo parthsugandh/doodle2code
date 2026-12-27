@@ -1,0 +1,47 @@
+import { getStroke } from 'perfect-freehand'
+
+/** One spot the Pencil touched. Pressure goes from 0 (barely) to 1 (hard). */
+export type InkPoint = [x: number, y: number, pressure: number]
+
+// These four numbers decide how the ink feels. Try changing them on the iPad.
+const INK_STYLE = {
+  size: 7, // line width in pixels at medium pressure
+  thinning: 0.6, // how much pressure changes the width (0 = not at all)
+  smoothing: 0.5, // how soft the edges are
+  streamline: 0.4, // how much wobble is removed; higher lags further behind
+}
+
+/**
+ * Turns Pencil points into the `d` text of an SVG path.
+ *
+ * The path is not a line down the middle. It is the outline around the ink,
+ * filled in, which is how one stroke can be thin in one place and thick in another.
+ */
+export function strokeToPath(points: InkPoint[], done: boolean): string {
+  const outline = getStroke(points, {
+    ...INK_STYLE,
+    simulatePressure: false, // use the Pencil's real pressure, not a guess from speed
+    last: done, // a finished stroke reaches all the way to its last point
+  })
+  if (outline.length < 3) return ''
+
+  // Joining the outline's corners with straight lines would look jagged. Instead,
+  // each corner pulls a curve (Q) that runs between the midpoints on either side.
+  const corner = (i: number) => outline[i % outline.length]
+  const midpoint = (i: number) => {
+    const [x1, y1] = corner(i)
+    const [x2, y2] = corner(i + 1)
+    return toText((x1 + x2) / 2, (y1 + y2) / 2)
+  }
+
+  let path = `M${midpoint(0)}`
+  for (let i = 1; i <= outline.length; i++) {
+    const [x, y] = corner(i)
+    path += ` Q${toText(x, y)} ${midpoint(i)}`
+  }
+  return `${path} Z`
+}
+
+function toText(x: number, y: number) {
+  return `${x.toFixed(2)},${y.toFixed(2)}`
+}

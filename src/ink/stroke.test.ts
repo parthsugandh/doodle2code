@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { strokeToPath, type InkPoint } from './stroke'
+
+/** How tall a path is, from its lowest to its highest point. */
+function heightOf(path: string) {
+  const ys = [...path.matchAll(/-?[\d.]+,(-?[\d.]+)/g)].map((m) => Number(m[1]))
+  return Math.max(...ys) - Math.min(...ys)
+}
+
+function flatLine(pressure: number): InkPoint[] {
+  return Array.from({ length: 20 }, (_, i) => [i * 10, 50, pressure])
+}
+
+describe('strokeToPath', () => {
+  it('gives an empty path for no points', () => {
+    expect(strokeToPath([], true)).toBe('')
+  })
+
+  it('turns a single tap into a closed dot', () => {
+    const path = strokeToPath([[10, 10, 0.5]], true)
+    expect(path).toMatch(/^M.*Z$/)
+    expect(heightOf(path)).toBeGreaterThan(1)
+  })
+
+  it('draws a wider line when the Pencil presses harder', () => {
+    const light = heightOf(strokeToPath(flatLine(0.1), true))
+    const hard = heightOf(strokeToPath(flatLine(0.9), true))
+    expect(hard).toBeGreaterThan(light * 1.5)
+  })
+
+  it('copes with the Pencil resting on one spot', () => {
+    const path = strokeToPath([[5, 5, 0.5], [5, 5, 0.5], [5, 5, 0]], true)
+    expect(path).not.toBe('')
+    expect(path).not.toContain('NaN')
+  })
+})
