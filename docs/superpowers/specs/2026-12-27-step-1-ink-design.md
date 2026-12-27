@@ -27,3 +27,9 @@ stroke cleanup (step 2).
 - Tests cover the path maths, pen draws, touch does not, and scrolling. Pencil feel and
   palm rejection need a check on a real iPad.
 - Hosting: Vercel, connected by the owner. It does not block the build.
+
+## Changed after the first iPad test
+
+Scrolling by hand felt rough. The layer now uses `touch-action: pan-y`, so Safari scrolls
+for fingers, with its usual glide. We cancel `touchmove` for the Pencil, and for any touch
+during a stroke or up to half a second after it, so a palm does not scroll.

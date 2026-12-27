@@ -14,7 +14,6 @@ function App() {
         <InkLayer
           strokes={strokes}
           onStroke={(stroke) => setStrokes((all) => [...all, stroke])}
-          onScroll={(by) => window.scrollBy(0, by)}
         />
       </main>
       <button

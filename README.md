@@ -44,7 +44,7 @@ The core loop needs no AI: geometry turns strokes into SVG paths, and a small ge
 | Save and export | idb-keyval and JSZip |
 | Hosting | Vercel, Netlify or GitHub Pages |
 
-Pencil input uses Pointer Events with `pointerType === 'pen'` only, reads `pressure`, `altitudeAngle` and `getCoalescedEvents()`, and sets `touch-action: none` on the drawing layer.
+Pencil input uses Pointer Events with `pointerType === 'pen'` only, reads `pressure`, `altitudeAngle` and `getCoalescedEvents()`, and sets `touch-action: pan-y` on the drawing layer so Safari scrolls for fingers. Touches from the Pencil or a resting palm are cancelled so they never scroll.
 
 ## Build steps
 
