@@ -1,0 +1,20 @@
+.ink-layer {
+  position: absolute;
+  inset: 0;
+  /* Stops Safari scrolling or zooming, so the Pencil can draw. It stops finger
+     scrolling too, which is why InkLayer scrolls by hand. */
+  touch-action: none;
+  /* No text selection or long-press menu while drawing. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ink {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #1d2b53;
+  /* The div above handles every pointer; the drawing itself never does. */
+  pointer-events: none;
+}

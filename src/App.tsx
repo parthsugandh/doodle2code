@@ -1,23 +1,31 @@
+import { useState } from 'react'
 import './App.css'
+import { InkLayer, type Stroke } from './ink/InkLayer'
+import { SamplePage } from './page/SamplePage'
 
 function App() {
+  const [strokes, setStrokes] = useState<Stroke[]>([])
+
   return (
-    <main className="app">
-      <header>
-        <h1>Doodle2Code</h1>
-        <p>
-          Draw a button, icon or logo with Apple Pencil and get real HTML, CSS
-          and SVG that keep the shape you drew.
-        </p>
-      </header>
-      <section className="next-step">
-        <h2>Step 1: ink that feels right</h2>
-        <p>
-          Next up: a drawing layer over a sample page, smoothed with
-          perfect-freehand, where only the Pencil draws.
-        </p>
-      </section>
-    </main>
+    <>
+      {/* The layer is as tall as the page and moves with it, so ink stays put. */}
+      <main className="sheet">
+        <SamplePage />
+        <InkLayer
+          strokes={strokes}
+          onStroke={(stroke) => setStrokes((all) => [...all, stroke])}
+          onScroll={(by) => window.scrollBy(0, by)}
+        />
+      </main>
+      <button
+        type="button"
+        className="clear-ink"
+        disabled={strokes.length === 0}
+        onClick={() => setStrokes([])}
+      >
+        Clear ink
+      </button>
+    </>
   )
 }
 

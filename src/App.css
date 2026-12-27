@@ -1,18 +1,22 @@
-.app {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 48px 24px;
-  text-align: left;
+.sheet {
+  position: relative;
 }
 
-.app h1 {
-  margin: 0 0 12px;
+.clear-ink {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  min-height: 44px; /* big enough to tap comfortably */
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #1d2b53;
+  color: #fff;
+  font: 500 16px system-ui, sans-serif;
+  touch-action: manipulation;
 }
 
-.next-step {
-  margin-top: 32px;
-  padding: 16px 20px;
-  border: 2px dashed currentColor;
-  border-radius: 18px 26px 20px 30px;
-  opacity: 0.85;
+.clear-ink:disabled {
+  background: #d5d8e0;
+  color: #596075;
 }

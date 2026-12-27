@@ -1,0 +1,72 @@
+.sample {
+  min-height: 1800px;
+  padding: 0 clamp(24px, 7vw, 88px) 120px;
+  background: #f7f4ec;
+  color: #40504b;
+  font: 18px/1.6 system-ui, sans-serif;
+}
+
+.sample h1,
+.sample h2,
+.sample h3,
+.sample p {
+  margin: 0;
+}
+
+.sample h1,
+.sample h2,
+.sample h3,
+.sample-brand {
+  color: #17352f;
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+
+.sample-hero {
+  padding: 40px 0 160px;
+}
+
+.sample .sample-brand {
+  margin-bottom: 120px;
+  font-size: 22px;
+}
+
+.sample h1 {
+  max-width: 12em;
+  margin-bottom: 20px;
+  font-size: clamp(40px, 7vw, 72px);
+  line-height: 1.08;
+}
+
+.sample section {
+  padding: 64px 0 100px;
+  border-top: 1px solid #cbd3c8;
+}
+
+.sample h2 {
+  margin-bottom: 24px;
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.sample section > p {
+  max-width: 34em;
+}
+
+.sample-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sample-pieces li {
+  padding: 180px 20px 20px;
+  background: #dfe6dc;
+}
+
+.sample-pieces h3 {
+  font-size: 22px;
+}
