@@ -22,6 +22,18 @@ export function InkLayer({ strokes, onStroke, onScroll }: Props) {
   const livePoints = useRef<InkPoint[]>([])
   const livePath = useRef<SVGPathElement>(null)
   const frame = useRef(0)
+  const layer = useRef<HTMLDivElement>(null)
+
+  // On iPad, Scribble (Apple's handwriting-to-text) can swallow quick Pencil strokes
+  // before we hear about them. Cancelling touchmove makes Safari leave them to us.
+  // React can't do this through onTouchMove: it listens in "passive" mode, where
+  // cancelling is not allowed. See https://mikepk.com/2020/10/iOS-safari-scribble-bug/
+  useEffect(() => {
+    const element = layer.current
+    const cancel = (event: TouchEvent) => event.preventDefault()
+    element?.addEventListener('touchmove', cancel, { passive: false })
+    return () => element?.removeEventListener('touchmove', cancel)
+  }, [])
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
@@ -39,9 +51,9 @@ export function InkLayer({ strokes, onStroke, onScroll }: Props) {
 
     // Measure from the layer's corner, not the screen's, so ink stays on its
     // spot of the page after scrolling.
-    const layer = event.currentTarget.getBoundingClientRect()
+    const corner = event.currentTarget.getBoundingClientRect()
     for (const s of samples) {
-      livePoints.current.push([s.clientX - layer.left, s.clientY - layer.top, s.pressure])
+      livePoints.current.push([s.clientX - corner.left, s.clientY - corner.top, s.pressure])
     }
 
     // However many events arrive, draw at most once per screen refresh.
@@ -79,6 +91,7 @@ export function InkLayer({ strokes, onStroke, onScroll }: Props) {
 
   return (
     <div
+      ref={layer}
       className="ink-layer"
       onPointerDown={handleDown}
       onPointerMove={handleMove}
