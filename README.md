@@ -66,7 +66,23 @@ npm install
 npm run dev
 ```
 
-`npm run build` makes a production build in `dist/`.
+`npm run build` makes a production build in `dist/`, and `npm test` runs the tests.
+
+To try it on an iPad, run `npm run dev -- --host` and open the "Network" address it
+prints, with the iPad on the same Wi-Fi. Judge smoothness on an `https` link (such as a
+Vercel preview) instead: browsers only share the Pencil's extra in-between points
+(`getCoalescedEvents()`) on secure pages.
+
+Only a pen draws, so a mouse leaves no ink.
+
+## Status
+
+Step 1 is built and tested with simulated input. It still needs its check on a real iPad:
+
+- [ ] Ink feels smooth and keeps up with the Pencil
+- [ ] Pressing harder makes a thicker line
+- [ ] A resting palm never draws and never moves the page
+- [ ] A finger scrolls, and the ink stays on its spot
 
 ## Later (v2)
 
