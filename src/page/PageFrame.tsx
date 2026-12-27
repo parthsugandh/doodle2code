@@ -1,0 +1,48 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import './PageFrame.css'
+
+// The page is always laid out this wide, then scaled to fit the screen.
+const PAGE_WIDTH = 1024
+
+/**
+ * Shows its contents like a sheet of paper: turning the iPad makes the whole sheet
+ * bigger or smaller, but nothing on it moves. That keeps ink on the words it was
+ * drawn over, and never cuts it off.
+ */
+export function PageFrame({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ scale: 1, height: 0 })
+
+  // A layout effect runs before the screen is painted, so there is no flash at the
+  // wrong size. The observer then runs again whenever the iPad turns.
+  useLayoutEffect(() => {
+    const frameElement = frame.current
+    const sheetElement = sheet.current
+    if (!frameElement || !sheetElement) return
+
+    const fit = () => {
+      const scale = frameElement.clientWidth / PAGE_WIDTH
+      // Scaling changes how the sheet looks but not the room it takes up,
+      // so the frame has to be given the scaled height.
+      setSize({ scale, height: sheetElement.offsetHeight * scale })
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(frameElement)
+    observer.observe(sheetElement)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div ref={frame} className="page-frame" style={{ height: size.height }}>
+      <main
+        ref={sheet}
+        className="sheet"
+        style={{ width: PAGE_WIDTH, transform: `scale(${size.scale})` }}
+      >
+        {children}
+      </main>
+    </div>
+  )
+}

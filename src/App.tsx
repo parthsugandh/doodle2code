@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import './App.css'
 import { InkLayer, type Stroke } from './ink/InkLayer'
+import { PageFrame } from './page/PageFrame'
 import { SamplePage } from './page/SamplePage'
 
 function App() {
@@ -8,14 +9,14 @@ function App() {
 
   return (
     <>
-      {/* The layer is as tall as the page and moves with it, so ink stays put. */}
-      <main className="sheet">
+      {/* The page and the ink share one frame, so they scroll and scale together. */}
+      <PageFrame>
         <SamplePage />
         <InkLayer
           strokes={strokes}
           onStroke={(stroke) => setStrokes((all) => [...all, stroke])}
         />
-      </main>
+      </PageFrame>
       <button
         type="button"
         className="clear-ink"

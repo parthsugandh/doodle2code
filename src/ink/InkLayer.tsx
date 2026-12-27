@@ -1,5 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import { createInputRules } from './inputRules'
+import { toPagePoint } from './pagePoint'
 import { strokeToPath, type InkPoint } from './stroke'
 import './InkLayer.css'
 
@@ -52,11 +53,12 @@ export function InkLayer({ strokes, onStroke }: Props) {
     const bundled = event.nativeEvent.getCoalescedEvents?.() ?? []
     const samples = bundled.length > 0 ? bundled : [event.nativeEvent]
 
-    // Measure from the layer's corner, not the screen's, so ink stays on its
-    // spot of the page after scrolling.
-    const corner = event.currentTarget.getBoundingClientRect()
+    // Store where the ink is on the page, not on the screen, so it stays on its
+    // spot after scrolling or turning the iPad.
+    const shown = event.currentTarget.getBoundingClientRect()
+    const pageWidth = event.currentTarget.offsetWidth
     for (const s of samples) {
-      livePoints.current.push([s.clientX - corner.left, s.clientY - corner.top, s.pressure])
+      livePoints.current.push([...toPagePoint(s, shown, pageWidth), s.pressure])
     }
 
     // However many events arrive, draw at most once per screen refresh.

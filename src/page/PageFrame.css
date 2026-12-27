@@ -1,0 +1,8 @@
+.page-frame {
+  overflow: hidden;
+}
+
+.sheet {
+  position: relative; /* the ink layer stretches to fill this */
+  transform-origin: 0 0; /* grow and shrink from the top left corner */
+}

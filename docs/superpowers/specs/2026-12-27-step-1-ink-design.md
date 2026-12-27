@@ -33,3 +33,6 @@ stroke cleanup (step 2).
 Scrolling by hand felt rough. The layer now uses `touch-action: pan-y`, so Safari scrolls
 for fingers, with its usual glide. We cancel `touchmove` for the Pencil, and for any touch
 during a stroke or up to half a second after it, so a palm does not scroll.
+
+Turning the iPad cut ink off and moved the words under it. The page is now always laid
+out 1024 px wide and scaled to fit the screen, with ink stored in page positions.

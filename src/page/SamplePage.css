@@ -1,6 +1,6 @@
 .sample {
   min-height: 1800px;
-  padding: 0 clamp(24px, 7vw, 88px) 120px;
+  padding: 0 72px 120px;
   background: #f7f4ec;
   color: #40504b;
   font: 18px/1.6 system-ui, sans-serif;
@@ -34,7 +34,7 @@
 .sample h1 {
   max-width: 12em;
   margin-bottom: 20px;
-  font-size: clamp(40px, 7vw, 72px);
+  font-size: 72px;
   line-height: 1.08;
 }
 
