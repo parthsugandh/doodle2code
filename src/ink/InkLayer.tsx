@@ -1,4 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import { isPencilTouch } from './isPencilTouch'
 import { createPointerRouter } from './pointerRouter'
 import { strokeToPath, type InkPoint } from './stroke'
 import './InkLayer.css'
@@ -27,10 +28,13 @@ export function InkLayer({ strokes, onStroke, onScroll }: Props) {
   // On iPad, Scribble (Apple's handwriting-to-text) can swallow quick Pencil strokes
   // before we hear about them. Cancelling touchmove makes Safari leave them to us.
   // React can't do this through onTouchMove: it listens in "passive" mode, where
-  // cancelling is not allowed. See https://mikepk.com/2020/10/iOS-safari-scribble-bug/
+  // cancelling is not allowed. Fingers are left alone: cancelling theirs as well made
+  // scrolling rough. See https://mikepk.com/2020/10/iOS-safari-scribble-bug/
   useEffect(() => {
     const element = layer.current
-    const cancel = (event: TouchEvent) => event.preventDefault()
+    const cancel = (event: TouchEvent) => {
+      if (isPencilTouch(event.touches)) event.preventDefault()
+    }
     element?.addEventListener('touchmove', cancel, { passive: false })
     return () => element?.removeEventListener('touchmove', cancel)
   }, [])
