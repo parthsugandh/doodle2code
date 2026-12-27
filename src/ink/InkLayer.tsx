@@ -63,7 +63,7 @@ export function InkLayer({ strokes, onStroke, onScroll }: Props) {
     // However many events arrive, draw at most once per screen refresh.
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
-      livePath.current?.setAttribute('d', strokeToPath(livePoints.current, false))
+      livePath.current?.setAttribute('d', strokeToPath(livePoints.current))
     })
   }
 
@@ -72,7 +72,7 @@ export function InkLayer({ strokes, onStroke, onScroll }: Props) {
     livePath.current?.setAttribute('d', '')
     const points = livePoints.current
     livePoints.current = []
-    if (points.length > 0) onStroke({ points, path: strokeToPath(points, true) })
+    if (points.length > 0) onStroke({ points, path: strokeToPath(points) })
   }
 
   function handleDown(event: ReactPointerEvent<HTMLDivElement>) {
