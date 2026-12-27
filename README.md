@@ -79,12 +79,15 @@ Only a pen draws, so a mouse leaves no ink.
 
 ## Status
 
-Step 1 is built and tested with simulated input. It still needs its check on a real iPad:
+**Step 1, ink that feels right, is done.** Checked on a real iPad:
 
-- [ ] Ink feels smooth and keeps up with the Pencil
-- [ ] Pressing harder makes a thicker line
-- [ ] A resting palm never draws and never moves the page
-- [ ] A finger scrolls, and the ink stays on its spot
+- [x] Ink feels smooth and keeps up with the Pencil
+- [x] Pressing harder makes a thicker line
+- [x] A resting palm never draws and never moves the page
+- [x] A finger scrolls, and the ink stays on its spot
+- [x] Turning the iPad keeps all the ink, in the right place
+
+Next is step 2, shapes that stay yours.
 
 ## Later (v2)
 
