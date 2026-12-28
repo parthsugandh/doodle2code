@@ -36,13 +36,13 @@ export function PageFrame({ children }: { children: ReactNode }) {
 
   return (
     <div ref={frame} className="page-frame" style={{ height: size.height }}>
-      <main
+      <div
         ref={sheet}
         className="sheet"
         style={{ width: PAGE_WIDTH, transform: `scale(${size.scale})` }}
       >
         {children}
-      </main>
+      </div>
     </div>
   )
 }

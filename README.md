@@ -91,7 +91,11 @@ Only a pen draws, so a mouse leaves no ink.
 - [x] A finger scrolls, and the ink stays on its spot
 - [x] Turning the iPad keeps all the ink, in the right place
 
-Next is step 2, shapes that stay yours.
+**Step 2, shapes that stay yours, is built** and waiting for its iPad test. Tap **Shapes** in the top bar to try it:
+
+- [ ] 20 shapes drawn with the Pencil keep their character
+- [ ] The Smoothness and Thickness sliders work with a finger and with the Pencil
+- [ ] Perfect picks the shape you meant
 
 ## Later (v2)
 
