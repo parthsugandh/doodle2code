@@ -151,7 +151,15 @@ Safari may clear a site's data if you have not opened it for a week.
 - [ ] Drawing on the mosaic with the Pencil works, and a finger scrolls
 - [ ] A website that was saved before is still there in `/draw/`
 
-It comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
+**The drawing page has the look of the home site**, with the shared shapes in `src/mosaic/`. To check on an iPad:
+
+- [ ] Start drawing flows from the home site into the app without a flash
+- [ ] Drawing is as quick as before, and the desk steps back while you draw
+- [ ] A new drawing pops, and shows up as a tile on the desk
+- [ ] The tiles between drawing and See website run smoothly
+- [ ] The tools are easy to read on top of the mosaic
+
+The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
 - They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any
   of those, and ask visitors first where the law requires it.

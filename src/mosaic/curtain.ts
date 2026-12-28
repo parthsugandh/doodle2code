@@ -1,0 +1,135 @@
+import { chance, pickBy } from './chance'
+import { BRIGHT, COLOR, SHAPE_NAMES, SHAPES } from './shapes'
+
+const TILE = 118 // px, about
+const GROW = 260 // ms for one tile
+const SPREAD = 200 // ms from the first tile to the last
+const FULL = 'scale(1.02)' // a little too big, so no gaps show between them
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+type Tile = { box: HTMLElement; face: Element; color: string; wait: number }
+
+let hanging = false
+
+/** Fills the screen with tiles. `wait` says when each one moves, going by how far it is from a spot. */
+function hang(x: number, y: number): { curtain: HTMLElement; tiles: Tile[] } {
+  const curtain = document.createElement('div')
+  curtain.className = 'curtain'
+  curtain.ariaHidden = 'true'
+  // Never in the way of a tap, not even while it moves.
+  curtain.style.cssText = 'position:fixed;inset:0;z-index:50;overflow:hidden;pointer-events:none'
+  const columns = Math.max(4, Math.round(innerWidth / TILE))
+  const side = innerWidth / columns
+  const rows = Math.ceil(innerHeight / side)
+  const furthest = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  const tiles = Array.from({ length: columns * rows }, (_, i): Tile => {
+    const [left, top] = [(i % columns) * side, Math.floor(i / columns) * side]
+    const color = pickBy(BRIGHT, i)
+    const front = pickBy([...BRIGHT, COLOR.ink].filter((c) => c !== color), i + 500)
+    const box = document.createElement('div')
+    box.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${side}px;height:${side}px;background:${color}`
+    const turn = Math.floor(chance(i + 900) * 4) * 90
+    box.innerHTML = `<svg viewBox="0 0 100 100" style="display:block"><path d="${SHAPES[pickBy(SHAPE_NAMES, i + 200)]}" fill="${front}" transform="rotate(${turn} 50 50)"/></svg>`
+    curtain.append(box)
+    const away = Math.hypot(left + side / 2 - x, top + side / 2 - y) / furthest
+    return { box, face: box.firstElementChild!, color, wait: away * SPREAD }
+  })
+  document.body.append(curtain)
+  return { curtain, tiles }
+}
+
+const all = (animations: Animation[]) => Promise.all(animations.map((a) => a.finished))
+const nextFrame = () => new Promise(requestAnimationFrame)
+
+function drop(tiles: Tile[]) {
+  return all(
+    tiles.map(({ box, wait }, i) =>
+      box.animate([{ transform: FULL }, { transform: `scale(0) rotate(${i % 2 ? 50 : -50}deg)` }], {
+        duration: GROW,
+        delay: wait,
+        easing: 'cubic-bezier(.6,0,.8,.4)',
+        fill: 'both',
+      }),
+    ),
+  )
+}
+
+/** Tiles grow over the screen from a spot, `change` happens behind them, and they shrink away again. */
+export async function throughCurtain(x: number, y: number, change: () => void) {
+  // A tap always counts, also while the last tiles are still falling.
+  if (hanging || calm()) return change()
+  hanging = true
+  const { curtain, tiles } = hang(x, y)
+  let changed = false
+  try {
+    await all(
+      tiles.map(({ box, wait }) =>
+        box.animate([{ transform: 'scale(0)' }, { transform: FULL }], {
+          duration: GROW,
+          delay: wait,
+          easing: 'cubic-bezier(.2,.9,.3,1)',
+          fill: 'both',
+        }),
+      ),
+    )
+    changed = true
+    change()
+    // Let the browser draw what is behind it first, so that nothing stutters.
+    await nextFrame()
+    await nextFrame()
+    await drop(tiles)
+  } finally {
+    if (!changed) change()
+    curtain.remove()
+    hanging = false
+  }
+}
+
+/** The drawing app starts as a plain blue screen, which breaks into tiles and falls apart. */
+export async function openCurtain() {
+  const root = document.documentElement
+  if (hanging || calm()) return root.classList.remove('opening')
+  hanging = true
+  const { curtain, tiles } = hang(innerWidth / 2, innerHeight / 2)
+  const settings = { duration: 260, easing: 'ease-out', fill: 'backwards' } as const
+  try {
+    const colored = tiles.flatMap(({ box, face, color, wait }) => [
+      box.animate([{ backgroundColor: COLOR.blue }, { backgroundColor: color }], { ...settings, delay: wait }),
+      face.animate([{ transform: 'scale(0) rotate(-60deg)' }, { transform: 'none' }], { ...settings, delay: wait }),
+    ])
+    root.classList.remove('opening')
+    await all(colored)
+    await drop(tiles)
+  } finally {
+    root.classList.remove('opening')
+    curtain.remove()
+    hanging = false
+  }
+}
+
+/** On the way to the drawing app: a blue circle grows from your tap until the screen is blue. */
+export function swallowInto(link: HTMLAnchorElement) {
+  link.addEventListener('click', async (event) => {
+    if (calm() || event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    const box = link.getBoundingClientRect()
+    // Pressed with a keyboard, a click has no place of its own.
+    const x = event.clientX || box.left + box.width / 2
+    const y = event.clientY || box.top + box.height / 2
+    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 10
+    const blue = document.createElement('div')
+    blue.style.cssText = `position:fixed;z-index:50;left:${x - reach}px;top:${y - reach}px;width:${2 * reach}px;height:${2 * reach}px;border-radius:50%;background:${COLOR.blue}`
+    document.body.append(blue)
+    // Coming back with the back button can show this same page again.
+    addEventListener('pageshow', () => blue.remove(), { once: true })
+    try {
+      await blue.animate([{ transform: 'scale(0)' }, { transform: 'none' }], {
+        duration: 480,
+        easing: 'cubic-bezier(.6,0,.3,1)',
+      }).finished
+    } finally {
+      location.href = link.href
+    }
+  })
+}

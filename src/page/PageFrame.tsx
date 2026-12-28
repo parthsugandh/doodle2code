@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import './PageFrame.css'
 
 // The page is always laid out this wide, then scaled to fit the screen.
@@ -35,7 +35,7 @@ export function PageFrame({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div ref={frame} className="page-frame" style={{ height: size.height }}>
+    <div ref={frame} className="page-frame" style={{ height: size.height, '--scale': size.scale } as CSSProperties}>
       <div
         ref={sheet}
         className="sheet"

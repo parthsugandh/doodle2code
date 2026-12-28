@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { SHAPES } from '../mosaic/shapes'
 import { Popover, Segments } from '../draw/Popover'
 import { MOST_SLIDES, type Site, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
@@ -151,7 +152,10 @@ export function SlideStrip(props: Props) {
         </div>
         {slides.length < MOST_SLIDES && (
           <button type="button" className="slide-add" aria-label="Add a slide" onClick={onAdd}>
-            +
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <path d={SHAPES.flower} />
+              <path className="plus" d="M50 34v32M34 50h32" />
+            </svg>
           </button>
         )}
       </nav>

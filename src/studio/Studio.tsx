@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import logo from '../assets/logo.svg'
 import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo } from '../draw/history'
 import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
+import { burst } from '../mosaic/burst'
+import { throughCurtain } from '../mosaic/curtain'
 import { PageFrame } from '../page/PageFrame'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
@@ -41,6 +44,7 @@ import './studio.css'
 import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindOf, KINDS, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
+import { Wall } from './Wall'
 import { Website } from './Website'
 
 const TAP = 8 // page units; a mark smaller than this is a tap
@@ -70,6 +74,8 @@ export function Studio({ opened }: { opened: Opened }) {
   const [siteMenu, setSiteMenu] = useState<DOMRect | null>(null)
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
+  const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
+  const [born, setBorn] = useState<number | null>(null)
   const scroller = useRef<HTMLElement>(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -105,10 +111,16 @@ export function Studio({ opened }: { opened: Opened }) {
   const closeAdding = useCallback(() => setAdding(null), [])
   const closeChanging = useCallback(() => setChanging(null), [])
 
-  const open = useCallback((id: string) => {
-    choose(null)
-    setOpenSlide(id)
-  }, [])
+  const open = useCallback(
+    (id: string) => {
+      choose(null)
+      setOpenSlide(id)
+      // A later slide comes in from the right, an earlier one from the left.
+      const [from, to] = [slide.id, id].map((one) => site.slides.findIndex((s) => s.id === one))
+      scroller.current?.style.setProperty('--come', `${to === from ? 0 : to === -1 || to > from ? 1 : -1}`)
+    },
+    [site.slides, slide.id],
+  )
 
   /** As a visitor: scrolls to a slide on this web page, or opens the page it is on. */
   const goTo = useCallback(
@@ -244,7 +256,15 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   function stopDrawing() {
-    timer.current = window.setTimeout(() => setDrawing(false), PAUSE)
+    timer.current = window.setTimeout(() => {
+      setDrawing(false)
+      const drawn = document.querySelector(`.canvas [data-thing="${fresh.current}"]`)
+      if (drawn) {
+        burst(drawn.getBoundingClientRect(), settings.color)
+        setBorn(fresh.current)
+      }
+      fresh.current = null
+    }, PAUSE)
   }
 
   function circle(on: boolean) {
@@ -289,6 +309,7 @@ export function Studio({ opened }: { opened: Opened }) {
     const added = addStroke(things, chosen?.id ?? null, points, style, settings.finish, slide.id)
     setThings(added.things)
     choose(added.id)
+    if (!things.some((t) => t.id === added.id)) fresh.current = added.id
     if (settings.recent[0] !== settings.color) {
       const others = settings.recent.filter((c) => c !== settings.color)
       change({ recent: [settings.color, ...others].slice(0, 20) })
@@ -297,6 +318,9 @@ export function Studio({ opened }: { opened: Opened }) {
 
   return (
     <div className={trying ? 'studio trying' : 'studio'}>
+      {!trying && (
+        <Wall things={site.things} slide={slide.id} height={slide.height} asleep={drawing} born={born} />
+      )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
           {trying ? (
@@ -395,10 +419,11 @@ export function Studio({ opened }: { opened: Opened }) {
           </div>
         ))}
 
-      <button type="button" className="try glass" onClick={() => {
+      <button type="button" className="try glass" onClick={(event) => {
           choose(null)
           circle(false)
-          setTrying(!trying)
+          const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
+          throughCurtain(left + width / 2, top + height / 2, () => flushSync(() => setTrying(!trying)))
         }}
       >
         {trying ? (

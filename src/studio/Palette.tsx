@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Poi
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
 import { AddIcon, CircleIcon, EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
 import { InkSlider } from './InkSlider'
+import { SHAPES, type ShapeName } from '../mosaic/shapes'
 import { SIZES, type Settings, type Tool } from './settings'
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 }
 
 const SLOP = 6
+const DABS: ShapeName[] = ['circle', 'arch', 'square', 'leaf', 'quarter'] // the shape of each color
 const STEADY = 24 // move this far before the shape may change again, so it never flickers
 const CATCH_UP = 80 // ms; how gently the tools glide under your finger when picked up
 
@@ -230,7 +232,7 @@ export function Palette(props: Props) {
           />
 
           <div className="swatches">
-            {colors.map((swatch) => (
+            {colors.map((swatch, i) => (
               <button
                 key={swatch}
                 type="button"
@@ -242,7 +244,9 @@ export function Palette(props: Props) {
                   onTool('pencil')
                   onChange({ color: swatch })
                 }}
-              />
+              >
+                <Dab shape={DABS[i % DABS.length]} />
+              </button>
             ))}
             <button
               type="button"
@@ -254,7 +258,9 @@ export function Palette(props: Props) {
                 onTool('pencil')
                 onMoreColors(event.currentTarget.getBoundingClientRect())
               }}
-            />
+            >
+              <span className="rainbow" />
+            </button>
           </div>
 
           <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
@@ -263,6 +269,17 @@ export function Palette(props: Props) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** A color, as one of the shapes from the mosaic. Its ring shows when you chose it. */
+function Dab({ shape }: { shape: ShapeName }) {
+  return (
+    <svg className="dab" viewBox="0 0 100 100" aria-hidden="true">
+      <path className="dab-ring" d={SHAPES[shape]} />
+      <path className="dab-gap" d={SHAPES[shape]} />
+      <path className="dab-color" d={SHAPES[shape]} />
+    </svg>
   )
 }
 

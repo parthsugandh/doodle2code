@@ -1,5 +1,6 @@
 import '@fontsource-variable/host-grotesk/wght.css'
 import '@fontsource/caveat/600.css'
+import { swallowInto } from '../mosaic/curtain'
 import { playOpening } from './opening'
 import { find, setUpPause, type Scene } from './scene'
 import { showRisingWords } from './risingWords'
@@ -46,6 +47,7 @@ function layout() {
 setUpTools()
 setUpPause(find('#pause'), wake)
 showRisingWords()
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/draw/"]')) swallowInto(link)
 layout()
 addEventListener('scroll', wake, { passive: true })
 document.addEventListener('visibilitychange', wake)
