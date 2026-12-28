@@ -256,6 +256,28 @@ label {
   font-size: 15px;
 }
 
+a.go {
+  text-decoration: none;
+}
+
+.go[aria-disabled='true'] {
+  background: #5a6ff0;
+}
+
+.answer.failed {
+  background: #ffdfe2;
+}
+
+.plain {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .small {
   margin-top: 16px;
   color: var(--quiet);

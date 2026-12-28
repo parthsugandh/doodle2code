@@ -1,3 +1,4 @@
+import { useAccount } from '../account/useAccount'
 import { Popover } from '../draw/Popover'
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
 /** Behind the logo: whether your work is safe, and starting again. */
 export function SiteMenu(props: Props) {
   const { anchor, saving, pageButtons, onPageButtons, draws, onDraws, onLinkLogo, onEmpty, onSample, onClose } = props
+  const account = useAccount()
   return (
     <Popover title="Your website" anchor={anchor} width={290} onClose={onClose}>
       <p className="note">
@@ -59,10 +61,17 @@ export function SiteMenu(props: Props) {
         </button>
       </div>
       <p className="note">This replaces your website. Undo brings it back until you leave.</p>
+      {account && <p className="note">Logged in as {account.email}.</p>}
       <div className="menu-rows">
-        <a className="menu-row" href="/login/">
-          Log in or sign up
-        </a>
+        {account ? (
+          <button type="button" className="menu-row" onClick={() => void account.logOut()}>
+            Log out
+          </button>
+        ) : (
+          <a className="menu-row" href="/login/">
+            Log in or sign up
+          </a>
+        )}
         <a className="menu-row" href="/">
           About Doodle2Code
         </a>

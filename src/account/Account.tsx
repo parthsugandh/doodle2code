@@ -1,15 +1,23 @@
+import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import logo from '../assets/logo.svg'
 import { swallowInto } from '../mosaic/curtain'
 import { AccountWall } from './AccountWall'
+import { arrival, cloud } from './cloud'
 import { emailProblem, passwordProblem, SHORTEST_PASSWORD } from './check'
+import { explain } from './explain'
 import { Field } from './Field'
 import { GoogleMark } from './GoogleMark'
 
 const VIEWS = {
   '/login/': { title: 'Log in', lead: 'Your websites, on all your devices.', action: 'Log in' },
   '/signup/': { title: 'Sign up', lead: 'Start on one device, carry on with another.', action: 'Sign up' },
-  '/forgot/': { title: 'Reset your password', lead: 'We email you a link to choose a new one.', action: 'Email me a link' },
+  '/forgot/': {
+    title: 'Reset your password',
+    lead: 'We email you a link to choose a new one.',
+    action: 'Email me a link',
+  },
+  '/reset/': { title: 'Choose a new password', lead: 'You stay logged in on this device.', action: 'Save my password' },
 } as const
 type View = keyof typeof VIEWS
 
@@ -24,15 +32,18 @@ export function Account() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [checked, setChecked] = useState(false) // after the first try, mistakes are pointed out
-  const [answer, setAnswer] = useState<'google' | 'form' | null>(null)
+  const [answer, setAnswer] = useState<Answer | null>(answerToLink)
+  const [busy, setBusy] = useState(false)
+  const [session, setSession] = useState<Session | null | undefined>() // undefined until we know
   const form = useRef<HTMLFormElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const { title, lead, action } = VIEWS[view]
   const isNew = view === '/signup/'
   const wantsPassword = view !== '/forgot/'
+  const wantsEmail = view !== '/reset/'
   const problems = {
-    email: emailProblem(email),
-    password: wantsPassword ? passwordProblem(password, isNew) : null,
+    email: wantsEmail ? emailProblem(email) : null,
+    password: wantsPassword ? passwordProblem(password, isNew || !wantsEmail) : null,
   }
 
   function show(next: View) {
@@ -45,6 +56,12 @@ export function Account() {
   useEffect(() => {
     document.title = `${title}: Doodle2Code`
   }, [title])
+
+  useEffect(() => {
+    if (location.hash.includes('error')) history.replaceState(null, '', location.pathname)
+    const { data } = cloud.auth.onAuthStateChange((_, now) => setSession(now))
+    return () => data.subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     const back = () => show(viewNow())
@@ -65,19 +82,53 @@ export function Account() {
     </a>
   )
 
-  function submit(event: FormEvent) {
+  /** Does what the button of this page says. Gives null when you go on to your websites. */
+  async function ask(): Promise<Answer | null> {
+    const address = email.trim()
+    if (view === '/login/') {
+      const { error } = await cloud.auth.signInWithPassword({ email: address, password })
+      return error && bad(explain(error))
+    }
+    if (view === '/signup/') {
+      const { data, error } = await cloud.auth.signUp({
+        email: address,
+        password,
+        options: { emailRedirectTo: `${location.origin}/login/` },
+      })
+      if (error) return bad(explain(error))
+      if (data.session) return null
+      return good(
+        'Check your email',
+        `We sent a link to ${address}. Open it to finish signing up. Already have an account? Then log in instead.`,
+      )
+    }
+    if (view === '/forgot/') {
+      const { error } = await cloud.auth.resetPasswordForEmail(address, { redirectTo: `${location.origin}/reset/` })
+      if (error) return bad(explain(error))
+      return good('Check your email', `If ${address} has an account, a link to choose a new password is on its way.`)
+    }
+    const { error } = await cloud.auth.updateUser({ password })
+    return error && bad(explain(error))
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busy) return
     setChecked(true)
     setAnswer(null)
     const wrong = problems.email ? 'email' : problems.password ? 'password' : null
     if (wrong) return form.current?.querySelector<HTMLInputElement>(`[name="${wrong}"]`)?.focus()
-    // Not connected yet: what was typed goes nowhere, and the password is dropped right away.
+    setBusy(true)
+    const said = await ask().catch(() => bad(explain({})))
+    if (!said) return location.assign('/draw/')
+    setBusy(false)
+    setAnswer(said)
+    if (!said.good) return
     setPassword('')
     setChecked(false)
-    setAnswer('form')
   }
 
-  const typed = answer === 'form' ? 1 : Math.min(1, (email.length + password.length) / (wantsPassword ? 30 : 20))
+  const typed = answer?.good || session ? 1 : Math.min(1, (email.length + password.length) / (wantsPassword ? 30 : 20))
   return (
     <div className="account">
       <main>
@@ -87,93 +138,128 @@ export function Account() {
           </a>
         </header>
         <div className="sheet" key={view}>
-          <p className="preview">Preview: accounts don’t work yet. Please don’t use a real password.</p>
-          <h1 ref={heading} tabIndex={-1}>
-            {title}
-          </h1>
-          <p className="lead">{lead}</p>
-
-          {wantsPassword && (
+          <p className="preview">Preview: logging in works, but your websites are not saved to your account yet.</p>
+          {session && wantsEmail && !busy ? (
+            <LoggedIn session={session} isNew={arrival.get('type') === 'signup'} />
+          ) : view === '/reset/' && session === null ? (
             <>
-              <button type="button" className="google" onClick={() => setAnswer('google')}>
-                <GoogleMark />
-                Continue with Google
-              </button>
-              <p className="or">or with your email</p>
+              <h1>This link doesn’t work anymore</h1>
+              <p className="lead">It is too old, or it was used before.</p>
+              <p className="switch-view">{to('/forgot/', 'Ask for a new link')}</p>
+            </>
+          ) : (
+            <>
+              <h1 ref={heading} tabIndex={-1}>
+                {title}
+              </h1>
+              <p className="lead">{lead}</p>
+
+              {wantsPassword && wantsEmail && (
+                <>
+                  <button
+                    type="button"
+                    className="google"
+                    onClick={() => setAnswer(good('Google is the next step', 'For now, use your email address.'))}
+                  >
+                    <GoogleMark />
+                    Continue with Google
+                  </button>
+                  <p className="or">or with your email</p>
+                </>
+              )}
+
+              <form ref={form} onSubmit={submit} noValidate>
+                {wantsEmail && (
+                  <Field
+                    label="Email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    problem={checked ? problems.email : null}
+                    onChange={setEmail}
+                  />
+                )}
+                {wantsPassword && (
+                  <Field
+                    label="Password"
+                    name="password"
+                    type="password"
+                    autoComplete={isNew || !wantsEmail ? 'new-password' : 'current-password'}
+                    value={password}
+                    hint={isNew || !wantsEmail ? `At least ${SHORTEST_PASSWORD} characters` : undefined}
+                    problem={checked ? problems.password : null}
+                    onChange={setPassword}
+                  />
+                )}
+                {view === '/login/' && <p className="forgot">{to('/forgot/', 'Forgot your password?')}</p>}
+                <button type="submit" className="go" aria-disabled={busy}>
+                  {busy ? 'One moment…' : action}
+                </button>
+              </form>
+
+              <div role="status">
+                {answer && (
+                  <p className={answer.good ? 'answer' : 'answer failed'}>
+                    {answer.title && <b>{answer.title}. </b>}
+                    {answer.text}
+                  </p>
+                )}
+              </div>
+
+              {isNew && (
+                <p className="small">
+                  By signing up you agree to the <a href="/terms/">terms</a> and the{' '}
+                  <a href="/privacy/">privacy policy</a>.
+                </p>
+              )}
+              <p className="switch-view">
+                {view === '/login/' && <>New here? {to('/signup/', 'Sign up')}</>}
+                {isNew && <>Already have an account? {to('/login/', 'Log in')}</>}
+                {view === '/forgot/' && to('/login/', 'Back to log in')}
+              </p>
             </>
           )}
-
-          <form ref={form} onSubmit={submit} noValidate>
-            <Field
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              problem={checked ? problems.email : null}
-              onChange={setEmail}
-            />
-            {wantsPassword && (
-              <Field
-                label="Password"
-                name="password"
-                type="password"
-                autoComplete={isNew ? 'new-password' : 'current-password'}
-                value={password}
-                hint={isNew ? `At least ${SHORTEST_PASSWORD} characters` : undefined}
-                problem={checked ? problems.password : null}
-                onChange={setPassword}
-              />
-            )}
-            {view === '/login/' && <p className="forgot">{to('/forgot/', 'Forgot your password?')}</p>}
-            <button type="submit" className="go">
-              {action}
-            </button>
-          </form>
-
-          <div role="status">{answer && <Answer view={view} google={answer === 'google'} />}</div>
-
-          {isNew && (
-            <p className="small">
-              By signing up you agree to the <a href="/terms/">terms</a> and the <a href="/privacy/">privacy policy</a>.
-            </p>
-          )}
-          <p className="switch-view">
-            {view === '/login/' && <>New here? {to('/signup/', 'Sign up')}</>}
-            {isNew && <>Already have an account? {to('/login/', 'Log in')}</>}
-            {view === '/forgot/' && to('/login/', 'Back to log in')}
-          </p>
         </div>
-        <footer>
-          <DrawLink>Try it without an account</DrawLink>
-        </footer>
+        <footer>{!session && <DrawLink>Try it without an account</DrawLink>}</footer>
       </main>
       <AccountWall filled={typed} />
     </div>
   )
 }
 
-/** What will happen here once accounts are connected. */
-function Answer({ view, google }: { view: View; google: boolean }) {
-  const next = google
-    ? 'you pick your Google account here, and then your websites open.'
-    : {
-        '/login/': 'your websites open.',
-        '/signup/': 'you get an email with a link to confirm your address, and then you can start.',
-        '/forgot/': 'you get an email with a link to choose a new password.',
-      }[view]
+type Answer = { good: boolean; title?: string; text: string }
+const good = (title: string, text: string): Answer => ({ good: true, title, text })
+const bad = (text: string): Answer => ({ good: false, text })
+
+/** A link from an email that is no longer valid brings you here with a reason. */
+function answerToLink(): Answer | null {
+  const code = arrival.get('error_code')
+  return code ? bad(explain({ code })) : null
+}
+
+function LoggedIn({ session, isNew }: { session: Session; isNew: boolean }) {
   return (
-    <p className="answer">
-      <b>That’s how it will work.</b> When accounts are connected, {next} Nothing was sent or saved now.
-    </p>
+    <>
+      <h1>{isNew ? 'Welcome' : 'You’re logged in'}</h1>
+      <p className="lead">
+        {isNew && 'Your email address is confirmed. '}You use {session.user.email}.
+      </p>
+      <DrawLink className="go">Open the drawing page</DrawLink>
+      <p className="switch-view">
+        <button type="button" className="plain" onClick={() => cloud.auth.signOut({ scope: 'local' })}>
+          Log out
+        </button>
+      </p>
+    </>
   )
 }
 
-function DrawLink({ children }: { children: ReactNode }) {
+function DrawLink({ children, className }: { children: ReactNode; className?: string }) {
   const link = useRef<HTMLAnchorElement>(null)
   useEffect(() => swallowInto(link.current!), [])
   return (
-    <a ref={link} href="/draw/">
+    <a ref={link} className={className} href="/draw/">
       {children}
     </a>
   )

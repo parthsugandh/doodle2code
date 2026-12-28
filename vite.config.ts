@@ -12,6 +12,7 @@ export default defineConfig({
     login: resolve(import.meta.dirname, 'login/index.html'),
     signup: resolve(import.meta.dirname, 'signup/index.html'),
     forgot: resolve(import.meta.dirname, 'forgot/index.html'),
+    reset: resolve(import.meta.dirname, 'reset/index.html'),
     privacy: resolve(import.meta.dirname, 'privacy/index.html'),
     cookies: resolve(import.meta.dirname, 'cookies/index.html'),
     terms: resolve(import.meta.dirname, 'terms/index.html'),
