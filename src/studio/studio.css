@@ -1527,6 +1527,78 @@ a.brand:active {
   text-align: left;
 }
 
+.saved {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #1e7a4c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.saved .icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
+}
+
+/* The menu behind the logo: each group on a card of its own */
+.menu-section {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #f3f4f8;
+}
+
+.menu-section h3 {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.menu-section .menu-rows {
+  margin: 4px 0 -6px;
+}
+
+.studio .menu-section .menu-row {
+  color: var(--ink);
+}
+
+.studio .menu-section .menu-row:first-child {
+  border-top: 0;
+}
+
+.menu-section .note {
+  margin-top: 8px;
+}
+
+.menu-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.studio .menu-tiles button {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  justify-items: center;
+  min-height: 76px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--hair);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio .menu-tiles button:active {
+  scale: 0.96;
+}
+
 .menu-row:disabled {
   opacity: 0.35;
 }

@@ -653,6 +653,10 @@ export function Studio({ opened }: { opened: Opened }) {
               anchor={siteMenu}
               saving={saving}
               draws={draws}
+              onTemplate={() => {
+                setSiteMenu(null)
+                openDesigning()
+              }}
               onLinkLogo={() => {
                 setSiteMenu(null)
                 setLinking({ from: { logo: true }, anchor: anchorFor({ logo: true }), typing: false })
