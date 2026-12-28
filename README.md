@@ -23,6 +23,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Draw over a live page | The page runs in a frame under a transparent drawing layer. Pencil draws; a finger scrolls and taps. |
 | 4 element types | Button, icon, logo and box (a card or section background). You pick the type before drawing. |
 | Shape kept, not snapped | Strokes are cleaned and smoothed into curves. An oval stays an oval. A smoothness slider sets how much. |
+| Perfect shapes, if you ask | Any shape can switch to an exact circle, oval, square, rectangle, triangle or line. Off by default. |
+| Line thickness | One slider for the Pencil and for the outlines of finished shapes. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |
@@ -40,7 +42,7 @@ The core loop needs no AI: geometry turns strokes into SVG paths, and a small ge
 | App | Vite, React, TypeScript |
 | State and undo | Zustand with a simple command stack |
 | Ink | perfect-freehand (real Pencil pressure) |
-| Cleanup | simplify-js |
+| Cleanup | Our own: even spacing, light averaging and corner finding |
 | Curve fitting | fit-curve (Schneider's algorithm; its error setting is the smoothness slider) |
 | Color | culori (OKLCH palette suggestions and contrast checks) |
 | Save and export | idb-keyval and JSZip |
