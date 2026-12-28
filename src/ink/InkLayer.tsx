@@ -11,11 +11,12 @@ export type Stroke = {
 
 type Props = {
   strokes: Stroke[]
+  thickness: number // for new strokes; finished ones keep their own
   onStroke: (stroke: Stroke) => void
 }
 
 /** A see-through sheet over the page. The Pencil draws on it; the browser scrolls it for fingers. */
-export function InkLayer({ strokes, onStroke }: Props) {
+export function InkLayer({ strokes, thickness, onStroke }: Props) {
   // Refs hold values that change many times a second. Unlike state, changing
   // one doesn't make React redraw, which keeps the ink close to the Pencil.
   const rulesRef = useRef<ReturnType<typeof createInputRules> | null>(null)
@@ -64,7 +65,7 @@ export function InkLayer({ strokes, onStroke }: Props) {
     // However many events arrive, draw at most once per screen refresh.
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
-      livePath.current?.setAttribute('d', strokeToPath(livePoints.current))
+      livePath.current?.setAttribute('d', strokeToPath(livePoints.current, thickness))
     })
   }
 
@@ -73,7 +74,7 @@ export function InkLayer({ strokes, onStroke }: Props) {
     livePath.current?.setAttribute('d', '')
     const points = livePoints.current
     livePoints.current = []
-    if (points.length > 0) onStroke({ points, path: strokeToPath(points) })
+    if (points.length > 0) onStroke({ points, path: strokeToPath(points, thickness) })
   }
 
   function handleDown(event: ReactPointerEvent<HTMLDivElement>) {

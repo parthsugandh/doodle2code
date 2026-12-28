@@ -35,6 +35,13 @@ describe('strokeToPath', () => {
     expect(hard).toBeGreaterThan(light * 1.5)
   })
 
+  it('follows the chosen thickness', () => {
+    const thin = heightOf(strokeToPath(flatLine(0.5), 4))
+    const thick = heightOf(strokeToPath(flatLine(0.5), 12))
+    expect(thin).toBeCloseTo(4, 0)
+    expect(thick).toBeCloseTo(12, 0)
+  })
+
   it('reaches the Pencil tip, even in a fast stroke', () => {
     const fast: InkPoint[] = Array.from({ length: 10 }, (_, i) => [i * 20, 50, 0.5])
     const xs = [...strokeToPath(fast).matchAll(/(-?[\d.]+),/g)].map((m) => Number(m[1]))
