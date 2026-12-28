@@ -31,11 +31,15 @@ export function useSettings() {
   const [settings, setSettings] = useState(load)
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
-    } catch {
-      // Storage can be full or turned off. Drawing still works; it just won't remember.
-    }
+    // Saving makes the browser wait, so do it once things have settled, not mid-animation.
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+      } catch {
+        // Storage can be full or turned off. Drawing still works; it just won't remember.
+      }
+    }, 800)
+    return () => clearTimeout(timer)
   }, [settings])
 
   const change = (part: Partial<Settings>) => setSettings((all) => ({ ...all, ...part }))

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
 import { EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
+import { InkSlider } from './InkSlider'
 import { SIZES, type Settings, type Tool } from './settings'
 
 type Props = {
@@ -81,7 +82,7 @@ export function Palette(props: Props) {
   function down(event: PointerEvent<HTMLDivElement>) {
     if (drag.current) return // a second finger changes nothing
     // Sliders and buttons keep their own touches; everything else is a handle.
-    if (!small && (event.target as Element).closest('button, input')) return
+    if (!small && (event.target as Element).closest('button, [role=slider]')) return
     const { clientX: x, clientY: y, pointerId } = event
     drag.current = {
       pointerId,
@@ -152,7 +153,8 @@ export function Palette(props: Props) {
           {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
         </button>
 
-        <div className={isUpright(carriedTo ?? spot) ? 'palette-tools upright' : 'palette-tools'}
+        <div
+          className={isUpright(carriedTo ?? spot) ? 'palette-tools upright' : 'palette-tools'}
           role="toolbar"
           aria-label="Tools"
           inert={closed}
@@ -186,20 +188,16 @@ export function Palette(props: Props) {
             </button>
           </div>
 
-          <span className="wedge-room">
-            <input
-              type="range"
-              className="wedge"
-              aria-label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
-              min={min}
-              max={max}
-              value={size}
-              onChange={(event) => {
-                const value = Number(event.target.value)
-                onChange(tool === 'pencil' ? { size: value } : { eraser: value })
-              }}
-            />
-          </span>
+          <InkSlider
+            key={tool}
+            label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
+            min={min}
+            max={max}
+            value={size}
+            color={tool === 'pencil' ? color : null}
+            upright={isUpright(carriedTo ?? spot)}
+            onChange={(value) => onChange(tool === 'pencil' ? { size: value } : { eraser: value })}
+          />
 
           <div className="swatches">
             {colors.map((swatch) => (

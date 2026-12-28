@@ -71,7 +71,7 @@
 
 /* Frosted glass, for everything that floats. */
 .glass {
-  background: #fbfcffd1;
+  background: #fbfcffb3;
   box-shadow:
     inset 0 0 0 0.5px #fff,
     0 0 0 0.5px #14161c1f,
@@ -163,7 +163,14 @@
   position: absolute;
   overflow: hidden;
   border-radius: 38px;
-  background: #fbfcffa6; /* clearer than the other glass, so the page shows through */
+  background: linear-gradient(#ffffff80, #f4f7ff59); /* clear, so the page shows through */
+  box-shadow:
+    inset 0 1px 0.5px #ffffffe6,
+    inset 0 0 0 1px #ffffff73,
+    0 0 0 0.5px #14161c26,
+    0 10px 28px -6px #14161c38;
+  -webkit-backdrop-filter: blur(16px) saturate(1.9);
+  backdrop-filter: blur(16px) saturate(1.9);
   touch-action: none; /* dragging it never scrolls the page */
   translate: -50% -50%;
   transition:
@@ -172,12 +179,8 @@
     scale 0.4s var(--glide);
 }
 
-/* Blurring the page behind something that moves is heavy work, so skip it while carried. */
 .palette.carried {
-  background: #f7f9fff5;
   scale: 1.04;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .palette-held,
@@ -195,6 +198,15 @@
 .palette:not(.closed) .palette-held,
 .palette.closed .palette-tools {
   opacity: 0;
+}
+
+/* Once faded out, leave it out completely, so there is less to draw while you drag. */
+.palette:not(.closed) .palette-held,
+.palette.closed .palette-tools {
+  visibility: hidden;
+  transition:
+    opacity 0.18s ease-out,
+    visibility 0s 0.18s;
 }
 
 .palette-tools {
@@ -402,50 +414,163 @@
   height: 38px;
 }
 
-/* A slider that gets thicker to the right, like the line it sets. */
-.wedge-room {
+/* A line of ink that swells from thin to thick, with a glass bead to slide along it. */
+.ink-slider {
   display: grid;
   flex: 1;
   place-items: center;
-  min-width: 70px;
-  max-width: 130px;
+  min-width: 84px;
+  max-width: 136px;
+  height: 64px;
+  touch-action: none;
 }
 
-.wedge {
+.ink-rail {
+  position: relative;
   width: 100%;
+  height: 36px;
 }
 
-.upright .wedge-room {
+.upright .ink-slider {
   flex: none;
   min-width: 0;
-  width: 44px;
+  width: 64px;
   height: 116px;
 }
 
-.studio .upright .wedge {
+.upright .ink-rail {
   width: 116px;
-  margin: 0 -36px; /* it is laid out lying down, then turned upright */
+  margin: 0 -26px; /* laid out lying down, then turned */
   rotate: -90deg;
 }
 
-.studio .wedge {
-  height: 44px;
-  margin: 0;
-  appearance: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23626a80' d='M1 3.6L97 .4Q100 5 97 9.6L1 6.4Q0 5 1 3.6z'/%3E%3C/svg%3E")
-    center / 100% 16px no-repeat;
+.ink-rail svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.wedge::-webkit-slider-thumb {
-  width: 26px;
-  height: 26px;
-  border: 0;
+.rail-empty {
+  fill: #14161c;
+  fill-opacity: 0.2;
+}
+
+.rail-ink {
+  stroke: #14161c;
+  stroke-opacity: 0.22;
+  stroke-width: 0.75;
+}
+
+.bead-place {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.bead {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
   border-radius: 50%;
-  background: #fff;
+  background: radial-gradient(circle at 34% 26%, #fff 30%, #eef1f8 62%, #d3d9e6);
   box-shadow:
-    inset 0 0 0 2.5px var(--blue),
-    0 3px 8px #14161c4d;
-  appearance: none;
+    inset 0 0 0 1px #fff,
+    0 0 0 0.5px #14161c40,
+    0 4px 10px #14161c40;
+  transition: scale 0.35s var(--spring);
+}
+
+.held .bead {
+  scale: 1.18;
+}
+
+/* How thick the line is, in its own colour. */
+.bead span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #14161c38;
+}
+
+.ink-bubble-place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 7;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ink-bubble {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 88px;
+  border-radius: 28px;
+  background: linear-gradient(#fff, #f1f4fb);
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 0 0 0.5px #14161c26,
+    0 12px 30px -6px #14161c4d;
+  animation: bubble 0.35s var(--spring);
+}
+
+.ink-bubble.from-bottom {
+  transform: translate(-50%, calc(-100% - 50px));
+  transform-origin: 50% 100%;
+}
+
+.ink-bubble.from-top {
+  transform: translate(-50%, 50px);
+}
+
+.ink-bubble.from-left {
+  transform: translate(50px, -50%);
+}
+
+.ink-bubble.from-right {
+  transform: translate(calc(-100% - 50px), -50%);
+}
+
+.ink-bubble svg {
+  overflow: visible;
+}
+
+.ink-bubble path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink-bubble .sample-edge {
+  stroke: #14161c;
+  stroke-opacity: 0.3;
+}
+
+.ink-bubble:has(.rubber) {
+  height: 132px;
+}
+
+.rubber {
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fff, #e4e7ef);
+  box-shadow:
+    0 0 0 1px #14161c2e,
+    0 4px 12px #14161c26;
+}
+
+@keyframes bubble {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
 }
 
 .swatch {

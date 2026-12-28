@@ -41,6 +41,7 @@ export function Studio() {
       record(all, all.present.map((t) => (t.id === thing.id ? thing : t)), gesture),
     )
   }, [])
+  const chooseNothing = useCallback(() => choose(null), [])
   const goTo = useCallback((section: string) => {
     document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' })
   }, [])
@@ -89,7 +90,7 @@ export function Studio() {
           >
             {(shown) => (
               <>
-                <SamplePage onTap={() => choose(null)} />
+                <SamplePage onTap={chooseNothing} />
                 {shown.map((thing) => (
                   <ThingView
                     key={thing.id}

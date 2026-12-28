@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Pot } from './Pot'
 import { PAGE_SECTIONS } from './sections'
 import './SamplePage.css'
@@ -9,7 +10,7 @@ const pieces = [
 ] as const
 
 /** A made-up page to add things to. Later you can open your own. */
-export function SamplePage({ onTap }: { onTap?: () => void }) {
+export const SamplePage = memo(function SamplePage({ onTap }: { onTap?: () => void }) {
   return (
     <div className="sample" onClick={onTap}>
       <header className="sample-hero">
@@ -46,4 +47,4 @@ export function SamplePage({ onTap }: { onTap?: () => void }) {
       </section>
     </div>
   )
-}
+})
