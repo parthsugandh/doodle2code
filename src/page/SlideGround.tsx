@@ -1,8 +1,10 @@
 import { memo, type CSSProperties, type ReactNode } from 'react'
 import { LinkTo } from '../studio/LinkTo'
+import { paletteOf, type Design } from '../studio/designs'
 import { Photo } from '../studio/Photo'
 import { PAGE_PARTS, type PagePart } from './parts'
 import { Scene, Tower } from './Scene'
+import { SlideArt } from './SlideArt'
 import './SlideGround.css'
 
 // The ids are from an older sample. They have to stay: saved websites keep your words and pictures by them.
@@ -30,6 +32,7 @@ const services = [
 type Props = {
   ground: PagePart | 'empty'
   height: number
+  design?: Design
   links?: Record<string, string>
   words?: Record<string, string> // instead of the sample's own
   pictures?: Record<string, string>
@@ -37,9 +40,9 @@ type Props = {
   onGo?: (slide: string) => void // only in the finished website, where links work
 }
 
-/** What a slide shows before you draw on it: nothing, or a part of the sample website. */
+/** What a slide shows before you draw on it: nothing, the background of its template, or a part of the sample website. */
 export const SlideGround = memo(function SlideGround(props: Props) {
-  const { ground, height, links, words, pictures, onTap, onGo } = props
+  const { ground, height, design, links, words, pictures, onTap, onGo } = props
   /** Marks a part you can circle, and makes it a real link in the finished website. */
   const part = (id: string, name: string) => ({
     'data-part': id,
@@ -70,9 +73,11 @@ export const SlideGround = memo(function SlideGround(props: Props) {
   return (
     <div
       className="ground"
-      style={{ '--height': `${height}px` } as CSSProperties}
+      style={{ '--height': `${height}px`, background: design && paletteOf(design).paper } as CSSProperties}
       onClick={(event) => onTap?.(event.clientX, event.clientY)}
     >
+      {ground === 'empty' && design && <SlideArt design={design} height={height} />}
+
       {ground === 'top' && (
         <header className="sample-hero">
           <p className="sample-brand" {...part('brand', 'Logo')} {...change('brand', 'Logo')}>

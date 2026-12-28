@@ -172,6 +172,15 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] The tiles between drawing and See website run smoothly
 - [x] The tools are easy to read on top of the mosaic
 
+**Templates are built**, and are waiting for a test on an iPad, a phone and a laptop:
+
+- [ ] An empty slide offers eight layouts, and drawing over them makes them go away
+- [ ] A template changes its colors, letters, layout and background, and keeps what you changed yourself
+- [ ] A button can be added in twelve styles
+- [ ] The names under the icons make it clear what each one does
+- [ ] Lifting the Pencil after a long line no longer makes the app wait
+- [ ] The guide on the home page is clear to someone who has never designed anything
+
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
 - They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any

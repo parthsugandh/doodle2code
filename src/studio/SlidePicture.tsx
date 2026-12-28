@@ -16,6 +16,7 @@ export const SlidePicture = memo(
         <SlideGround
           ground={props.slide.ground}
           height={props.slide.height}
+          design={props.slide.design}
           words={props.slide.words}
           pictures={props.slide.pictures}
         />

@@ -12,18 +12,19 @@ import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
 import { isUpright } from './dock'
-import { LinkArrowIcon, PictureIcon, PlayIcon, WordsIcon } from './icons'
+import { ButtonIcon, HideIcon, LinkArrowIcon, PictureIcon, PlayIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen } from './hands'
 import { openOwnFonts } from './ownFonts'
 import { addPicture } from './pictures'
-import { createReady, type ReadyShape, type ReadyUse } from './readyShapes'
+import { sizeOfText } from './measure'
 import { ShapesCard } from './ShapesCard'
 import { Popover } from '../draw/Popover'
 import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
 import { pickCircled } from './circle'
-import { fontReady, fontStyle, widestWords, type WordStyle } from './fonts'
+import { paletteOf, type Design, type Look } from './designs'
+import { fontReady, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
 import { LinkTo } from './LinkTo'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
@@ -47,6 +48,8 @@ import { SlideStrip } from './SlideStrip'
 import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
+import { fillSlide, redesign, styleReady, type LayoutName } from './templates'
+import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
@@ -55,6 +58,7 @@ import { Website } from './Website'
 
 const TAP = 8 // page units; a mark smaller than this is a tap
 const NUDGE = 48 // page units
+const HALF = 110 // page units; about half as wide as a new button
 const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
 
 /** The whole app: the slide you are drawing, with the tools floating over it. */
@@ -76,6 +80,8 @@ export function Studio({ opened }: { opened: Opened }) {
   const [adding, setAdding] = useState<DOMRect | null>(null)
   const [shaping, setShaping] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
+  const [designing, setDesigning] = useState<Designing | null>(null)
+  const designs = useRef(0) // counts, so that every time is its own step to undo
   const [notice, setNotice] = useState('')
   const writing = useRef(0) // goes up when you finish writing, so that undo never goes back further
   const pictureInput = useRef<HTMLInputElement>(null)
@@ -121,6 +127,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
   const closeShaping = useCallback(() => setShaping(null), [])
+  const closeDesigning = useCallback(() => setDesigning(null), [])
   const removeThing = useCallback(
     (id: number, gesture?: string) =>
       update((all) => ({ ...all, things: all.things.filter((t) => t.id !== id) }), gesture),
@@ -178,7 +185,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [shown, trying])
 
   // With a keyboard, Backspace does the same as the bin.
-  const canDelete = chosen && !changing && !linking && !pull && !trying ? chosen.id : null
+  const canDelete = chosen && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
   useEffect(() => {
     if (canDelete === null) return
     const press = (event: KeyboardEvent) => {
@@ -192,7 +199,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [canDelete, removeThing])
 
   // With a keyboard, undo works as in any other app. Renewed every time, so it always knows the latest work.
-  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !shaping && !siteMenu && !colorAnchor
+  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !shaping && !designing && !siteMenu && !colorAnchor
   useEffect(() => {
     if (!canUndoByKey) return
     const press = (event: KeyboardEvent) => {
@@ -244,7 +251,7 @@ export function Studio({ opened }: { opened: Opened }) {
     // Boxes and photos are meant to have other things on top of them.
     const others = things.filter((t) => kindOf(t) !== 'box' && t.content?.type !== 'picture').map(placeOf)
     const free = (at: number) =>
-      others.every((o) => x < o.left || x > o.left + o.width || at < o.top - NUDGE || at > o.top + o.height + NUDGE)
+      others.every((o) => x + HALF < o.left || x - HALF > o.left + o.width || at < o.top - NUDGE || at > o.top + o.height + NUDGE)
     const steps = Array.from({ length: 40 }, (_, i) => (i % 2 ? i + 1 : -i) * (NUDGE / 2))
     const spots = steps.map((step) => y + step).filter((at) => at > 80 && at < slide.height - 80 && inSight([x, at]))
     return [x, spots.find(free) ?? y]
@@ -261,7 +268,7 @@ export function Studio({ opened }: { opened: Opened }) {
   function addWords() {
     setAdding(null)
     const words = { text: 'Your words', font: 'heading' as const }
-    const color = slide.ground === 'work' ? '#ffffff' : '#14161c'
+    const color = slide.design ? paletteOf(slide.design).ink : slide.ground === 'work' ? '#ffffff' : '#14161c'
     const size = sizeOfText(words)
     const [left, top] = toScreen(freeSpot())
     const { zoom } = canvasOnScreen()
@@ -269,9 +276,10 @@ export function Studio({ opened }: { opened: Opened }) {
     setChanging({ thing: addContent({ type: 'text', ...words, color, ...size }), anchor: beside(anchor, 310) })
   }
 
-  function addShape(shape: ReadyShape, use: ReadyUse) {
+  function addShape(make: (slide: string, spot: Point) => Thing) {
     setShaping(null)
-    const thing = createReady(shape, use, settings.color, slide.id, freeSpot())
+    setTool('pencil')
+    const thing = make(slide.id, freeSpot())
     update((all) => ({ ...all, things: [...all.things, thing] }))
     choose(thing.id)
   }
@@ -311,6 +319,37 @@ export function Studio({ opened }: { opened: Opened }) {
     } catch {
       setNotice('That file could not be opened as a picture.')
     }
+  }
+
+  const isBlank = slide.ground === 'empty' && !slide.design && things.length === 0
+  // A new slide follows the ones you already gave a template.
+  const siteLook = useMemo<Look | null>(() => {
+    const design = site.slides.findLast((s) => s.design)?.design
+    return design ? { palette: design.palette, style: design.style } : null
+  }, [site.slides])
+
+  function openDesigning() {
+    choose(null)
+    circle(false)
+    setAdding(null)
+    const free = slide.ground === 'empty' && things.length === 0
+    setDesigning({ fills: free ? slide.id : null, step: `design ${(designs.current += 1)}` })
+  }
+
+  /** Puts a template on this slide while it is still free, and on a new one otherwise. */
+  function pickTemplate(layout: LayoutName, look: Look | null) {
+    const step = designing?.step ?? `design ${(designs.current += 1)}`
+    const free = designing ? designing.fills : slide.id
+    const { site: roomy, id } = free ? { site, id: free } : addSlide(site, slide.id)
+    update(() => fillSlide(roomy, id, layout, look, sizeOfText), step)
+    if (!free) open(id)
+    // The card stays, to try others and to pick the colors. It all counts as one step to undo.
+    setDesigning({ fills: id, step })
+  }
+
+  async function changeDesign(design: Design) {
+    await styleReady(design)
+    update((all) => redesign(all, slide.id, design, sizeOfText), designing?.step)
   }
 
   /** Undo or redo, and show the slide where it happened. */
@@ -433,6 +472,11 @@ export function Studio({ opened }: { opened: Opened }) {
     stopDrawing()
     const [x, y] = points[0]
     if (sizeOf(points.map((p) => [p[0], p[1]])) < TAP) {
+      if (isBlank) {
+        const under = document.elementFromPoint(...toScreen([x, y]))
+        const template = under?.closest<HTMLElement>('.starter [data-template]')?.dataset.template
+        if (template) return pickTemplate(template as LayoutName, siteLook)
+      }
       const tapped = thingAt(things, [x, y])
       // A tap chooses a thing. On the chosen thing it is a dot, such as an eye.
       if (!tapped) return tapSlide(...toScreen([x, y]))
@@ -449,7 +493,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div className={trying ? 'studio trying' : 'studio'}>
+    <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={slide.id} height={slide.height} asleep={drawing} born={born} />
       )}
@@ -476,11 +520,20 @@ export function Studio({ opened }: { opened: Opened }) {
                       <SlideGround
                         ground={slide.ground}
                         height={slide.height}
+                        design={slide.design}
                         links={slide.links}
                         words={slide.words}
                         pictures={slide.pictures}
                         onTap={tapSlide}
                       />
+                      {isBlank && (
+                        <Starter
+                          look={siteLook}
+                          asleep={drawing}
+                          draws={draws}
+                          onPick={(layout) => pickTemplate(layout, siteLook)}
+                        />
+                      )}
                       {shown.map((thing) => (
                         <ThingView
                           key={thing.id}
@@ -527,6 +580,7 @@ export function Studio({ opened }: { opened: Opened }) {
               current={slide.id}
               onOpen={open}
               onAdd={() => addAnd((all) => addSlide(all, slide.id))}
+              onDesign={openDesigning}
               onCopy={(id) => addAnd((all) => copySlide(all, id))}
               onDelete={(id) => {
                 const left = removeSlide(site, id)
@@ -568,9 +622,9 @@ export function Studio({ opened }: { opened: Opened }) {
         )}
       </button>
 
-      {trying && pages.length > 1 && !site.hidePageButtons && (
+      {trying && pages.length > 1 && (
         <nav className="web-pages glass" aria-label="Web pages">
-          {pages.map((p) => (
+          {!site.hidePageButtons && pages.map((p) => (
             <button
               key={p[0].id}
               type="button"
@@ -580,6 +634,15 @@ export function Studio({ opened }: { opened: Opened }) {
               {p[0].name || 'Untitled'}
             </button>
           ))}
+          {/* For you, not for visitors, just like the button to go back. */}
+          <button
+            type="button"
+            className="page-buttons-switch"
+            aria-label={site.hidePageButtons ? 'Show the page buttons' : 'Hide the page buttons'}
+            onClick={() => update((all) => ({ ...all, hidePageButtons: !all.hidePageButtons }))}
+          >
+            {site.hidePageButtons ? <ShowIcon /> : <HideIcon />}
+          </button>
         </nav>
       )}
 
@@ -589,14 +652,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <SiteMenu
               anchor={siteMenu}
               saving={saving}
-              pageButtons={!site.hidePageButtons}
-              onPageButtons={(shown) => update((all) => ({ ...all, hidePageButtons: !shown }))}
               draws={draws}
-              onDraws={(on) => {
-                circle(false)
-                setTool('pencil')
-                change({ draws: on })
-              }}
               onLinkLogo={() => {
                 setSiteMenu(null)
                 setLinking({ from: { logo: true }, anchor: anchorFor({ logo: true }), typing: false })
@@ -606,7 +662,7 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeSiteMenu}
             />
           )}
-          {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && (
+          {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
@@ -638,6 +694,11 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           <Palette
             draws={draws}
+            onDraws={(on) => {
+              circle(false)
+              setTool('pencil')
+              change({ draws: on })
+            }}
             onWords={addWords}
             onPicture={() => askForPicture(null)}
             onShapes={setShaping}
@@ -702,9 +763,20 @@ export function Studio({ opened }: { opened: Opened }) {
             <ShapesCard
               anchor={shaping}
               beside={isUpright(settings.spot)}
-              color={settings.color}
+              colors={[...(slide.design ? [paletteOf(slide.design).main] : []), settings.color]}
               onPick={addShape}
               onClose={closeShaping}
+            />
+          )}
+          {designing && (
+            <TemplatesCard
+              design={slide.design}
+              look={siteLook}
+              ownBackground={slide.ground === 'empty'}
+              fills={designing.fills !== null}
+              onPick={pickTemplate}
+              onDesign={changeDesign}
+              onClose={closeDesigning}
             />
           )}
           {adding && (
@@ -717,6 +789,21 @@ export function Studio({ opened }: { opened: Opened }) {
                 <button type="button" className="menu-row" onClick={() => addWords()}>
                   <WordsIcon />
                   Words
+                </button>
+                <button
+                  type="button"
+                  className="menu-row"
+                  onClick={() => {
+                    setShaping(adding)
+                    setAdding(null)
+                  }}
+                >
+                  <ButtonIcon />
+                  Button or shape
+                </button>
+                <button type="button" className="menu-row" onClick={openDesigning}>
+                  <TemplateIcon />
+                  Template
                 </button>
               </div>
             </Popover>
@@ -885,18 +972,8 @@ function inSight(spot: Point) {
 
 type Words = Extract<Content, { type: 'text' }>
 
-/** How much room words take, measured with the real letters. */
-function sizeOfText({ text, ...look }: WordStyle & { text: string }) {
-  const ruler = document.createElement('span')
-  ruler.className = `text text-${look.font} text-ruler`
-  Object.assign(ruler.style, fontStyle(look), { maxWidth: `${widestWords(look)}px` })
-  // A last empty line only counts when something is on it.
-  ruler.textContent = text.endsWith('\n') || text === '' ? `${text}\u200b` : text
-  document.querySelector('.studio')!.append(ruler)
-  const { width, height } = ruler.getBoundingClientRect()
-  ruler.remove()
-  return { width: Math.max(24, Math.ceil(width) + 1), height: Math.ceil(height) }
-}
+/** While you pick a template: the slide it goes on, or null for a new one, and one name for the step to undo. */
+type Designing = { fills: string | null; step: string }
 
 type Linking = { from: LinkFrom; anchor: DOMRect; typing: boolean }
 

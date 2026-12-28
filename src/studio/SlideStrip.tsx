@@ -9,6 +9,7 @@ type Props = {
   current: string
   onOpen: (id: string) => void
   onAdd: () => void
+  onDesign: () => void // templates, colors and background
   onCopy: (id: string) => void
   onDelete: (id: string) => void
   onMove: (id: string, to: number) => void
@@ -213,6 +214,7 @@ function SlideMenu({ slide, anchor, onClose, ...props }: MenuProps) {
         </>
       )}
       <div className="menu-rows">
+        {row('Template and colors', props.onDesign)}
         {row('Move earlier', () => props.onMove(slide.id, at - 1), at === 0)}
         {row('Move later', () => props.onMove(slide.id, at + 1), at === slides.length - 1)}
         {row('Copy slide', () => props.onCopy(slide.id), slides.length >= MOST_SLIDES)}

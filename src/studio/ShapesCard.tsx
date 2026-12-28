@@ -1,43 +1,80 @@
 import { useState } from 'react'
-import { readableOn } from '../draw/color'
 import { Popover, Segments } from '../draw/Popover'
-import { outlineFor, READY_SHAPES, type ReadyShape, type ReadyUse } from './readyShapes'
+import { BRIGHT, COLOR } from '../mosaic/shapes'
+import { BUTTON_STYLES, createButton } from './buttonStyles'
+import { createReady, outlineFor, READY_SHAPES, type ReadyShape, type ReadyUse } from './readyShapes'
+import { Swatches } from './Swatches'
+import { ThingLook } from './ThingLook'
+import { placeOf, type Thing } from './things'
 
-const USES: Record<ReadyUse, string> = { button: 'Button', icon: 'Plain shape' }
-const WIDE = { square: [44, 44], rectangle: [76, 34], rounded: [76, 34], circle: [46, 46] } as const
+const USES: Record<ReadyUse, string> = { button: 'Buttons', icon: 'Plain shapes' }
+const DRAWN = {
+  square: [44, 44],
+  rectangle: [76, 34],
+  rounded: [76, 40],
+  pill: [76, 30],
+  circle: [46, 46],
+} as const
+const ROOM = [96, 40] // a button fits in this, in the middle of its picture
 
 type Props = {
   anchor: DOMRect
   beside: boolean
-  color: string
-  onPick: (shape: ReadyShape, use: ReadyUse) => void
+  colors: string[] // the first one is on
+  onPick: (make: (slide: string, spot: [number, number]) => Thing) => void
   onClose: () => void
 }
 
-/** Ready-made shapes, for where there is no Pencil. */
-export function ShapesCard({ anchor, beside, color, onPick, onClose }: Props) {
+/** Ready-made buttons in every style, and plain shapes. */
+export function ShapesCard({ anchor, beside, colors, onPick, onClose }: Props) {
   const [use, setUse] = useState<ReadyUse>('button')
+  const [color, setColor] = useState(colors[0])
+  // One color more than fits in the row would start a second one.
+  const choices = [...new Set([...colors, ...BRIGHT, COLOR.ink])].slice(0, 7)
   return (
-    <Popover title="Shapes" anchor={anchor} beside={beside} width={300} onClose={onClose}>
+    <Popover title="Shapes" anchor={anchor} beside={beside} width={350} onClose={onClose}>
       <Segments label="What it is" options={USES} value={use} onChange={setUse} />
+      <Swatches label="Color" colors={choices} value={color} onPick={setColor} />
       <div className="ready-shapes">
-        {(Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
-          const [width, height] = WIDE[shape]
-          return (
-            <button key={shape} type="button" onClick={() => onPick(shape, use)}>
-              <svg width="92" height="54" viewBox={`${width / 2 - 46} ${height / 2 - 27} 92 54`} aria-hidden="true">
-                <path d={outlineFor(shape, width, height)} fill={color} />
-                {use === 'button' && (
-                  <text x={width / 2} y={height / 2 + 4} fill={readableOn(color)}>
-                    Aa
-                  </text>
-                )}
-              </svg>
-              {READY_SHAPES[shape]}
-            </button>
-          )
-        })}
+        {use === 'button'
+          ? BUTTON_STYLES.map((style) => (
+              <button
+                key={style.name}
+                type="button"
+                aria-label={`${style.name} button`}
+                onClick={() => onPick((slide, spot) => createButton(style, color, slide, spot))}
+              >
+                <ButtonPicture thing={createButton(style, color, '', [0, 0])} />
+              </button>
+            ))
+          : (Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
+              const [width, height] = DRAWN[shape]
+              return (
+                <button
+                  key={shape}
+                  type="button"
+                  onClick={() => onPick((slide, spot) => createReady(shape, 'icon', color, slide, spot))}
+                >
+                  <svg width="92" height="54" viewBox={`${width / 2 - 46} ${height / 2 - 27} 92 54`} aria-hidden="true">
+                    <path d={outlineFor(shape, width, height)} fill={color} />
+                  </svg>
+                  {READY_SHAPES[shape]}
+                </button>
+              )
+            })}
       </div>
     </Popover>
+  )
+}
+
+function ButtonPicture({ thing }: { thing: Thing }) {
+  const { width, height } = placeOf(thing)
+  const scale = Math.min(ROOM[0] / width, ROOM[1] / height)
+  return (
+    <span className="button-picture" aria-hidden="true">
+      <span className="look-thing" style={{ width: width * scale, height: height * scale }}>
+        <ThingLook thing={{ ...thing, scale }} />
+      </span>
+    </span>
   )
 }

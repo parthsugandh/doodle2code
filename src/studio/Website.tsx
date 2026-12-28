@@ -14,7 +14,7 @@ export function Website({ slides, things, onGo }: Props) {
     <PageFrame>
       {slides.map((slide) => (
         <section key={slide.id} id={slide.id} className="slide" aria-label={slide.name}>
-          <SlideGround ground={slide.ground} height={slide.height} links={slide.links}
+          <SlideGround ground={slide.ground} height={slide.height} design={slide.design} links={slide.links}
             words={slide.words}
             pictures={slide.pictures}
             onGo={onGo}
