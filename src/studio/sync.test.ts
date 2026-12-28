@@ -38,11 +38,11 @@ class Account implements Shelf {
     this.sites.set(id, { name, revision: 1, saved: structuredClone(saved), at: ++this.clock })
     return this.answer(true)
   }
-  async change(id: string, revision: number, saved: Saved) {
+  async change(id: string, revision: number, name: string, saved: Saved) {
     this.check()
     const row = this.sites.get(id)
     if (row?.revision !== revision) return null
-    this.sites.set(id, { ...row, revision: revision + 1, saved: structuredClone(saved), at: ++this.clock })
+    this.sites.set(id, { name, revision: revision + 1, saved: structuredClone(saved), at: ++this.clock })
     return this.answer(revision + 1)
   }
   async remove(id: string) {
@@ -274,6 +274,64 @@ describe('more websites', () => {
     sync.changed(named(sync.site, 'Changed'))
     expect(await sync.begin(EMPTY_SITE)).toBe(false)
     expect(nameOf(sync.site)).toBe('Changed')
+  })
+
+  it('renames the open one, and shows that on your other device', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    const other = ipad.open(account)
+    await other.run()
+    sync.changed({ ...sync.site, name: 'Corner Bakery' })
+    await sync.run()
+    expect(sync.rows.map((row) => row.name)).toEqual(['Corner Bakery'])
+    await other.run()
+    expect(other.site.name).toBe('Corner Bakery')
+    expect(other.rows.map((row) => row.name)).toEqual(['Corner Bakery'])
+  })
+
+  it('renames one that is not open, and it keeps that name', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    const id = sync.link!.id
+    await sync.begin(EMPTY_SITE)
+    expect(await sync.rename(id, 'Old shop')).toBe(true)
+    expect(sync.rows.map((row) => row.name)).toEqual(['Old shop'])
+    expect(await sync.open(id)).toBe(true)
+    expect(sync.site.name).toBe('Old shop')
+    sync.changed(named(sync.site, 'More'))
+    await sync.run()
+    expect(sync.rows.map((row) => row.name)).toEqual(['Old shop'])
+    account.online = false
+    expect(await sync.rename(id, 'Never')).toBe(false)
+  })
+
+  it('deletes the open one, and shows the other', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    await sync.begin(EMPTY_SITE)
+    sync.changed(named(sync.site, 'Second'))
+    await sync.run()
+    sync.changed(named(sync.site, 'Second, still on its way'))
+    expect(await sync.remove(sync.link!.id)).toBe(true)
+    expect(nameOf(sync.site)).toBe('First')
+    expect(await sync.remove(sync.link!.id)).toBe(true)
+    expect(sync.site).toBe(SAMPLE_SITE)
+    await vi.advanceTimersByTimeAsync(30_000)
+    await sync.run()
+    expect(account.sites.size).toBe(0)
+    expect(sync.status).toBe('saved')
+  })
+
+  it('leaves everything as it is when deleting the open one fails', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    account.online = false
+    expect(await sync.remove(sync.link!.id)).toBe(false)
+    expect(nameOf(sync.site)).toBe('First')
   })
 
   it('names them apart', () => {

@@ -43,10 +43,10 @@ export function shelfOf(user: string): Shelf {
       if (error) throw refusal(error)
       return true
     },
-    async change(id, revision, saved) {
+    async change(id, revision, name, saved) {
       const { data, error } = await cloud
         .from('websites')
-        .update({ site: saved })
+        .update({ name, site: saved })
         .eq('id', id)
         .eq('revision', revision)
         .select('revision')

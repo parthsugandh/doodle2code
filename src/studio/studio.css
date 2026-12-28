@@ -1527,9 +1527,134 @@ a.brand:active {
   text-align: left;
 }
 
-/* Your websites, once you have an account */
+.saved {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #1e7a4c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.saved .icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
+}
+
+/* The menu behind the logo: each section opens on a card of its own */
+.menu-section {
+  margin-top: 8px;
+  border-radius: 18px;
+  background: #f3f4f8;
+}
+
+.menu-section h3,
+.menu-section h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.menu-section h4 {
+  margin-top: 14px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.studio .menu-section h3 button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 10px 0 14px;
+  border-radius: 18px;
+  font: inherit;
+}
+
+.menu-section h3 small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-section h3 .icon:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--quiet);
+  transition: rotate 0.25s var(--spring);
+}
+
+.menu-section [aria-expanded='true'] .icon:last-child {
+  rotate: 90deg;
+}
+
+.menu-inside {
+  padding: 0 14px 14px;
+  animation: appear 0.2s;
+}
+
+.menu-inside > .menu-rows {
+  margin: 0 0 -8px;
+}
+
+.studio .menu-inside .menu-row {
+  color: var(--ink);
+}
+
+.saved.busy {
+  color: var(--quiet);
+}
+
+.account-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: -10px;
+}
+
+.account-row span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio .account-row button {
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.studio .menu-link {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 54px;
+  padding: 0 14px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.menu-inside .note {
+  margin-top: 10px;
+}
+
 .websites {
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1537,7 +1662,6 @@ a.brand:active {
 .websites li {
   display: flex;
   align-items: center;
-  gap: 8px;
   border-top: 0.5px solid var(--hair);
 }
 
@@ -1546,17 +1670,20 @@ a.brand:active {
   flex: 1;
   align-content: center;
   min-width: 0;
-  min-height: 52px;
+  min-height: 54px;
   text-align: left;
 }
 
 .website-name b {
+  overflow: hidden;
   color: var(--blue);
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.website-name:disabled b {
-  color: inherit;
+.website-name[aria-current] b {
+  color: var(--ink);
 }
 
 .website-name small {
@@ -1565,12 +1692,83 @@ a.brand:active {
   font-weight: 400;
 }
 
-.studio .website-delete {
-  min-width: 64px;
-  min-height: 44px;
+.studio .website-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--quiet);
+}
+
+.website-tool .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.studio .website-tool.danger {
+  margin-right: -10px;
   color: #c92f1e;
+}
+
+.studio .website-delete {
+  min-width: 72px;
+  min-height: 40px;
+  border-radius: 12px;
+  background: #c92f1e;
+  color: #fff;
   font-size: 14px;
-  text-align: right;
+  font-weight: 600;
+}
+
+.website-rename {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  align-items: center;
+  min-height: 54px;
+}
+
+.website-rename input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid var(--blue);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* anything smaller, and Safari zooms in */
+}
+
+.studio .website-rename button {
+  color: var(--blue);
+}
+
+.menu-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.studio .menu-tiles button {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  justify-items: center;
+  min-height: 76px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--hair);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio .menu-tiles button:active {
+  scale: 0.96;
 }
 
 .menu-row:disabled {

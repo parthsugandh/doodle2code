@@ -1,7 +1,13 @@
-type Props = { label: string; colors: string[]; value: string; onPick: (color: string) => void }
+type Props = {
+  label: string
+  colors: string[]
+  value: string
+  onPick: (color: string) => void
+  onMore?: (anchor: DOMRect) => void // opens every other color
+}
 
 /** A row of colors where one is on. */
-export function Swatches({ label, colors, value, onPick }: Props) {
+export function Swatches({ label, colors, value, onPick, onMore }: Props) {
   return (
     <div className="chips" role="group" aria-label={label}>
       {[...new Set(colors)].map((color) => (
@@ -16,6 +22,16 @@ export function Swatches({ label, colors, value, onPick }: Props) {
           <span style={{ background: color }} />
         </button>
       ))}
+      {onMore && (
+        <button
+          type="button"
+          className="chip more"
+          aria-label="More colors"
+          onClick={(event) => onMore(event.currentTarget.getBoundingClientRect())}
+        >
+          <span className="rainbow" />
+        </button>
+      )}
     </div>
   )
 }

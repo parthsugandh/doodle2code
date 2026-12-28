@@ -10,8 +10,10 @@ export type AccountView = {
   status: Status
   rows: Row[]
   open: string | undefined // the website on screen
+  name: string | undefined // what it is called until you name it yourself
   onOpen: (id: string) => Promise<boolean>
   onBegin: (site: Site) => Promise<boolean>
+  onRename: (id: string, name: string) => Promise<boolean> // one that is not on screen
   onRemove: (id: string) => Promise<boolean>
   onLogOut: () => Promise<void>
 }
@@ -52,6 +54,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
 
   const onOpen = useCallback((id: string) => connected!.sync.open(id), [connected])
   const onBegin = useCallback((next: Site) => connected!.sync.begin(next), [connected])
+  const onRename = useCallback((id: string, name: string) => connected!.sync.rename(id, name), [connected])
   const onRemove = useCallback((id: string) => connected!.sync.remove(id), [connected])
   if (!connected) return null
   const { sync, email, logOut } = connected
@@ -60,8 +63,10 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
     status: sync.status,
     rows: sync.rows,
     open: sync.link?.id,
+    name: sync.link?.name,
     onOpen,
     onBegin,
+    onRename,
     onRemove,
     onLogOut: logOut,
   }

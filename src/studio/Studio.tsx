@@ -680,7 +680,13 @@ export function Studio({ opened }: { opened: Opened }) {
               saving={saving}
               account={account}
               onOpen={(id) => void switchTo(account!.onOpen(id))}
+              name={site.name ?? account?.name ?? 'My website'}
+              onRename={(name) => update((all) => ({ ...all, name }))}
               draws={draws}
+              onTemplate={() => {
+                setSiteMenu(null)
+                openDesigning()
+              }}
               onLinkLogo={() => {
                 setSiteMenu(null)
                 setLinking({ from: { logo: true }, anchor: anchorFor({ logo: true }), typing: false })
@@ -792,6 +798,8 @@ export function Studio({ opened }: { opened: Opened }) {
               anchor={shaping}
               beside={isUpright(settings.spot)}
               colors={[...(slide.design ? [paletteOf(slide.design).main] : []), settings.color]}
+              palette={settings}
+              onPresets={(presets) => change({ presets })}
               onPick={addShape}
               onClose={closeShaping}
             />

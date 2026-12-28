@@ -19,6 +19,7 @@ export type Slide = {
   pictures?: Record<string, string> // yours too; empty when you took the picture away
 }
 export type Site = {
+  name?: string // once you give it one
   slides: Slide[]
   things: Thing[]
   logo?: string // where the floating logo goes, once you link it

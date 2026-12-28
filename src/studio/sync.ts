@@ -10,7 +10,7 @@ export interface Shelf {
   read(id: string): Promise<{ revision: number; saved: Saved } | null>
   revision(id: string): Promise<number | null>
   add(id: string, name: string, saved: Saved): Promise<boolean> // false when it is there already
-  change(id: string, revision: number, saved: Saved): Promise<number | null> // null when another device was first
+  change(id: string, revision: number, name: string, saved: Saved): Promise<number | null> // null when another device was first
   remove(id: string): Promise<void>
   bring(pictures: Set<string>): Promise<boolean> // false when your account has no room for them
 }
@@ -174,21 +174,22 @@ export class Sync {
     // Started while it is still the newest, so that it can never replace something newer here.
     const kept = this.here.keepSite(site).catch(() => {})
     const saved: Saved = { version: VERSION, site }
+    const name = site.name ?? link.name
     const print = await printOf(site)
     const fits = await this.shelf.bring(picturesIn(site))
     await kept
     await this.keep({ ...link, trying: print })
     const revision =
       link.revision > 0
-        ? await this.shelf.change(link.id, link.revision, saved)
-        : (await this.shelf.add(link.id, link.name, saved))
+        ? await this.shelf.change(link.id, link.revision, name, saved)
+        : (await this.shelf.add(link.id, name, saved))
           ? 1
           : null
     if (revision !== null) {
       const isNew = link.revision === 0
       this.sent = site
       await this.keep({ user: link.user, id: link.id, name: link.name, revision, print })
-      if (isNew) await this.refresh()
+      if (isNew || this.rows.some((row) => row.id === link.id && row.name !== name)) await this.refresh()
     } else await this.compare(site, link, print)
     if (this.unsent) this.again = true
     return !fits
@@ -283,11 +284,30 @@ export class Sync {
     return true
   }
 
-  /** Deletes a website that is not open here. */
+  /** Gives a website that is not open here another name. */
+  async rename(id: string, name: string): Promise<boolean> {
+    try {
+      const there = await this.shelf.read(id)
+      if (!there || !isSite(there.saved)) return false
+      const saved = { ...there.saved, site: { ...there.saved.site, name } }
+      const done = (await this.shelf.change(id, there.revision, name, saved)) !== null
+      await this.refresh()
+      return done
+    } catch {
+      return false
+    }
+  }
+
+  /** Deletes a website. If it is the one open here, your latest other one takes its place. */
   async remove(id: string): Promise<boolean> {
     try {
+      const isOpen = id === this.link?.id
+      if (isOpen) await this.run() // or it could still be on its way, and come back
       await this.shelf.remove(id)
-      await this.refresh()
+      if (isOpen) await this.replace(SAMPLE_SITE, undefined)
+      if (!isOpen || !(await this.openLatest(true))) await this.refresh()
+      if (isOpen) this.say('saved')
+      this.onChange()
       return true
     } catch {
       return false
