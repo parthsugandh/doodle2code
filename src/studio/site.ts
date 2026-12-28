@@ -1,56 +1,142 @@
-import { PAGE_SECTIONS } from '../page/sections'
-import type { Thing } from './things'
+import { PAGE_PARTS, type PagePart } from '../page/parts'
+import { copyThing, placeOf, type Thing } from './things'
 
 /**
- * The website you are making. A place in it is written the way web links are: `home` is a
- * page, and `home#visit` is a part of that page.
+ * The website you are making, as slides. Slides that are joined become one long web page;
+ * a slide with `starts` on begins a new one. A link goes to a slide, so it keeps working
+ * however you rearrange them.
  */
-export type Page = { id: string; name: string }
-export type Site = { pages: Page[]; things: Thing[] }
+export type Slide = {
+  id: string
+  name: string
+  ground: PagePart | 'empty' // what is on it before you draw
+  height: number // in page units; it can always be pulled taller
+  starts: boolean // always true for the first slide
+}
+export type Site = { slides: Slide[]; things: Thing[] }
 
-export const HOME = 'home'
-export const NEW_SITE: Site = { pages: [{ id: HOME, name: 'Home' }], things: [] }
-export const MOST_PAGES = 6
+export const MOST_SLIDES = 24
+export const SLIDE_HEIGHT = 720 // about one iPad screen
+const SHORTEST = 360
 
-export type Place = { id: string; name: string }
-
-/** Everywhere a button can go. */
-export function placesIn(pages: Page[]): Place[] {
-  return pages.flatMap((page) =>
-    page.id === HOME
-      ? [page, ...Object.entries(PAGE_SECTIONS).map(([id, name]) => ({ id: `${HOME}#${id}`, name }))]
-      : [page],
-  )
+export const SAMPLE_SITE: Site = {
+  slides: (Object.keys(PAGE_PARTS) as PagePart[]).map((ground, i) => ({
+    id: `slide-${i + 1}`,
+    name: PAGE_PARTS[ground],
+    ground,
+    height: SLIDE_HEIGHT,
+    starts: i === 0,
+  })),
+  things: [],
 }
 
-export function splitPlace(place: string): { page: string; section?: string } {
-  const [page, section] = place.split('#')
-  return { page, section }
+export const EMPTY_SITE: Site = {
+  slides: [{ id: 'slide-1', name: 'Home', ground: 'empty', height: SLIDE_HEIGHT, starts: true }],
+  things: [],
 }
 
-export function addPage(site: Site): { site: Site; id: string } {
-  const numbers = site.pages.map((p) => Number(p.id.replace('page-', '')) || 1)
-  const next = Math.max(...numbers) + 1
-  const page = { id: `page-${next}`, name: `Page ${next}` }
-  return { site: { ...site, pages: [...site.pages, page] }, id: page.id }
-}
-
-/** Takes away a page, what you drew on it, and every link that went there. */
-export function removePage({ pages, things }: Site, id: string): Site {
-  return {
-    pages: pages.filter((p) => p.id !== id),
-    things: things
-      .filter((t) => t.page !== id)
-      .map((t) => (t.goesTo && splitPlace(t.goesTo).page === id ? { ...t, goesTo: null } : t)),
+/** The finished website: each web page is a list of slides, one below the other. */
+export function webPages(slides: Slide[]): Slide[][] {
+  const pages: Slide[][] = []
+  for (const slide of slides) {
+    if (slide.starts || pages.length === 0) pages.push([slide])
+    else pages[pages.length - 1].push(slide)
   }
+  return pages
+}
+
+function nextNumber(slides: Slide[]) {
+  return Math.max(0, ...slides.map((s) => Number(s.id.replace('slide-', '')) || 0)) + 1
+}
+
+/** Adds an empty slide after another one, or at the end. */
+export function addSlide(site: Site, after?: string, starts = false): { site: Site; id: string } {
+  const number = nextNumber(site.slides)
+  const slide: Slide = {
+    id: `slide-${number}`,
+    name: `Slide ${number}`,
+    ground: 'empty',
+    height: SLIDE_HEIGHT,
+    starts,
+  }
+  const at = after ? site.slides.findIndex((s) => s.id === after) + 1 : site.slides.length
+  return { site: { ...site, slides: site.slides.toSpliced(at, 0, slide) }, id: slide.id }
+}
+
+/**
+ * Copies a slide and everything on it, right after the original. Each copied thing remembers
+ * what it was copied from, so that later it can move smoothly from one slide to the next.
+ */
+export function copySlide(site: Site, id: string): { site: Site; id: string } {
+  const at = site.slides.findIndex((s) => s.id === id)
+  const original = site.slides[at]
+  const copy = { ...original, id: `slide-${nextNumber(site.slides)}`, name: `${original.name} copy`, starts: false }
+  const things = site.things.filter((t) => t.slide === id).map((t) => copyThing(t, copy.id))
+  return {
+    site: { slides: site.slides.toSpliced(at + 1, 0, copy), things: [...site.things, ...things] },
+    id: copy.id,
+  }
+}
+
+/** Takes a slide out. If a web page began with it, the page now begins with the next slide. */
+function takeOut(slides: Slide[], id: string): Slide[] {
+  const at = slides.findIndex((s) => s.id === id)
+  const left = slides.toSpliced(at, 1)
+  if (slides[at].starts && left[at]) left[at] = { ...left[at], starts: true }
+  return left
+}
+
+/** Takes away a slide, what you drew on it, and every link that went there. */
+export function removeSlide({ slides, things }: Site, id: string): Site {
+  return {
+    slides: takeOut(slides, id),
+    things: things
+      .filter((t) => t.slide !== id)
+      .map((t) => (t.goesTo === id ? { ...t, goesTo: null } : t)),
+  }
+}
+
+/** Moves a slide to another place in the row. A web page of only this slide stays one. */
+export function moveSlide(site: Site, id: string, to: number): Site {
+  const { slides } = site
+  const from = slides.findIndex((s) => s.id === id)
+  const place = Math.max(0, Math.min(to, slides.length - 1))
+  if (from === place) return site
+  const alone = slides[from].starts && (slides[from + 1]?.starts ?? true)
+  const moved = takeOut(slides, id).toSpliced(place, 0, { ...slides[from], starts: alone || place === 0 })
+  // In front of a page, it joins that page.
+  if (place === 0 && !alone) moved[1] = { ...moved[1], starts: false }
+  return { ...site, slides: moved }
+}
+
+export function changeSlide(site: Site, id: string, change: Partial<Slide>): Site {
+  return { ...site, slides: site.slides.map((s) => (s.id === id ? { ...s, ...change } : s)) }
+}
+
+/** Pulls a slide taller or shorter, but never so short that it cuts off what you drew. */
+export function stretchSlide(site: Site, id: string, height: number): Site {
+  const lowest = site.things
+    .filter((t) => t.slide === id)
+    .map((t) => placeOf(t).top + placeOf(t).height + 20)
+  return changeSlide(site, id, { height: Math.round(Math.max(SHORTEST, height, ...lowest)) })
 }
 
 export function link(site: Site, thingId: number, goesTo: string | null): Site {
   return { ...site, things: site.things.map((t) => (t.id === thingId ? { ...t, goesTo } : t)) }
 }
 
-/** The page that differs between two versions, so that undo can show you what it did. */
-export function changedPage(before: Site, after: Site): string | undefined {
-  const isNew = (from: Site) => (t: Thing) => !from.things.includes(t)
-  return (after.things.find(isNew(before)) ?? before.things.find(isNew(after)))?.page
+/**
+ * The slide to look at after undo or redo: the one that changed or, if that is gone, the
+ * one now in its place.
+ */
+export function slideToShow(before: Site, after: Site, current: string): string {
+  const isNew = <T>(list: T[]) => (item: T) => !list.includes(item)
+  const changed =
+    after.things.find(isNew(before.things))?.slide ??
+    before.things.find(isNew(after.things))?.slide ??
+    after.slides.find(isNew(before.slides))?.id ??
+    current
+  if (after.slides.some((s) => s.id === changed)) return changed
+  const at = before.slides.findIndex((s) => s.id === changed)
+  return after.slides[Math.max(0, Math.min(at, after.slides.length) - 1)].id
 }

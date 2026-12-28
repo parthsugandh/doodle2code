@@ -11,15 +11,19 @@ Doodle2Code is for making a front end: buttons, icons, effects and links.
 - A stroke on or near the chosen thing belongs to it. Anywhere else starts a new one. Boxes
   hold other things, so drawing inside a box starts something new.
 - The menu waits until the Pencil has rested, so it is never in the way of the next stroke.
-- "Try it" hides all tools and makes buttons work.
+- "See website" hides all tools and makes buttons work.
 - Links are arrows. You pull one out of the chosen thing's blue handle; an ordinary stroke never
   becomes a link by accident. Small pictures of every section and page come to you, because the
   real place is often off the screen.
-- New pages start empty apart from the site's name and their own. Tabs appear with the second page.
+- You work on one slide at a time. A website is a list of slides; one that `starts` begins a new web
+  page and the rest join the slide before them. Links go to slides, so rearranging never breaks them.
+- There is no step to compile at the end: the slides already are the website.
+- A slide starts one screen tall and can be pulled taller. It can never cut off what is on it.
+- Work saves itself on the device. Saved work the app cannot read is never overwritten.
 
 ## Considered
 - A sketch pad with a live preview beside it: clear, but half the screen each, and you draw
   away from where the thing will be.
 
 ## Next
-Gestures for effects such as hover, then saving and export.
+See the order in the README.

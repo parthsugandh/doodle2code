@@ -1,8 +1,8 @@
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { Ink } from './Ink'
 import { LinkArrowIcon } from './icons'
 import type { Pull } from './LinkLayer'
-import { bodyOf, frameOf, kindOf, placeOf, resize, wordsStyle, type Thing } from './things'
+import { ThingLook } from './ThingLook'
+import { kindOf, placeOf, resize, type Thing } from './things'
 
 type Props = {
   thing: Thing
@@ -13,7 +13,7 @@ type Props = {
   /** `gesture` is the same for one whole drag, so that it is one step to undo. */
   onChange: (thing: Thing, gesture: string) => void
   linkName: string | null // where it goes, in words
-  onGo: (place: string) => void
+  onGo: (slide: string) => void
   onPull: (pull: Pull) => void // starts an arrow from here
 }
 
@@ -29,10 +29,7 @@ export const ThingView = memo(function ThingView(props: Props) {
   const [plays, setPlays] = useState(0)
 
   const kind = kindOf(thing)
-  const frame = frameOf(thing.strokes)
   const place = placeOf(thing)
-  const body = bodyOf(thing.strokes)
-  const drawsItself = thing.motion === 'draw'
 
   function tap() {
     if (dragged.current) return
@@ -65,13 +62,7 @@ export const ThingView = memo(function ThingView(props: Props) {
 
   const look = (
     <span key={`${thing.motion} ${plays}`} className={`motion motion-${thing.motion}`}>
-      <svg viewBox={`${frame.left} ${frame.top} ${frame.width} ${frame.height}`} aria-hidden="true">
-        {body && thing.fill && <path className="fill" d={body.path} fill={thing.fill} />}
-        {thing.strokes.map((stroke) => (
-          <Ink key={stroke.id} stroke={stroke} drawsItself={drawsItself} />
-        ))}
-      </svg>
-      {kind === 'button' && <Words thing={thing} />}
+      <ThingLook thing={thing} drawsItself={thing.motion === 'draw'} />
     </span>
   )
 
@@ -148,20 +139,4 @@ function handleSide({ left, width }: { left: number; width: number }, linked: bo
   const fitsRight = left + width + room < PAGE_WIDTH
   if (fitsRight || left < room) return { left: Math.min(width + 18, PAGE_WIDTH - room - left) }
   return { right: width + 18 }
-}
-
-function Words({ thing }: { thing: Thing }) {
-  const { x, y, size, color } = wordsStyle(thing)
-  const frame = frameOf(thing.strokes)
-  const style: CSSProperties = {
-    left: (x - frame.left) * thing.scale,
-    top: (y - frame.top) * thing.scale,
-    fontSize: size * thing.scale,
-    color,
-  }
-  return (
-    <span className="words" style={style}>
-      {thing.words}
-    </span>
-  )
 }

@@ -1,7 +1,7 @@
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
+import { PAGE_PARTS, type PagePart } from './parts'
 import { Pot } from './Pot'
-import { PAGE_SECTIONS, type PageSection } from './sections'
-import './SamplePage.css'
+import './SlideGround.css'
 
 const pieces = [
   { name: 'Tide mug', note: 'Speckled stoneware, 300 ml', shape: 'mug', glaze: 'sea' },
@@ -9,19 +9,13 @@ const pieces = [
   { name: 'Reed vase', note: 'Narrow, and a little crooked', shape: 'vase', glaze: 'rust' },
 ] as const
 
-type Props = {
-  onTap?: () => void
-  only?: PageSection | 'top' // for a small picture of one part
-}
+type Props = { ground: PagePart | 'empty'; height: number; onTap?: () => void }
 
-/** A made-up page to add things to. Later you can open your own. */
-export const SamplePage = memo(function SamplePage({ onTap, only }: Props) {
-  const shows = (part: Props['only']) => !only || only === part
-  // A small picture must not take the real section's address.
-  const address = (id: PageSection) => (only ? undefined : id)
+/** What a slide shows before you draw on it: nothing, or a part of the sample website. */
+export const SlideGround = memo(function SlideGround({ ground, height, onTap }: Props) {
   return (
-    <div className="sample" onClick={onTap}>
-      {shows('top') && (
+    <div className="ground" style={{ '--height': `${height}px` } as CSSProperties} onClick={onTap}>
+      {ground === 'top' && (
         <header className="sample-hero">
           <p className="sample-brand">Saltmarsh</p>
           <h1>Pots with the thumbprints left in</h1>
@@ -30,9 +24,9 @@ export const SamplePage = memo(function SamplePage({ onTap, only }: Props) {
         </header>
       )}
 
-      {shows('pieces') && (
-        <section id={address('pieces')}>
-          <h2>{PAGE_SECTIONS.pieces}</h2>
+      {ground === 'pieces' && (
+        <section>
+          <h2>{PAGE_PARTS.pieces}</h2>
           <ul className="sample-pieces">
             {pieces.map(({ name, note, shape, glaze }) => (
               <li key={name}>
@@ -45,9 +39,9 @@ export const SamplePage = memo(function SamplePage({ onTap, only }: Props) {
         </section>
       )}
 
-      {shows('work') && (
-        <section id={address('work')} className="sample-dark">
-          <h2>{PAGE_SECTIONS.work}</h2>
+      {ground === 'work' && (
+        <section className="sample-dark">
+          <h2>{PAGE_PARTS.work}</h2>
           <p>
             We dig some of our clay ourselves, mix our own glazes and fire the kiln once a month. No
             two pieces match, and we like it that way.
@@ -55,9 +49,9 @@ export const SamplePage = memo(function SamplePage({ onTap, only }: Props) {
         </section>
       )}
 
-      {shows('visit') && (
-        <section id={address('visit')} className="sample-visit">
-          <h2>{PAGE_SECTIONS.visit}</h2>
+      {ground === 'visit' && (
+        <section>
+          <h2>{PAGE_PARTS.visit}</h2>
           <p>Open Saturdays, ten until four. The kettle is usually on.</p>
         </section>
       )}

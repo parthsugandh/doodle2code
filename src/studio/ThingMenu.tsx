@@ -13,7 +13,7 @@ import {
 } from './icons'
 import { PlainButton } from './Palette'
 import type { Settings } from './settings'
-import type { Place } from './site'
+import type { Slide } from './site'
 import { kindOf, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
@@ -21,7 +21,7 @@ const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', p
 
 type Props = {
   thing: Thing
-  places: Place[] // where it could go
+  places: Slide[] // where it could go
   settings: Settings
   onSettings: (part: Partial<Settings>) => void
   /** Changes with the same `gesture` count as one step to undo. */
@@ -146,7 +146,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
               <option value="">Nowhere yet</option>
               {places.map(({ id, name }) => (
                 <option key={id} value={id}>
-                  {name}
+                  {name || 'Untitled'}
                 </option>
               ))}
             </select>

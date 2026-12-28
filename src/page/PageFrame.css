@@ -1,5 +1,6 @@
 .page-frame {
-  overflow: clip; /* unlike hidden, a link can never scroll it by accident */
+  /* Clip, unlike hidden, can never be scrolled by accident. Handles may hang off the bottom. */
+  overflow: clip visible;
 }
 
 .sheet {

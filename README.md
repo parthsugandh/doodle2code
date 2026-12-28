@@ -4,7 +4,7 @@
 
 A website that makes websites. Draw with Apple Pencil, and everything you draw becomes part of a real website: buttons, icons, sections, links, pages, motion and effects. It keeps the shapes you drew, as real HTML, CSS and SVG.
 
-Start from scratch or open a website you already have, then publish it. (Starting empty, opening your own and publishing are still to be built.)
+Start from scratch or open a website you already have, then publish it. (Opening your own and publishing are still to be built.)
 
 Live site: https://doodle2code.vercel.app
 
@@ -35,15 +35,15 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
 | Motion | Wobble, bounce, float, or draw itself again. |
 | Links | Pull an arrow out of a button and drop it on a small picture of a section or page. |
-| Pages | A website can have up to 6 pages. Dropping an arrow on "New page" makes one. |
-| Try it | Hides the tools and shows the page as a visitor would use it. |
+| Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
+| See website | Joins the slides and shows the website as a visitor would use it, at any moment. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |
 | Suggested scheme | Proposes matching colors from the ones you've used, with a contrast check for text. |
 | Edit basics | Select, move, resize, delete, undo and redo, and a simple layer list. |
-| Save and export | Autosave on the device, download a ZIP with `index.html` and `styles.css`, or copy the code. |
-| Start from scratch | Begin with an empty website instead of the sample one. |
+| Save and export | Autosave on the device (built), download a ZIP with `index.html` and `styles.css`, or copy the code. |
+| Start from scratch | Begin with an empty website instead of the sample one. Tap the logo. |
 | Open an existing website | Import a single HTML file, such as an AI-made page, and draw on it. |
 
 The core loop needs no AI: geometry turns strokes into SVG paths, and a small generator writes the HTML and CSS. That keeps it fast, free to run and predictable.
@@ -115,10 +115,25 @@ steps 4 and 5 (icons, boxes and color).
 - [ ] The tools shrink to a circle, move between corners and open again
 - [ ] Every motion runs smoothly
 - [ ] Turning the iPad keeps everything in place
-- [ ] An arrow links a button to a section and to a new page
+- [ ] An arrow links a button to another slide and to a new page
 
-Next: Pencil gestures for effects such as hover. Drawings are not saved between visits yet;
-that comes with autosave in step 6.
+**Slides that save themselves are built** and waiting for their iPad test:
+
+- [ ] Slides can be added, named, moved, copied, pulled taller and deleted
+- [ ] See website shows joined slides as one page, and the others as pages of their own
+- [ ] Closing Safari and coming back brings everything back
+
+Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
+Safari may clear a site's data if you have not opened it for a week.
+
+What comes next, in order:
+
+1. Your own pictures, and words you can edit
+2. A layout for phones
+3. Publishing with a link
+4. More templates, Pencil gestures such as hover, and movement between slides: the same drawing on two slides
+   (copies already remember that they are the same) moves smoothly from one place to the other while you scroll
+5. Texture, colour schemes and 3D, then the back end
 
 ## Later (v2)
 

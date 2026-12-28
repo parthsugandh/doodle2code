@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { BlankPage } from '../page/BlankPage'
-import { SamplePage } from '../page/SamplePage'
-import type { PageSection } from '../page/sections'
 import type { Point } from '../shape/geometry'
 import { arrowPath } from './arrow'
-import { HOME, MOST_PAGES, placesIn, splitPlace, type Page } from './site'
+import { MOST_SLIDES, type Site } from './site'
+import { SlidePicture } from './SlidePicture'
 
 /** Where you took hold of the arrow. Without a pointer, it was opened by a keyboard. */
 export type Pull = { thingId: number; x: number; y: number; pointerId: number | null }
 
 type Props = {
   pull: Pull
-  pages: Page[]
-  currentPage: string
+  site: Site
+  current: string
   goesTo: string | null
   onLink: (place: string | null) => void
   onLinkNew: () => void
@@ -26,10 +24,10 @@ const LANDING = 280 // ms to see the arrow land before it all goes away
 
 /**
  * Pull an arrow out of a button and drop it on a picture of where it should go. The
- * pictures come to you, because the real place is often far down the page or on another.
+ * pictures come to you, because the real place is on another slide.
  */
 export function LinkLayer(props: Props) {
-  const { pull, pages, currentPage, goesTo, onClose } = props
+  const { pull, site, current, goesTo, onClose } = props
   const line = useRef<SVGGElement>(null)
   const [over, setOver] = useState<string | null>(null)
   const [landed, setLanded] = useState(false)
@@ -102,7 +100,7 @@ export function LinkLayer(props: Props) {
     return () => removeEventListener('keydown', closeOnEscape)
   }, [onClose])
 
-  const places = placesIn(pages).filter((p) => p.id !== currentPage)
+  const places = site.slides.filter((s) => s.id !== current)
   const side = pull.x > innerWidth / 2 ? 'left' : 'right' // where the button is not
 
   const card = (id: string, name: string, picture: React.ReactNode, index: number) => (
@@ -124,9 +122,16 @@ export function LinkLayer(props: Props) {
     <div className="link-layer" role="dialog" aria-label="Where should it go?">
       {/* On pointer down, not on click: the tap that opened this still has its click to come. */}
       <div className="link-backdrop" onPointerDown={onClose} />
-      <div className={`places on-${side}`}>
-        {places.map(({ id, name }, i) => card(id, name, <Miniature place={id} name={name} />, i))}
-        {pages.length < MOST_PAGES &&
+      <div className={`places on-${side}${places.length > 8 ? ' many' : ''}`}>
+        {places.map((slide, i) =>
+          card(
+            slide.id,
+            slide.name || 'Untitled',
+            <SlidePicture slide={slide} things={site.things} />,
+            i,
+          ),
+        )}
+        {site.slides.length < MOST_SLIDES &&
           card(NEW, 'New page', <span className="place-new">+</span>, places.length)}
         {goesTo && card(NOWHERE, 'Remove link', <span className="place-new">×</span>, places.length + 1)}
       </div>
@@ -137,15 +142,5 @@ export function LinkLayer(props: Props) {
         </g>
       </svg>
     </div>
-  )
-}
-
-/** The real page, drawn very small. */
-function Miniature({ place, name }: { place: string; name: string }) {
-  const { page, section } = splitPlace(place)
-  return (
-    <span className="miniature" inert>
-      {page === HOME ? <SamplePage only={(section as PageSection) ?? 'top'} /> : <BlankPage name={name} />}
-    </span>
   )
 }

@@ -11,7 +11,6 @@ type Props = {
   things: Thing[]
   style: StrokeStyle
   eraser: number | null // its radius, while it is the chosen tool
-  disabled: boolean
   onStart: () => void
   onStroke: (points: InkPoint[]) => void
   onErased: (left: Thing[]) => void
@@ -23,7 +22,7 @@ type Props = {
  * fingers go through to whatever they touch.
  */
 export function Canvas(props: Props) {
-  const { things, style, eraser, disabled, onStart, onStroke, onErased, children } = props
+  const { things, style, eraser, onStart, onStroke, onErased, children } = props
   const livePoints = useRef<InkPoint[]>([])
   const livePath = useRef<SVGPathElement>(null)
   const ring = useRef<SVGCircleElement>(null)
@@ -85,7 +84,7 @@ export function Canvas(props: Props) {
   })
 
   return (
-    <div ref={layer} className="canvas" {...(disabled ? {} : events)}>
+    <div ref={layer} className="canvas" {...events}>
       {children(shownWhileRubbing ?? things)}
       <svg className="live-ink" aria-hidden="true">
         <path ref={livePath} fill={style.color} />

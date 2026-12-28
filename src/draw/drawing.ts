@@ -19,6 +19,11 @@ export type DrawnStroke = StrokeStyle & {
 
 let lastId = 0
 
+/** After opening saved work: new strokes must not get a number that is already taken. */
+export function strokeIdsAfter(id: number) {
+  lastId = Math.max(lastId, id)
+}
+
 export function createStroke(points: InkPoint[], style: StrokeStyle): DrawnStroke {
   const { color, size, thinning } = style
   lastId += 1

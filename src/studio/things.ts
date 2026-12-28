@@ -1,5 +1,5 @@
 import { readableOn } from '../draw/color'
-import { createStroke, type DrawnStroke, type StrokeStyle } from '../draw/drawing'
+import { createStroke, strokeIdsAfter, type DrawnStroke, type StrokeStyle } from '../draw/drawing'
 import { erase } from '../draw/erase'
 import { addShape, outlineOf, type Finish } from '../draw/shapes'
 import type { InkPoint } from '../ink/stroke'
@@ -30,8 +30,9 @@ export type Thing = {
   words: string
   fill: string | null
   motion: Motion
-  page: string // the page it is on
-  goesTo: string | null // a place in the website; see site.ts
+  slide: string // the slide it is on
+  goesTo: string | null // the slide a tap takes you to
+  twin: number // copies of the same drawing on other slides share this number
   x: number
   y: number
   scale: number
@@ -42,7 +43,13 @@ const NEARBY = 28 // a stroke this close to the chosen thing belongs to it
 
 let lastId = 0
 
-export function createThing(strokes: DrawnStroke[], finish: Finish, page = 'home'): Thing {
+/** After opening saved work: new things must not get a number that is already taken. */
+export function idsAfter(things: Thing[]) {
+  lastId = Math.max(lastId, ...things.map((t) => t.id))
+  for (const { strokes } of things) for (const { id } of strokes) strokeIdsAfter(id)
+}
+
+export function createThing(strokes: DrawnStroke[], finish: Finish, slide = 'slide-1'): Thing {
   lastId += 1
   return {
     id: lastId,
@@ -52,12 +59,19 @@ export function createThing(strokes: DrawnStroke[], finish: Finish, page = 'home
     words: 'Shop now',
     fill: null,
     motion: 'none',
-    page,
+    slide,
     goesTo: null,
+    twin: lastId,
     x: 0,
     y: 0,
     scale: 1,
   }
+}
+
+/** The same drawing on another slide. */
+export function copyThing(thing: Thing, slide: string): Thing {
+  lastId += 1
+  return { ...thing, id: lastId, slide }
 }
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -83,8 +97,8 @@ export function thingAt(things: Thing[], [left, top]: Point) {
 }
 
 /**
- * Adds a stroke to a page, given the things on that page. Drawn on or near the chosen thing, or on top of another, it
- * becomes part of that; anywhere else it starts a new one. Boxes are the exception: they
+ * Adds a stroke to a slide, given the things on it. Drawn on or near the chosen thing, or
+ * on top of another, it becomes part of that; anywhere else it starts a new one. Boxes are the exception: they
  * are there to hold other things, so drawing inside one starts something new.
  */
 export function addStroke(
@@ -93,7 +107,7 @@ export function addStroke(
   points: InkPoint[],
   style: StrokeStyle,
   finish: Finish,
-  page?: string,
+  slide?: string,
 ): { things: Thing[]; id: number } {
   const { left, top, right, bottom } = boundsOf(points)
   const drawn = { left, top, width: right - left, height: bottom - top }
@@ -104,7 +118,7 @@ export function addStroke(
 
   const target = meets.find((t) => t.id === chosenId) ?? meets.at(-1)
   if (!target) {
-    const thing = createThing(draw([], points, style, finish), finish, page)
+    const thing = createThing(draw([], points, style, finish), finish, slide)
     return { things: [...things, thing], id: thing.id }
   }
 
