@@ -25,7 +25,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Shape kept, not snapped | Strokes are cleaned and smoothed into curves. An oval stays an oval. A smoothness slider sets how much. |
 | Perfect shapes, if you ask | Any shape can switch to an exact circle, oval, square, rectangle, triangle or line. Off by default. |
 | Line thickness | One slider for the Pencil and for the outlines of finished shapes. |
-| Drawing page | Fountain, ball and brush pens, an eraser, saved colors, undo and redo, and white, off-white or black paper with dots or a grid. |
+| Drawing page | Fountain, ball and brush pens, an eraser, saved colors, undo and redo, and white, off-white or dark paper with dots or a grid. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |

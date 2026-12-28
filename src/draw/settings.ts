@@ -9,7 +9,7 @@ export const PAGE_HEIGHT = 297 * MM
 export const PENS = { fountain: 'Fountain Pen', ball: 'Ball Pen', brush: 'Brush Pen' }
 export type Pen = keyof typeof PENS
 
-export const PAPER_COLORS = { white: 'White', cream: 'Off-white', black: 'Black' }
+export const PAPER_COLORS = { white: 'White', cream: 'Off-white', black: 'Dark' }
 export const PAPER_PATTERNS = { blank: 'Blank', dotted: 'Dotted', grid: 'Grid' }
 export type Paper = { color: keyof typeof PAPER_COLORS; pattern: keyof typeof PAPER_PATTERNS }
 

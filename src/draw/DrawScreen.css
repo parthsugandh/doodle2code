@@ -5,7 +5,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: #262628;
+  background: #272628;
   color: #fff;
   color-scheme: dark;
   font: 15px system-ui, sans-serif;
@@ -40,7 +40,7 @@
 .title-bar {
   height: 48px;
   padding: 0 8px;
-  background: #2b3a59;
+  background: #2a3750;
   color: var(--blue);
 }
 
@@ -66,7 +66,7 @@
   justify-content: center;
   height: 52px;
   padding: 0 12px;
-  background: #363638;
+  background: #333234;
 }
 
 .tool {
@@ -166,7 +166,6 @@
 }
 
 .paper {
-  --gap: calc(1024px * 5 / 210); /* 5 mm */
   background-color: var(--sheet);
 }
 
@@ -176,21 +175,23 @@
 }
 
 .paper-cream {
-  --sheet: #f4f2e2;
-  --line: #d8d5bd;
+  --sheet: #f4f3e4;
+  --line: #dbdacb;
 }
 
 .paper-black {
-  --sheet: #131315;
-  --line: #3a3a3f;
+  --sheet: #2d2d2d; /* a soft dark grey, not pure black */
+  --line: #4a4a4a;
 }
 
 .paper-dotted {
+  --gap: calc(1024px / 40); /* 40 dots across the page, about 5 mm apart */
   background-image: radial-gradient(circle, var(--line) 1.6px, transparent 2.2px);
   background-size: var(--gap) var(--gap);
 }
 
 .paper-grid {
+  --gap: calc(1024px / 28); /* 28 squares across the page, 7.5 mm each */
   background-image:
     linear-gradient(var(--line) 1px, transparent 1px),
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
@@ -551,11 +552,15 @@
 }
 
 .papers .paper {
-  --gap: 10px;
   width: 62px;
   height: 84px;
   border: 1px solid #ffffff40;
   border-radius: 3px;
+}
+
+.papers .paper-dotted,
+.papers .paper-grid {
+  --gap: 10px;
 }
 
 .papers .paper-dotted {
