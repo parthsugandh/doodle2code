@@ -66,13 +66,30 @@ export const ThingView = memo(function ThingView(props: Props) {
     </span>
   )
 
+  /** Leans towards the finger, as if it were a card held in the middle. */
+  function lean(event: PointerEvent<HTMLElement>) {
+    if (!trying || thing.motion !== 'tilt') return
+    const box = event.currentTarget.getBoundingClientRect()
+    const across = (event.clientX - box.left) / box.width - 0.5
+    const down = (event.clientY - box.top) / box.height - 0.5
+    event.currentTarget.style.setProperty('--turn', `${(across * 44).toFixed(1)}deg`)
+    event.currentTarget.style.setProperty('--lean', `${(down * -44).toFixed(1)}deg`)
+  }
+  function straighten(event: PointerEvent<HTMLElement>) {
+    event.currentTarget.style.removeProperty('--turn')
+    event.currentTarget.style.removeProperty('--lean')
+  }
+
   const events = {
     onClick: tap,
     onPointerDown: startDrag,
-    onPointerMove: (event: PointerEvent) =>
-      moveTo(event, (from, dx, dy) => ({ ...from, x: from.x + dx, y: from.y + dy })),
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      lean(event)
+      moveTo(event, (from, dx, dy) => ({ ...from, x: from.x + dx, y: from.y + dy }))
+    },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
+    onPointerLeave: straighten,
   }
 
   return (

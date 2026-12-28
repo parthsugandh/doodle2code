@@ -6,8 +6,10 @@ import { handDrawn, lines } from '../shape/handDrawn'
 import {
   addStroke,
   bodyOf,
+  canLook,
   createThing,
   eraseThings,
+  faceOf,
   kindOf,
   placeOf,
   resize,
@@ -53,15 +55,15 @@ describe('words on a button', () => {
   const strokes = draw(box(100, 100, 300, 100))
 
   it('sit in the middle and shrink to fit', () => {
-    const short = wordsStyle({ words: 'Shop', fill: null, strokes })
-    const long = wordsStyle({ words: 'See everything we made this year', fill: null, strokes })
+    const short = wordsStyle({ words: 'Shop', fill: null, look: 'flat', strokes })
+    const long = wordsStyle({ words: 'See everything we made this year', fill: null, look: 'flat', strokes })
     expect(short.x).toBeCloseTo(250, -1)
     expect(short.y).toBeCloseTo(150, -1)
     expect(long.size).toBeLessThan(short.size)
   })
 
   it('stay readable on any fill', () => {
-    expect(wordsStyle({ words: 'Shop', fill: '#0f2ef1', strokes }).color).toBe('#ffffff')
+    expect(wordsStyle({ words: 'Shop', fill: '#0f2ef1', look: 'flat', strokes }).color).toBe('#ffffff')
     expect(readableOn('#f7d325')).toBe('#111111')
   })
 })
@@ -126,5 +128,30 @@ describe('moving and resizing', () => {
     const moved = { ...thing, x: 400 }
     expect(thingAt([moved], [150, 150])).toBeUndefined()
     expect(thingAt([moved], [600, 150])).toBe(moved)
+  })
+})
+
+describe('looks', () => {
+  const closed = draw(box(50, 50, 300, 100))
+  const open = draw([[50, 50], [350, 60]])
+
+  it('gives a surface a colour that suits the look, unless you chose one', () => {
+    expect(faceOf({ fill: null, look: 'flat', strokes: closed })).toBeNull()
+    expect(faceOf({ fill: null, look: 'puffy', strokes: closed })).toBe(ink.color)
+    expect(faceOf({ fill: '#ff0000', look: 'puffy', strokes: closed })).toBe('#ff0000')
+    expect(faceOf({ fill: '#ff0000', look: 'metal', strokes: open })).toBeNull()
+  })
+
+  it('only offers glass when there is a surface', () => {
+    expect(canLook('glass', closed)).toBe(true)
+    expect(canLook('glass', open)).toBe(false)
+    expect(canLook('neon', open)).toBe(true)
+  })
+
+  it('keeps words readable on every look', () => {
+    const words = (look: Thing['look']) => wordsStyle({ words: 'Shop', fill: null, look, strokes: closed }).color
+    expect(words('puffy')).toBe('#ffffff')
+    expect(words('metal')).toBe('#111111')
+    expect(words('glass')).toBe(ink.color)
   })
 })

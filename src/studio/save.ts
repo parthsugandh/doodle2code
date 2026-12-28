@@ -19,7 +19,9 @@ export async function openSite(): Promise<Opened> {
     if (!saved) return { site: SAMPLE_SITE, safe: true }
     if (!isSite(saved)) return { site: SAMPLE_SITE, safe: false }
     idsAfter(saved.site.things)
-    return { site: saved.site, safe: true }
+    // Work saved before looks existed does not say which one it has.
+    const things = saved.site.things.map((t) => ({ ...t, look: t.look ?? 'flat' }))
+    return { site: { ...saved.site, things }, safe: true }
   } catch {
     return { site: SAMPLE_SITE, safe: false } // storage is turned off, for example
   }

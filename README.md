@@ -33,7 +33,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. Logos come later. |
 | One pencil | Draw in one stroke or several; strokes that meet join up. Then pick a line style: sketch, smooth (with a slider) or perfect. |
 | Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
-| Motion | Wobble, bounce, float, or draw itself again. |
+| Looks | Flat, glass, soft, 3D, metal or neon, previewed on your own drawing. |
+| Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
 | Links | Pull an arrow out of a button and drop it on a small picture of a section or page. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. |
@@ -126,6 +127,10 @@ steps 4 and 5 (icons, boxes and color).
 Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
 Safari may clear a site's data if you have not opened it for a week.
 
+**Looks and 3D motion are built** and waiting for their iPad test:
+
+- [ ] Every look is sharp in Safari, and scrolling stays smooth with several of them on a slide
+
 What comes next, in order:
 
 1. Your own pictures, and words you can edit
@@ -133,7 +138,7 @@ What comes next, in order:
 3. Publishing with a link
 4. More templates, Pencil gestures such as hover, and movement between slides: the same drawing on two slides
    (copies already remember that they are the same) moves smoothly from one place to the other while you scroll
-5. Texture, colour schemes and 3D, then the back end
+5. Texture, colour schemes and real 3D models, then the back end
 
 ## Later (v2)
 

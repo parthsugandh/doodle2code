@@ -30,6 +30,12 @@ export const MotionIcon = () => (
     <path d="M2.5 9h4M4 12h2.5M2.5 15h4" />
   </Icon>
 )
+export const LookIcon = () => (
+  <Icon>
+    <path d="M11 3.5c.9 5 2.6 6.7 7.6 7.6-5 .9-6.7 2.6-7.6 7.6-.9-5-2.6-6.7-7.6-7.6 5-.9 6.7-2.6 7.6-7.6z" />
+    <path d="M19 16.5V21M16.75 18.75h4.5" />
+  </Icon>
+)
 export const LinkArrowIcon = () => <Icon><path d="M4 17c1.5-6.5 6-9.5 14.5-9M14 3.8l5 4.2-4.2 5" /></Icon>
 export const DeleteIcon = () => (
   <Icon>

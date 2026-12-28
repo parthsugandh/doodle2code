@@ -61,3 +61,9 @@ export function readableOn(hex: string): '#ffffff' | '#111111' {
   })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#111111' : '#ffffff'
 }
+
+/** Mixes in some white: 0 changes nothing, 1 is all white. */
+export function lighter(hex: string, amount: number): string {
+  const parts = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return `#${parts.map((v) => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('')}`
+}

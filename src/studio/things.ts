@@ -15,8 +15,14 @@ export const MOTIONS = {
   bounce: 'Bounce',
   float: 'Float',
   draw: 'Draw itself',
+  turn: 'Turn around (3D)',
+  tilt: 'Follow the finger (3D)',
 }
 export type Motion = keyof typeof MOTIONS
+
+/** What a thing seems to be made of. */
+export const LOOKS = { flat: 'Flat', glass: 'Glass', soft: 'Soft', puffy: '3D', metal: 'Metal', neon: 'Neon' }
+export type Look = keyof typeof LOOKS
 
 /**
  * Something you drew, living on the page. Its strokes keep the numbers they were drawn
@@ -29,6 +35,7 @@ export type Thing = {
   finish: Finish
   words: string
   fill: string | null
+  look: Look
   motion: Motion
   slide: string // the slide it is on
   goesTo: string | null // the slide a tap takes you to
@@ -58,6 +65,7 @@ export function createThing(strokes: DrawnStroke[], finish: Finish, slide = 'sli
     finish,
     words: 'Shop now',
     fill: null,
+    look: 'flat',
     motion: 'none',
     slide,
     goesTo: null,
@@ -199,6 +207,23 @@ export function bodyOf(strokes: DrawnStroke[]) {
   return body
 }
 
+/** Glass and soft need a surface, so a drawing made of loose lines cannot have them. */
+export function canLook(look: Look, strokes: DrawnStroke[]) {
+  return (look !== 'glass' && look !== 'soft') || bodyOf(strokes) !== null
+}
+
+/** The colour of its surface: your fill or, without one, what suits the look. */
+export function faceOf({ fill, look, strokes }: Pick<Thing, 'fill' | 'look' | 'strokes'>): string | null {
+  const body = bodyOf(strokes)
+  if (!body) return null
+  if (fill) return fill
+  if (look === 'puffy') return body.stroke.color
+  if (look === 'metal') return '#c3c9d4'
+  if (look === 'soft') return '#eef0f3'
+  if (look === 'neon') return '#11131c' // light only glows in the dark
+  return null
+}
+
 const BUTTON_WIDTH = 1.5 // times its height, or wider
 
 /** What you chose or, until then, a guess: a wide closed shape is probably a button. */
@@ -211,17 +236,21 @@ export function kindOf({ kind, strokes }: Pick<Thing, 'kind' | 'strokes'>): Kind
 }
 
 /** Size, place and colour of a button's words, in the drawing's own units, to fit its outline. */
-export function wordsStyle({ words, fill, strokes }: Pick<Thing, 'words' | 'fill' | 'strokes'>) {
+export function wordsStyle(thing: Pick<Thing, 'words' | 'fill' | 'look' | 'strokes'>) {
+  const { words, fill, look, strokes } = thing
   const body = bodyOf(strokes)
   const frame = frameOf(strokes)
   const box = body ? frameOf([body.stroke]) : frame
   const letters = Math.max(words.length, 4)
+  const face = faceOf(thing)
+  // Neon letters glow in your colour, and so does ink on clear glass or a pale surface.
+  const ownInk = look === 'neon' || (!fill && (look === 'glass' || look === 'soft'))
   return {
     x: box.left + box.width / 2,
     y: box.top + box.height / 2,
     // Most letters are a little over half as wide as they are tall.
     size: Math.min(box.height * 0.36, (box.width * 0.74) / (letters * 0.56)),
-    color: fill && body ? readableOn(fill) : strokes[0].color,
+    color: ownInk || !face ? strokes[0].color : readableOn(face),
   }
 }
 

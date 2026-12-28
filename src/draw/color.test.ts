@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { discToSquare, hexToHsv, hsvToHex, parseHex, squareToDisc } from './color'
+import { discToSquare, hexToHsv, hsvToHex, parseHex, squareToDisc, lighter } from './color'
 
 describe('colours', () => {
   it.each(['#000000', '#ffffff', '#e4b7ff', '#0f2ef1', '#fff44f', '#12a37b'])(
@@ -23,4 +23,10 @@ describe('colours', () => {
       expect(y2).toBeCloseTo(y, 4)
     }
   })
+})
+
+it('mixes in white', () => {
+  expect(lighter('#000000', 0.5)).toBe('#808080')
+  expect(lighter('#0f2ef1', 0)).toBe('#0f2ef1')
+  expect(lighter('#0f2ef1', 1)).toBe('#ffffff')
 })

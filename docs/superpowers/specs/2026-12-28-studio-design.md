@@ -19,6 +19,8 @@ Doodle2Code is for making a front end: buttons, icons, effects and links.
   page and the rest join the slide before them. Links go to slides, so rearranging never breaks them.
 - There is no step to compile at the end: the slides already are the website.
 - A slide starts one screen tall and can be pulled taller. It can never cut off what is on it.
+- A look is extra layers of light and shadow over and under the ink, so the ink stays sharp and the
+  drawing can always go back to flat.
 - Work saves itself on the device. Saved work the app cannot read is never overwritten.
 
 ## Considered

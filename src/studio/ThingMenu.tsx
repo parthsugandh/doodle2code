@@ -8,12 +8,14 @@ import {
   DeleteIcon,
   FinishIcon,
   IconIcon,
+  LookIcon,
   MotionIcon,
   WordsIcon,
 } from './icons'
 import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
+import { LookPicker } from './LookPicker'
 import { kindOf, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
@@ -29,7 +31,7 @@ type Props = {
   onDelete: () => void
 }
 
-type Panel = { name: 'words' | 'finish' | 'fill' | 'motion'; anchor: DOMRect }
+type Panel = { name: 'words' | 'finish' | 'fill' | 'look' | 'motion'; anchor: DOMRect }
 
 const GAP = 18
 const EDGE = 12
@@ -119,6 +121,9 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
         <PlainButton label="Fill color" {...opener('fill')}>
           <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
         </PlainButton>
+        <PlainButton label="Look" {...opener('look')}>
+          <LookIcon />
+        </PlainButton>
         <PlainButton label="Motion" {...opener('motion')}>
           <MotionIcon />
         </PlainButton>
@@ -199,8 +204,14 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
         />
       )}
 
+      {panel?.name === 'look' && (
+        <Popover title="Look" anchor={panel.anchor} width={320} onClose={close}>
+          <LookPicker thing={thing} onPick={(look) => onChange({ ...thing, look })} />
+        </Popover>
+      )}
+
       {panel?.name === 'motion' && (
-        <Popover title="Motion" anchor={panel.anchor} width={220} onClose={close}>
+        <Popover title="Motion" anchor={panel.anchor} width={240} onClose={close}>
           <div className="choices" role="group" aria-label="Motion">
             {(Object.keys(MOTIONS) as Motion[]).map((motion) => (
               <button
@@ -213,7 +224,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
               </button>
             ))}
           </div>
-          <p className="note">Plays when someone taps it. Float never stops.</p>
+          <p className="note">Plays when someone taps it. Float never stops, and Follow leans towards a finger or mouse.</p>
         </Popover>
       )}
     </>

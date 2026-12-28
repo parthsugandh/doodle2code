@@ -731,6 +731,75 @@
   overflow: visible;
 }
 
+/* Blurs whatever is behind it, cut to the shape you drew. */
+.glass-pane {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(9px) saturate(1.7);
+  backdrop-filter: blur(9px) saturate(1.7);
+}
+
+/* Too small to see in the pictures of your slides, and blurring takes work. */
+.thing-copy .glass-pane {
+  display: none;
+}
+
+/* The looks, each shown on your own drawing */
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.studio .looks button {
+  padding: 4px 4px 7px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.looks [aria-pressed='true'] {
+  background: #eceef4;
+  box-shadow: 0 0 0 2.5px var(--blue);
+}
+
+.looks button:disabled {
+  opacity: 0.3;
+}
+
+.look-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 66px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #dfe6f5, #f3e6df 55%, #dcebe4);
+  isolation: isolate;
+}
+
+/* Something behind it, or glass would look like nothing. */
+/* Rounded corners that cut would also break the glass's own shape. */
+.look-glass .look-picture {
+  overflow: visible;
+  isolation: auto;
+  background: repeating-linear-gradient(115deg, #ffb49a 0 14px, #8fb4ff 14px 30px, #ffe2a3 30px 42px);
+}
+
+.look-thing {
+  position: relative;
+}
+
+.look-thing svg {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
 .words {
   position: absolute;
   font-family: 'Hanken Grotesk Variable', system-ui, sans-serif;
@@ -751,6 +820,21 @@
 
   .motion-float {
     animation: float 3.6s ease-in-out infinite;
+  }
+
+  .motion-turn {
+    animation: turn 1.3s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+
+  .motion-tilt {
+    animation: show-tilt 1.2s ease-in-out;
+    transform: perspective(700px) rotateX(var(--lean, 0deg)) rotateY(var(--turn, 0deg));
+    transition: transform 0.25s ease-out;
+  }
+
+  /* A visitor's own finger moves it, so there is nothing to show first. */
+  .trying .motion-tilt {
+    animation: none;
   }
 
   .draws {
@@ -814,6 +898,16 @@
 
 @keyframes float {
   50% { transform: translateY(-9px); }
+}
+
+@keyframes turn {
+  from { transform: perspective(700px) rotateY(0); }
+  to { transform: perspective(700px) rotateY(360deg); }
+}
+
+@keyframes show-tilt {
+  25% { transform: perspective(700px) rotateX(12deg) rotateY(-20deg); }
+  70% { transform: perspective(700px) rotateX(-12deg) rotateY(20deg); }
 }
 
 @keyframes draw {
