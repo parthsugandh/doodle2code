@@ -1640,16 +1640,8 @@ a.brand:active {
   color: var(--quiet);
 }
 
-.account-row {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: -10px;
-}
-
-.account-row span {
-  flex: 1;
-  min-width: 0;
+.account-email {
+  margin: 0;
   overflow: hidden;
   color: var(--quiet);
   font-size: 14px;
@@ -1657,10 +1649,8 @@ a.brand:active {
   white-space: nowrap;
 }
 
-.studio .account-row button {
-  min-height: 44px;
-  color: var(--blue);
-  font-weight: 600;
+.studio .menu-row:disabled {
+  opacity: 0.5;
 }
 
 .studio .menu-link {

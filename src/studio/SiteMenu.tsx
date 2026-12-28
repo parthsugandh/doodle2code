@@ -1,6 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { Popover } from '../draw/Popover'
-import { CheckIcon, ChevronIcon, LinkArrowIcon, PagesIcon, PersonIcon, TemplateIcon } from './icons'
+import {
+  CheckIcon,
+  ChevronIcon,
+  LeaveIcon,
+  LinkArrowIcon,
+  PagesIcon,
+  PersonIcon,
+  SwitchIcon,
+  TemplateIcon,
+} from './icons'
 import type { Status } from './sync'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
@@ -72,12 +81,7 @@ export function SiteMenu(props: Props) {
       </Section>
       {account ? (
         <Section {...section('Account')} icon={<PersonIcon />}>
-          <div className="account-row">
-            <span>{account.email}</span>
-            <button type="button" onClick={() => void account.onLogOut()}>
-              Log out
-            </button>
-          </div>
+          <Account email={account.email} onLogOut={account.onLogOut} />
         </Section>
       ) : (
         <div className="menu-section">
@@ -148,6 +152,35 @@ function Section({ name, icon, value, isOpen, onToggle, children }: SectionProps
       </h3>
       {isOpen && <div className="menu-inside">{children}</div>}
     </section>
+  )
+}
+
+function Account({ email, onLogOut }: Pick<AccountView, 'email' | 'onLogOut'>) {
+  const [leaving, setLeaving] = useState(false) // the last changes go to your account first
+  const leave = async (then?: () => void) => {
+    setLeaving(true)
+    await onLogOut()
+    then?.()
+  }
+  return (
+    <>
+      <p className="account-email">{email}</p>
+      <div className="menu-rows">
+        <button
+          type="button"
+          className="menu-row"
+          disabled={leaving}
+          onClick={() => void leave(() => location.assign('/login/'))}
+        >
+          <SwitchIcon />
+          Switch account
+        </button>
+        <button type="button" className="menu-row" disabled={leaving} onClick={() => void leave()}>
+          <LeaveIcon />
+          Log out
+        </button>
+      </div>
+    </>
   )
 }
 
