@@ -117,7 +117,7 @@ steps 4 and 5 (icons, boxes and color).
 - [ ] The tools shrink to a circle, move between corners and open again
 - [ ] Every motion runs smoothly
 - [ ] Turning the iPad keeps everything in place
-- [ ] An arrow links a button to another slide and to a new page
+- [x] An arrow links a button to another slide and to a new page
 
 **Slides that save themselves are built** and waiting for their iPad test:
 
@@ -128,10 +128,10 @@ steps 4 and 5 (icons, boxes and color).
 Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
 Safari may clear a site's data if you have not opened it for a week.
 
-**Circle to link is built** and waiting for its iPad test:
+**Circle to link is built** and tested on an iPad:
 
-- [ ] Circling picks the right thing: a drawing, the logo, a heading and a picture
-- [ ] Links to a page and to a web address both work in See website
+- [x] Circling picks the right thing: a drawing, the logo, a heading and a picture
+- [x] Links to a page and to a web address both work in See website
 
 **Looks and 3D motion are built** and waiting for their iPad test:
 

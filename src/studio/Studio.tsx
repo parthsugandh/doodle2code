@@ -52,6 +52,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [pull, setPull] = useState<Pull | null>(null)
   const [circling, setCircling] = useState(false)
   const [missed, setMissed] = useState(false)
+  const [welcomed, setWelcomed] = useState(false) // the welcome shows once, for a few seconds
   // What you circled, or are giving a web address.
   const [linking, setLinking] = useState<Linking | null>(null)
   const [openSlide, setOpenSlide] = useState('')
@@ -148,6 +149,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   function startDrawing() {
+    setWelcomed(true)
     clearTimeout(timer.current)
     setDrawing(true)
   }
@@ -320,11 +322,19 @@ export function Studio({ opened }: { opened: Opened }) {
             onMove={(id, to) => update((all) => moveSlide(all, id, to))}
             onChange={(id, part, gesture) => update((all) => changeSlide(all, id, part), gesture)}
           />
-          {!drawing && !linking && !pull && (circling || things.length === 0) && (
+          {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && (
+            <p
+              className={`hint welcome at-${settings.spot}`}
+              onAnimationEnd={() => setWelcomed(true)}
+            >
+              Draw anything. It becomes your website.
+            </p>
+          )}
+          {circling && !drawing && !linking && !pull && (
             <p className={`hint at-${settings.spot}`} role="status">
-              {!circling && 'Draw anything. It becomes your website.'}
-              {circling && !missed && 'Circle anything to link it.'}
-              {circling && missed && 'Nothing there. Circle a drawing, words or a picture.'}
+              {missed
+                ? 'Nothing there. Circle a drawing, words or a picture.'
+                : 'Circle anything to link it.'}
             </p>
           )}
           {chosen && !drawing && !pull && !linking && !circling && tool === 'pencil' && (

@@ -675,6 +675,17 @@
   translate: -50%;
 }
 
+/* Time enough to read it, then it leaves the page to you. */
+.welcome {
+  animation: leave 0.8s 4s ease-in forwards;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
 .hint {
   bottom: 28px;
 }
