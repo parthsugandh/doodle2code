@@ -35,7 +35,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
 | Looks | Flat, glass, soft, 3D, metal or neon, previewed on your own drawing. |
 | Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
-| Links | Pull an arrow out of a button and drop it on a small picture of a section or page. |
+| Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
+| Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
@@ -126,6 +127,11 @@ steps 4 and 5 (icons, boxes and color).
 
 Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
 Safari may clear a site's data if you have not opened it for a week.
+
+**Circle to link is built** and waiting for its iPad test:
+
+- [ ] Circling picks the right thing: a drawing, the logo, a heading and a picture
+- [ ] Links to a page and to a web address both work in See website
 
 **Looks and 3D motion are built** and waiting for their iPad test:
 

@@ -15,6 +15,7 @@ import {
 import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
+import { isWeb } from './links'
 import { LookPicker } from './LookPicker'
 import { kindOf, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
@@ -149,6 +150,9 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
               onChange={(event) => onChange({ ...thing, goesTo: event.target.value || null })}
             >
               <option value="">Nowhere yet</option>
+              {thing.goesTo && isWeb(thing.goesTo) && (
+                <option value={thing.goesTo}>{thing.goesTo}</option>
+              )}
               {places.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name || 'Untitled'}

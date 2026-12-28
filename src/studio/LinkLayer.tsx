@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Point } from '../shape/geometry'
 import { arrowPath } from './arrow'
+import { WebIcon } from './icons'
+import type { LinkFrom } from './links'
 import { MOST_SLIDES, type Site } from './site'
 import { SlidePicture } from './SlidePicture'
 
 /** Where you took hold of the arrow. Without a pointer, it was opened by a keyboard. */
-export type Pull = { thingId: number; x: number; y: number; pointerId: number | null }
+export type Pull = { from: LinkFrom; x: number; y: number; pointerId: number | null }
 
 type Props = {
   pull: Pull
@@ -14,11 +16,13 @@ type Props = {
   goesTo: string | null
   onLink: (place: string | null) => void
   onLinkNew: () => void
+  onWeb: () => void // a web address instead
   onClose: () => void
 }
 
 const NEW = 'new'
 const NOWHERE = 'nowhere'
+const WEB = 'web'
 const TAP = 8
 const LANDING = 280 // ms to see the arrow land before it all goes away
 
@@ -34,6 +38,7 @@ export function LinkLayer(props: Props) {
 
   function choose(place: string) {
     if (place === NEW) props.onLinkNew()
+    else if (place === WEB) props.onWeb()
     else props.onLink(place === NOWHERE ? null : place)
   }
 
@@ -133,7 +138,8 @@ export function LinkLayer(props: Props) {
         )}
         {site.slides.length < MOST_SLIDES &&
           card(NEW, 'New page', <span className="place-new">+</span>, places.length)}
-        {goesTo && card(NOWHERE, 'Remove link', <span className="place-new">×</span>, places.length + 1)}
+        {card(WEB, 'Web address', <span className="place-new"><WebIcon /></span>, places.length + 1)}
+        {goesTo && card(NOWHERE, 'Remove link', <span className="place-new">×</span>, places.length + 2)}
       </div>
       <svg className="link-arrow" aria-hidden="true">
         <g ref={line}>

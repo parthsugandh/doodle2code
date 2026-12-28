@@ -21,6 +21,9 @@ Doodle2Code is for making a front end: buttons, icons, effects and links.
 - A slide starts one screen tall and can be pulled taller. It can never cut off what is on it.
 - A look is extra layers of light and shadow over and under the ink, so the ink stays sharp and the
   drawing can always go back to flat.
+- Circle to link picks the one thing whose place looks most like the circle. The tool works once, then
+  the Pencil draws again, so nobody circles when they meant to draw.
+- A typed link must be a web address, an email address or a phone number. Nothing else gets through.
 - Work saves itself on the device. Saved work the app cannot read is never overwritten.
 
 ## Considered

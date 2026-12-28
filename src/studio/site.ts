@@ -12,6 +12,7 @@ export type Slide = {
   ground: PagePart | 'empty' // what is on it before you draw
   height: number // in page units; it can always be pulled taller
   starts: boolean // always true for the first slide
+  links?: Record<string, string> // from parts that were already on it, by the part's name
 }
 export type Site = { slides: Slide[]; things: Thing[] }
 
@@ -88,8 +89,10 @@ function takeOut(slides: Slide[], id: string): Slide[] {
 
 /** Takes away a slide, what you drew on it, and every link that went there. */
 export function removeSlide({ slides, things }: Site, id: string): Site {
+  const without = (links: Record<string, string>) =>
+    Object.fromEntries(Object.entries(links).filter(([, goesTo]) => goesTo !== id))
   return {
-    slides: takeOut(slides, id),
+    slides: takeOut(slides, id).map((s) => (s.links ? { ...s, links: without(s.links) } : s)),
     things: things
       .filter((t) => t.slide !== id)
       .map((t) => (t.goesTo === id ? { ...t, goesTo: null } : t)),
@@ -119,10 +122,6 @@ export function stretchSlide(site: Site, id: string, height: number): Site {
     .filter((t) => t.slide === id)
     .map((t) => placeOf(t).top + placeOf(t).height + 20)
   return changeSlide(site, id, { height: Math.round(Math.max(SHORTEST, height, ...lowest)) })
-}
-
-export function link(site: Site, thingId: number, goesTo: string | null): Site {
-  return { ...site, things: site.things.map((t) => (t.id === thingId ? { ...t, goesTo } : t)) }
 }
 
 /**

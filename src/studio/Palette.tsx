@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
-import { EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
+import { CircleIcon, EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
 import { InkSlider } from './InkSlider'
 import { SIZES, type Settings, type Tool } from './settings'
 
@@ -10,7 +10,9 @@ type Props = {
   canUndo: boolean
   canRedo: boolean
   tucked: boolean // shrunk out of the way while you draw
+  circling: boolean // the Pencil circles things to link them
   onTool: (tool: Tool) => void
+  onCircling: (on: boolean) => void
   onChange: (part: Partial<Settings>) => void
   onUndo: () => void
   onRedo: () => void
@@ -41,7 +43,7 @@ type Drag = {
  * which shows how they will land: lying down, upright, or as a circle in a corner.
  */
 export function Palette(props: Props) {
-  const { tool, settings, tucked, onTool, onChange, onMoreColors } = props
+  const { tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
   const mover = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
@@ -183,7 +185,7 @@ export function Palette(props: Props) {
             <button
               type="button"
               aria-label="Pencil"
-              aria-pressed={tool === 'pencil'}
+              aria-pressed={tool === 'pencil' && !circling}
               onClick={() => onTool('pencil')}
             >
               <PencilTool color={color} />
@@ -191,12 +193,20 @@ export function Palette(props: Props) {
             <button
               type="button"
               aria-label="Eraser"
-              aria-pressed={tool === 'eraser'}
+              aria-pressed={tool === 'eraser' && !circling}
               onClick={() => onTool('eraser')}
             >
               <EraserTool />
             </button>
           </div>
+          <PlainButton
+            label="Circle to link"
+            className="circle-tool"
+            pressed={circling}
+            onClick={() => onCircling(!circling)}
+          >
+            <CircleIcon />
+          </PlainButton>
 
           <InkSlider
             key={tool}

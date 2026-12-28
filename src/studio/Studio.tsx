@@ -11,6 +11,9 @@ import { isUpright } from './dock'
 import { PlayIcon } from './icons'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
+import { pickCircled } from './circle'
+import { LinkCard } from './LinkCard'
+import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
 import { useSettings, type Tool } from './settings'
 import {
@@ -18,7 +21,6 @@ import {
   changeSlide,
   copySlide,
   EMPTY_SITE,
-  link,
   moveSlide,
   removeSlide,
   SAMPLE_SITE,
@@ -32,7 +34,7 @@ import { SlideStrip } from './SlideStrip'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, thingAt, type Thing } from './things'
+import { addStroke, kindOf, KINDS, placeOf, thingAt, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Website } from './Website'
 
@@ -48,6 +50,10 @@ export function Studio({ opened }: { opened: Opened }) {
   const [drawing, setDrawing] = useState(false)
   const [trying, setTrying] = useState(false)
   const [pull, setPull] = useState<Pull | null>(null)
+  const [circling, setCircling] = useState(false)
+  const [missed, setMissed] = useState(false)
+  // What you circled, or are giving a web address.
+  const [linking, setLinking] = useState<Linking | null>(null)
   const [openSlide, setOpenSlide] = useState('')
   const [siteMenu, setSiteMenu] = useState<DOMRect | null>(null)
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
@@ -83,6 +89,7 @@ export function Studio({ opened }: { opened: Opened }) {
   )
   const closePull = useCallback(() => setPull(null), [])
   const closeSiteMenu = useCallback(() => setSiteMenu(null), [])
+  const closeLinking = useCallback(() => setLinking(null), [])
   const chooseNothing = useCallback(() => choose(null), [])
 
   const open = useCallback((id: string) => {
@@ -149,6 +156,31 @@ export function Studio({ opened }: { opened: Opened }) {
     timer.current = window.setTimeout(() => setDrawing(false), PAUSE)
   }
 
+  function circle(on: boolean) {
+    setCircling(on)
+    setMissed(false)
+    if (on) choose(null)
+  }
+
+  /** Finds what was circled, among what you drew and what was already on the slide. */
+  function finishCircle(points: InkPoint[]) {
+    setDrawing(false)
+    const found = pickCircled(
+      points.map(([x, y]) => [x, y]),
+      [...partsOn(slide.id), ...things.map((t) => ({ from: { thing: t.id } as LinkFrom, box: placeOf(t) }))],
+    )
+    setMissed(!found)
+    if (!found) return
+    setCircling(false)
+    setLinking({ from: found.from, anchor: anchorFor(found.from), typing: false })
+  }
+
+  function linkTo(from: LinkFrom, goesTo: string | null) {
+    update((all) => setLink(all, from, goesTo))
+    setLinking(null)
+    setPull(null)
+  }
+
   function finishStroke(points: InkPoint[]) {
     stopDrawing()
     const [x, y] = points[0]
@@ -177,7 +209,9 @@ export function Studio({ opened }: { opened: Opened }) {
               <Canvas
                 things={things}
                 style={style}
-                eraser={tool === 'eraser' ? settings.eraser / 2 : null}
+                eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
+                circling={circling}
+                onCircle={finishCircle}
                 onStart={startDrawing}
                 onStroke={finishStroke}
                 onErased={(left) => {
@@ -187,17 +221,22 @@ export function Studio({ opened }: { opened: Opened }) {
               >
                 {(shown) => (
                   <>
-                    <SlideGround ground={slide.ground} height={slide.height} onTap={chooseNothing} />
+                    <SlideGround
+                      ground={slide.ground}
+                      height={slide.height}
+                      links={slide.links}
+                      onTap={chooseNothing}
+                    />
                     {shown.map((thing) => (
                       <ThingView
                         key={thing.id}
                         thing={thing}
-                        chosen={thing.id === chosenId && tool === 'pencil'}
+                        chosen={thing.id === chosenId && tool === 'pencil' && !circling}
                         drawing={thing.id === chosenId && drawing}
                         trying={false}
                         onChoose={choose}
                         onChange={changeThing}
-                        linkName={nameOf(site, thing.goesTo)}
+                        linkName={linkName(site, thing.goesTo)}
                         onGo={goTo}
                         onPull={setPull}
                       />
@@ -218,6 +257,7 @@ export function Studio({ opened }: { opened: Opened }) {
 
       <button type="button" className="try glass" onClick={() => {
           choose(null)
+          circle(false)
           setTrying(!trying)
         }}
       >
@@ -280,12 +320,14 @@ export function Studio({ opened }: { opened: Opened }) {
             onMove={(id, to) => update((all) => moveSlide(all, id, to))}
             onChange={(id, part, gesture) => update((all) => changeSlide(all, id, part), gesture)}
           />
-          {things.length === 0 && !drawing && (
-            <p className={`hint at-${settings.spot}`}>
-              Draw anything. It becomes your website.
+          {!drawing && !linking && !pull && (circling || things.length === 0) && (
+            <p className={`hint at-${settings.spot}`} role="status">
+              {!circling && 'Draw anything. It becomes your website.'}
+              {circling && !missed && 'Circle anything to link it.'}
+              {circling && missed && 'Nothing there. Circle a drawing, words or a picture.'}
             </p>
           )}
-          {chosen && !drawing && !pull && tool === 'pencil' && (
+          {chosen && !drawing && !pull && !linking && !circling && tool === 'pencil' && (
             <ThingMenu
               key={chosen.id}
               thing={chosen}
@@ -302,9 +344,14 @@ export function Studio({ opened }: { opened: Opened }) {
             tool={tool}
             settings={settings}
             tucked={drawing || pull !== null}
+            circling={circling}
+            onCircling={circle}
             canUndo={work.past.length > 0}
             canRedo={work.future.length > 0}
-            onTool={setTool}
+            onTool={(next) => {
+              circle(false)
+              setTool(next)
+            }}
             onChange={change}
             onUndo={() => step(undo)}
             onRedo={() => step(redo)}
@@ -315,19 +362,36 @@ export function Studio({ opened }: { opened: Opened }) {
               pull={pull}
               site={site}
               current={slide.id}
-              goesTo={chosen?.goesTo ?? null}
-              onLink={(place) => {
-                update((all) => link(all, pull.thingId, place))
+              goesTo={linkOf(site, pull.from)}
+              onLink={(place) => linkTo(pull.from, place)}
+              onWeb={() => {
+                setLinking({ from: pull.from, anchor: anchorFor(pull.from), typing: true })
                 setPull(null)
               }}
               onLinkNew={() => {
                 update((all) => {
                   const added = addSlide(all, undefined, true)
-                  return link(added.site, pull.thingId, added.id)
+                  return setLink(added.site, pull.from, added.id)
                 })
                 setPull(null)
               }}
               onClose={closePull}
+            />
+          )}
+          {linking && (
+            <LinkCard
+              name={describe(site, linking.from)}
+              anchor={linking.anchor}
+              typing={linking.typing}
+              goesTo={linkOf(site, linking.from)}
+              goesToName={linkName(site, linkOf(site, linking.from))}
+              onLink={(goesTo) => linkTo(linking.from, goesTo)}
+              onPage={() => {
+                const { left, width, top } = linking.anchor
+                setPull({ from: linking.from, x: left + width / 2, y: top, pointerId: null })
+                setLinking(null)
+              }}
+              onClose={closeLinking}
             />
           )}
           {colorAnchor && (
@@ -349,9 +413,56 @@ export function Studio({ opened }: { opened: Opened }) {
   )
 }
 
-function nameOf(site: Site, id: string | null) {
-  const slide = site.slides.find((s) => s.id === id)
-  return slide ? slide.name || 'Untitled' : null
+type Linking = { from: LinkFrom; anchor: DOMRect; typing: boolean }
+
+function describe(site: Site, from: LinkFrom): string {
+  if (!('thing' in from)) return from.name
+  const thing = site.things.find((t) => t.id === from.thing)
+  if (!thing) return 'Link'
+  const kind = kindOf(thing)
+  return kind === 'button' && thing.words ? thing.words : KINDS[kind]
+}
+
+/** Where something is on screen. Text counts as wide as its words, not as its whole line. */
+function onScreen(element: Element): DOMRect {
+  if (element.firstElementChild) return element.getBoundingClientRect()
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  return range.getBoundingClientRect()
+}
+
+/** Everything on the open slide that was there before you drew, in page units. */
+function partsOn(slide: string) {
+  const canvas = document.querySelector<HTMLElement>('.canvas')!
+  const page = canvas.getBoundingClientRect()
+  const zoom = page.width / canvas.offsetWidth
+  return [...canvas.querySelectorAll<HTMLElement>('[data-part]')].map((element) => {
+    const { left, top, width, height } = onScreen(element)
+    const from: LinkFrom = { slide, part: element.dataset.part!, name: element.dataset.name! }
+    return {
+      from,
+      box: {
+        left: (left - page.left) / zoom,
+        top: (top - page.top) / zoom,
+        width: width / zoom,
+        height: height / zoom,
+      },
+    }
+  })
+}
+
+const CARD = 330 // px of height that the link card needs
+
+/** Points the link card at a thing or, when that is too big to sit next to, at its middle. */
+function anchorFor(from: LinkFrom): DOMRect {
+  const selector = 'thing' in from ? `[data-thing="${from.thing}"]` : `[data-part="${from.part}"]`
+  const element = document.querySelector(`.canvas ${selector}`)
+  if (!element) return new DOMRect(innerWidth / 2, innerHeight / 3, 0, 0)
+  const box = onScreen(element)
+  const fits = box.top > innerHeight / 2 ? box.top > CARD : innerHeight - box.bottom > CARD
+  if (fits) return box
+  const middle = Math.max(80, Math.min(box.top + box.height / 2, innerHeight - 80))
+  return new DOMRect(box.left + box.width / 2, middle, 0, 0)
 }
 
 /** Goes by the layout, not by what is on screen, because the page may still be sliding in. */

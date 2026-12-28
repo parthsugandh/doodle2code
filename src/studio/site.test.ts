@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createLine } from '../draw/drawing'
+import { setLink } from './links'
 import { isSite } from './save'
 import {
   addSlide,
   changeSlide,
   copySlide,
   EMPTY_SITE,
-  link,
   moveSlide,
   removeSlide,
   SAMPLE_SITE,
@@ -61,7 +61,7 @@ describe('slides', () => {
   })
 
   it('takes links away together with the slide they went to', () => {
-    const linked = link(siteOf('a b | c'), button.id, 'b')
+    const linked = setLink(siteOf('a b | c'), { thing: button.id }, 'b')
     expect(removeSlide(linked, 'b').things[0].goesTo).toBeNull()
     expect(removeSlide(linked, 'c').things[0].goesTo).toBe('b')
     expect(removeSlide(linked, 'a').things).toHaveLength(0)
@@ -84,7 +84,7 @@ describe('slides', () => {
 
   it('shows what undo changed', () => {
     const site = siteOf('a b c')
-    expect(slideToShow(site, link(site, button.id, 'b'), 'c')).toBe('a')
+    expect(slideToShow(site, setLink(site, { thing: button.id }, 'b'), 'c')).toBe('a')
     expect(slideToShow(site, removeSlide(site, 'c'), 'c')).toBe('b')
     expect(slideToShow(removeSlide(site, 'c'), site, 'a')).toBe('c')
     expect(slideToShow(site, site, 'b')).toBe('b')

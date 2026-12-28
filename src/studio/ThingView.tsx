@@ -1,6 +1,7 @@
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { LinkArrowIcon } from './icons'
 import type { Pull } from './LinkLayer'
+import { LinkTo } from './LinkTo'
 import { ThingLook } from './ThingLook'
 import { kindOf, placeOf, resize, type Thing } from './things'
 
@@ -35,7 +36,6 @@ export const ThingView = memo(function ThingView(props: Props) {
     if (dragged.current) return
     setPlays((n) => n + 1)
     if (!trying) onChoose(thing.id)
-    else if (thing.goesTo) onGo(thing.goesTo)
   }
 
   // The Pencil always draws, so only a finger or a mouse can move things.
@@ -96,9 +96,14 @@ export const ThingView = memo(function ThingView(props: Props) {
     <div
       className={`thing thing-${kind}${chosen && !trying ? ' chosen' : ''}`}
       data-thing={thing.id}
+      data-linked={thing.goesTo ? '' : undefined}
       style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
     >
-      {kind === 'button' || thing.goesTo ? (
+      {trying && thing.goesTo ? (
+        <LinkTo className="thing-body" goesTo={thing.goesTo} onGo={onGo} {...events}>
+          {look}
+        </LinkTo>
+      ) : kind === 'button' || thing.goesTo ? (
         <button type="button" className="thing-body" {...events}>
           {look}
         </button>
@@ -118,13 +123,13 @@ export const ThingView = memo(function ThingView(props: Props) {
             // Capturing keeps the moves coming, wherever the arrow is pulled.
             event.currentTarget.setPointerCapture(event.pointerId)
             const { clientX: x, clientY: y, pointerId } = event
-            onPull({ thingId: thing.id, x, y, pointerId })
+            onPull({ from: { thing: thing.id }, x, y, pointerId })
           }}
           onClick={(event) => {
             // The keyboard and VoiceOver press it without a pointer.
             if (event.detail > 0) return
             const box = event.currentTarget.getBoundingClientRect()
-            onPull({ thingId: thing.id, x: box.x, y: box.y, pointerId: null })
+            onPull({ from: { thing: thing.id }, x: box.x, y: box.y, pointerId: null })
           }}
         >
           <LinkArrowIcon />
