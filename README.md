@@ -144,7 +144,7 @@ Safari may clear a site's data if you have not opened it for a week.
 
 - [ ] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
 - [ ] Words can be added, and the sample's words and pictures can be changed
-- [ ] Every font shows up in Safari, and the frame fits around the words
+- [x] Every font shows up in Safari, and the frame fits around the words
 - [ ] Both can be deleted: with the bin, with the eraser, or with Remove while you write
 
 **The home site is built** and waiting for its iPad test. It is at `/`, and the drawing app is at `/draw/`:
