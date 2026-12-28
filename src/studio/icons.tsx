@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { COLOR, SHAPES } from '../mosaic/shapes'
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -53,6 +54,15 @@ export const CircleIcon = () => (
   </Icon>
 )
 export const AddIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>
+/** On the folded tools when there is no Pencil: shapes from the mosaic, and room for one more. */
+export const AddTool = () => (
+  <svg className="add-tool" viewBox="0 0 216 216" aria-hidden="true">
+    <path d={SHAPES.circle} fill={COLOR.blue} />
+    <path d={SHAPES.square} fill={COLOR.rose} transform="translate(116)" />
+    <path d={SHAPES.leaf} fill={COLOR.sun} transform="translate(0 116)" />
+    <path className="add-tool-plus" d="M166 126v80M126 166h80" />
+  </svg>
+)
 export const PictureIcon = () => (
   <Icon>
     <rect x="3.5" y="5" width="17" height="14" rx="3" />
