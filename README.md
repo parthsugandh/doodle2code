@@ -149,19 +149,19 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] Your own font can be added from Files, as a font or a zip, and is still there after closing Safari
 - [x] Both can be deleted: with the bin, with the eraser, or with Remove while you write
 
-**The home site is built** and waiting for its iPad test. It is at `/`, and the drawing app is at `/draw/`:
+**The home site is built** and tested on an iPad. It is at `/`, and the drawing app is at `/draw/`:
 
 - [x] The opening and every scene move smoothly on the iPad
-- [ ] Drawing on the mosaic with the Pencil works, and a finger scrolls
-- [ ] A website that was saved before is still there in `/draw/`
+- [x] Drawing on the mosaic with the Pencil works, and a finger scrolls
+- [x] A website that was saved before is still there in `/draw/`
 
-**The drawing page has the look of the home site**, with the shared shapes in `src/mosaic/`. To check on an iPad:
+**The drawing page has the look of the home site**, with the shared shapes in `src/mosaic/`. Tested on an iPad:
 
-- [ ] Start drawing flows from the home site into the app without a flash
-- [ ] Drawing is as quick as before, and the desk steps back while you draw
-- [ ] A new drawing pops, and shows up as a tile on the desk
-- [ ] The tiles between drawing and See website run smoothly
-- [ ] The tools are easy to read on top of the mosaic
+- [x] Start drawing flows from the home site into the app without a flash
+- [x] Drawing is as quick as before, and the desk steps back while you draw
+- [x] A new drawing pops, and shows up as a tile on the desk
+- [x] The tiles between drawing and See website run smoothly
+- [x] The tools are easy to read on top of the mosaic
 
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
