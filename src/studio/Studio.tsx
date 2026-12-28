@@ -8,6 +8,7 @@ import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { burst } from '../mosaic/burst'
 import { throughCurtain } from '../mosaic/curtain'
 import { PageFrame } from '../page/PageFrame'
+import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
@@ -102,6 +103,15 @@ export function Studio({ opened }: { opened: Opened }) {
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
   const [born, setBorn] = useState<number | null>(null)
   const scroller = useRef<HTMLElement>(null)
+  // The header makes room while you scroll down. Straight on the page, so scrolling never waits for React.
+  useEffect(() => {
+    const page = scroller.current!
+    const isDown = wayDown()
+    const look = () =>
+      page.closest('.studio')!.toggleAttribute('data-down', isDown(page.scrollTop, page.scrollHeight - page.clientHeight))
+    page.addEventListener('scroll', look, { passive: true })
+    return () => page.removeEventListener('scroll', look)
+  }, [])
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
