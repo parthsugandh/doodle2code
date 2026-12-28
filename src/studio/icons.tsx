@@ -42,11 +42,11 @@ export const WebIcon = () => (
     <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17" />
   </Icon>
 )
-/** A drawn circle around a link. */
+/** A circle being drawn around a link; the dot is where the Pencil is. */
 export const CircleIcon = () => (
   <Icon>
-    <path d="M15.5 4.2C10 2 3.5 5.5 3.5 12c0 5 4 8.5 8.7 8.5 5 0 8.3-3.8 8.3-8.3 0-4.2-3-7.5-7-8.2" />
-    <path d="M8.3 14.5c.6-3 2.7-4.4 6.5-4.2M12.7 7.9l2.6 2.3-2.1 2.5" />
+    <path d="M20.7 9.7A9 9 0 1 1 18.4 5.6M9.3 14.7l5.2-5.2M10.2 9.3h4.5v4.5" />
+    <circle className="pencil-dot" cx="18.4" cy="5.6" r="1.9" />
   </Icon>
 )
 export const LinkArrowIcon = () => <Icon><path d="M4 17c1.5-6.5 6-9.5 14.5-9M14 3.8l5 4.2-4.2 5" /></Icon>

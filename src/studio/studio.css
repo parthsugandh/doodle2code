@@ -88,14 +88,16 @@
   outline-offset: 6px;
 }
 
+/* Larger than the other icons, but drawn with a line just as thin. */
 .circle-tool .icon {
-  width: 29px;
-  height: 29px;
+  width: 31px;
+  height: 31px;
+  stroke-width: 1.35;
 }
 
-.circle-tool[aria-pressed='true'] {
-  background: var(--blue);
-  color: #fff;
+.circle-tool .pencil-dot {
+  fill: var(--blue);
+  stroke: none;
 }
 
 .eraser-ring {
