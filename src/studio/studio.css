@@ -278,6 +278,19 @@
   position: absolute;
   inset: 0;
   opacity: 0.14;
+  transition: background-color 0.35s ease-out;
+}
+
+/* A new colour washes over the pencil instead of snapping. */
+.tool-art .paint {
+  transition: fill 0.35s ease-out;
+}
+
+.tool-art .edge {
+  fill: none;
+  stroke: #14161c;
+  stroke-linejoin: round;
+  stroke-opacity: 0.28;
 }
 
 .pair,
@@ -604,7 +617,9 @@
 @media (prefers-reduced-motion: reduce) {
   .mover,
   .palette,
-  .tool-art {
+  .held-ink,
+  .tool-art,
+  .tool-art .paint {
     transition: none;
   }
 }

@@ -40,16 +40,20 @@ export const DeleteIcon = () => (
  * The tools on the palette stand upright, tip up, and rise when you pick them. The
  * pencil's lead and band take your ink colour.
  */
+const BARREL = 'M9 34q3.7-4 7.3 0 3.7-4 7.4 0 3.7-4 7.3 0v62H9z'
+
+/** Painted all over in the colour it draws, like a real coloured pencil. */
 export const PencilTool = ({ color }: { color: string }) => (
   <svg className="tool-art" viewBox="0 0 40 96" aria-hidden="true">
     <defs>
-      <linearGradient id="barrel">
-        <stop offset="0" stopColor="#0a1fae" />
-        <stop offset="0.3" stopColor="#4561ff" />
-        <stop offset="0.34" stopColor="#1a37f3" />
-        <stop offset="0.68" stopColor="#0f2ef1" />
-        <stop offset="0.72" stopColor="#0a21bd" />
-        <stop offset="1" stopColor="#071786" />
+      {/* Only light and shadow, so it works on top of any paint. */}
+      <linearGradient id="facets">
+        <stop offset="0" stopColor="#000" stopOpacity="0.3" />
+        <stop offset="0.3" stopColor="#fff" stopOpacity="0.36" />
+        <stop offset="0.34" stopColor="#fff" stopOpacity="0.1" />
+        <stop offset="0.68" stopColor="#000" stopOpacity="0" />
+        <stop offset="0.72" stopColor="#000" stopOpacity="0.18" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.4" />
       </linearGradient>
       <linearGradient id="wood">
         <stop offset="0" stopColor="#d3ab7d" />
@@ -63,10 +67,13 @@ export const PencilTool = ({ color }: { color: string }) => (
       </linearGradient>
     </defs>
     <path d="M20 3L31 34H9z" fill="url(#wood)" />
-    <path d="M20 3l4.3 12.1q-4.3 2-8.6 0z" fill={color} />
-    <path d="M9 34q3.7-4 7.3 0 3.7-4 7.4 0 3.7-4 7.3 0v62H9z" fill="url(#barrel)" />
-    <path d="M9 52h22v7H9z" fill={color} />
-    <path d="M9 52h22v7H9z" fill="url(#shine)" />
+    <path className="paint" d="M20 3l4.3 12.1q-4.3 2-8.6 0z" fill={color} />
+    <path className="paint" d={BARREL} fill={color} />
+    <path d={BARREL} fill="url(#facets)" />
+    <path d="M9 53h22v5H9z" fill="#e3e6ee" />
+    <path d="M9 53h22v5H9z" fill="url(#shine)" />
+    {/* A thin edge, so white and pale pencils still stand out from the glass. */}
+    <path className="edge" d="M20 3L9 34v62h22V34z" />
   </svg>
 )
 
