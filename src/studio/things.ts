@@ -3,7 +3,6 @@ import { createStroke, type DrawnStroke, type StrokeStyle } from '../draw/drawin
 import { erase } from '../draw/erase'
 import { addShape, outlineOf, type Finish } from '../draw/shapes'
 import type { InkPoint } from '../ink/stroke'
-import type { PageSection } from '../page/sections'
 import { areaOf, boundsOf, type Point } from '../shape/geometry'
 import { joinStrokes } from '../shape/joinStrokes'
 
@@ -31,7 +30,8 @@ export type Thing = {
   words: string
   fill: string | null
   motion: Motion
-  goesTo: PageSection | null
+  page: string // the page it is on
+  goesTo: string | null // a place in the website; see site.ts
   x: number
   y: number
   scale: number
@@ -42,7 +42,7 @@ const NEARBY = 28 // a stroke this close to the chosen thing belongs to it
 
 let lastId = 0
 
-export function createThing(strokes: DrawnStroke[], finish: Finish): Thing {
+export function createThing(strokes: DrawnStroke[], finish: Finish, page = 'home'): Thing {
   lastId += 1
   return {
     id: lastId,
@@ -52,6 +52,7 @@ export function createThing(strokes: DrawnStroke[], finish: Finish): Thing {
     words: 'Shop now',
     fill: null,
     motion: 'none',
+    page,
     goesTo: null,
     x: 0,
     y: 0,
@@ -82,7 +83,7 @@ export function thingAt(things: Thing[], [left, top]: Point) {
 }
 
 /**
- * Adds a stroke to the page. Drawn on or near the chosen thing, or on top of another, it
+ * Adds a stroke to a page, given the things on that page. Drawn on or near the chosen thing, or on top of another, it
  * becomes part of that; anywhere else it starts a new one. Boxes are the exception: they
  * are there to hold other things, so drawing inside one starts something new.
  */
@@ -92,6 +93,7 @@ export function addStroke(
   points: InkPoint[],
   style: StrokeStyle,
   finish: Finish,
+  page?: string,
 ): { things: Thing[]; id: number } {
   const { left, top, right, bottom } = boundsOf(points)
   const drawn = { left, top, width: right - left, height: bottom - top }
@@ -102,7 +104,7 @@ export function addStroke(
 
   const target = meets.find((t) => t.id === chosenId) ?? meets.at(-1)
   if (!target) {
-    const thing = createThing(draw([], points, style, finish), finish)
+    const thing = createThing(draw([], points, style, finish), finish, page)
     return { things: [...things, thing], id: thing.id }
   }
 

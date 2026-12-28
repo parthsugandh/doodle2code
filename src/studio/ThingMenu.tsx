@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { changeShape, type Finish } from '../draw/shapes'
-import { PAGE_SECTIONS, type PageSection } from '../page/sections'
 import {
   BoxIcon,
   ButtonIcon,
@@ -14,6 +13,7 @@ import {
 } from './icons'
 import { PlainButton } from './Palette'
 import type { Settings } from './settings'
+import type { Place } from './site'
 import { kindOf, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
@@ -21,6 +21,7 @@ const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', p
 
 type Props = {
   thing: Thing
+  places: Place[] // where it could go
   settings: Settings
   onSettings: (part: Partial<Settings>) => void
   /** Changes with the same `gesture` count as one step to undo. */
@@ -35,7 +36,7 @@ const EDGE = 12
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
-export function ThingMenu({ thing, settings, onSettings, onChange, onDelete }: Props) {
+export function ThingMenu({ thing, places, settings, onSettings, onChange, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const kind = kindOf(thing)
@@ -140,12 +141,10 @@ export function ThingMenu({ thing, settings, onSettings, onChange, onDelete }: P
             Goes to
             <select
               value={thing.goesTo ?? ''}
-              onChange={(event) =>
-                onChange({ ...thing, goesTo: (event.target.value || null) as PageSection | null })
-              }
+              onChange={(event) => onChange({ ...thing, goesTo: event.target.value || null })}
             >
               <option value="">Nowhere yet</option>
-              {Object.entries(PAGE_SECTIONS).map(([id, name]) => (
+              {places.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
                 </option>

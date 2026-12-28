@@ -1,22 +1,28 @@
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Ink } from './Ink'
+import { LinkArrowIcon } from './icons'
+import type { Pull } from './LinkLayer'
 import { bodyOf, frameOf, kindOf, placeOf, resize, wordsStyle, type Thing } from './things'
 
 type Props = {
   thing: Thing
   chosen: boolean
+  drawing: boolean // the Pencil is busy, so nothing may get in its way
   trying: boolean // a visitor's view: buttons work, and nothing can be moved
   onChoose: (id: number) => void
   /** `gesture` is the same for one whole drag, so that it is one step to undo. */
   onChange: (thing: Thing, gesture: string) => void
-  onGo: (section: string) => void
+  linkName: string | null // where it goes, in words
+  onGo: (place: string) => void
+  onPull: (pull: Pull) => void // starts an arrow from here
 }
 
+const PAGE_WIDTH = 1024 // the same as in PageFrame
 const SLOP = 5 // a finger may slip this far, in screen pixels, and still be tapping
 
 /** Real HTML: a button is a <button>, and the ink is SVG inside it. */
 export const ThingView = memo(function ThingView(props: Props) {
-  const { thing, chosen, trying, onChoose, onChange, onGo } = props
+  const { thing, chosen, drawing, trying, onChoose, onChange, linkName, onGo, onPull } = props
   const drag = useRef<{ x: number; y: number; from: Thing; zoom: number; name: string } | null>(null)
   const dragged = useRef(false)
   // A new key makes React build the element again, which plays its animation again.
@@ -84,7 +90,7 @@ export const ThingView = memo(function ThingView(props: Props) {
       data-thing={thing.id}
       style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
     >
-      {kind === 'button' ? (
+      {kind === 'button' || thing.goesTo ? (
         <button type="button" className="thing-body" {...events}>
           {look}
         </button>
@@ -92,6 +98,30 @@ export const ThingView = memo(function ThingView(props: Props) {
         <div className="thing-body" {...events}>
           {look}
         </div>
+      )}
+      {chosen && !drawing && !trying && kind !== 'box' && (
+        <button
+          type="button"
+          className={linkName === null ? 'link-handle' : 'link-handle linked'}
+          aria-label={linkName === null ? 'Link to…' : `Goes to ${linkName}`}
+          style={handleSide(place, linkName !== null)}
+          onPointerDown={(event) => {
+            event.stopPropagation() // this is not ink, even from the Pencil
+            // Capturing keeps the moves coming, wherever the arrow is pulled.
+            event.currentTarget.setPointerCapture(event.pointerId)
+            const { clientX: x, clientY: y, pointerId } = event
+            onPull({ thingId: thing.id, x, y, pointerId })
+          }}
+          onClick={(event) => {
+            // The keyboard and VoiceOver press it without a pointer.
+            if (event.detail > 0) return
+            const box = event.currentTarget.getBoundingClientRect()
+            onPull({ thingId: thing.id, x: box.x, y: box.y, pointerId: null })
+          }}
+        >
+          <LinkArrowIcon />
+          {linkName !== null && <span>{linkName}</span>}
+        </button>
       )}
       {chosen && !trying && (
         <span
@@ -111,6 +141,14 @@ export const ThingView = memo(function ThingView(props: Props) {
     </div>
   )
 })
+
+/** The arrow's handle sits to the right of a thing, or to its left near the page's edge. */
+function handleSide({ left, width }: { left: number; width: number }, linked: boolean): CSSProperties {
+  const room = linked ? 200 : 60
+  const fitsRight = left + width + room < PAGE_WIDTH
+  if (fitsRight || left < room) return { left: Math.min(width + 18, PAGE_WIDTH - room - left) }
+  return { right: width + 18 }
+}
 
 function Words({ thing }: { thing: Thing }) {
   const { x, y, size, color } = wordsStyle(thing)

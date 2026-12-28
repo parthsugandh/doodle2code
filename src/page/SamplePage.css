@@ -90,7 +90,7 @@
   color: #f1f5f3;
 }
 
-.sample #visit {
+.sample .sample-visit {
   min-height: 420px;
 }
 
@@ -118,4 +118,25 @@
   color: #102b2d;
   font-size: 20px;
   font-weight: 600;
+}
+
+.sample-blank {
+  box-sizing: border-box;
+  min-height: 1400px;
+  padding: 36px 72px 0;
+  background: linear-gradient(#f6f8f7, #e9ecea 420px);
+}
+
+.sample-brand button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Only a visitor can press it. While you draw, it is just part of the page. */
+.trying .sample-brand button {
+  pointer-events: auto;
 }

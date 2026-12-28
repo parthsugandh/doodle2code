@@ -12,10 +12,14 @@ Doodle2Code is for making a front end: buttons, icons, effects and links.
   hold other things, so drawing inside a box starts something new.
 - The menu waits until the Pencil has rested, so it is never in the way of the next stroke.
 - "Try it" hides all tools and makes buttons work.
+- Links are arrows. You pull one out of the chosen thing's blue handle; an ordinary stroke never
+  becomes a link by accident. Small pictures of every section and page come to you, because the
+  real place is often off the screen.
+- New pages start empty apart from the site's name and their own. Tabs appear with the second page.
 
 ## Considered
 - A sketch pad with a live preview beside it: clear, but half the screen each, and you draw
   away from where the thing will be.
 
 ## Next
-Arrows to link parts and pages, gestures for effects such as hover, then saving and export.
+Gestures for effects such as hover, then saving and export.

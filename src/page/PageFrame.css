@@ -1,5 +1,5 @@
 .page-frame {
-  overflow: hidden;
+  overflow: clip; /* unlike hidden, a link can never scroll it by accident */
 }
 
 .sheet {

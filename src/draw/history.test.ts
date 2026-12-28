@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { emptyHistory, record, redo, undo } from './history'
+import { newHistory, record, redo, undo } from './history'
 
 describe('history', () => {
-  const two = record(record(emptyHistory<string>(), ['a']), ['a', 'b'])
+  const two = record(record(newHistory<string[]>([]), ['a']), ['a', 'b'])
 
   it('goes back and forward', () => {
     expect(undo(two).present).toEqual(['a'])
@@ -11,7 +11,7 @@ describe('history', () => {
   })
 
   it('does nothing at either end', () => {
-    const empty = emptyHistory<string>()
+    const empty = newHistory<string[]>([])
     expect(undo(empty)).toBe(empty)
     expect(redo(two)).toBe(two)
   })

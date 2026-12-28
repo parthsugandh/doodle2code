@@ -23,9 +23,10 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Draw over a live page | You draw straight on the page. The Pencil draws; a finger scrolls, taps and moves things. |
 | Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. Logos come later. |
 | One pencil | Draw in one stroke or several; strokes that meet join up. Then pick a line style: sketch, smooth (with a slider) or perfect. |
-| Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to a corner and they shrink to a circle. |
+| Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
 | Motion | Wobble, bounce, float, or draw itself again. |
-| Links | A button can go to a part of the page. |
+| Links | Pull an arrow out of a button and drop it on a small picture of a section or page. |
+| Pages | A website can have up to 6 pages. Dropping an arrow on "New page" makes one. |
 | Try it | Hides the tools and shows the page as a visitor would use it. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
@@ -104,8 +105,9 @@ steps 4 and 5 (icons, boxes and color).
 - [ ] The tools shrink to a circle, move between corners and open again
 - [ ] Every motion runs smoothly
 - [ ] Turning the iPad keeps everything in place
+- [ ] An arrow links a button to a section and to a new page
 
-Next: arrows that link pages, and gestures for effects such as hover. Drawings are not saved between visits yet;
+Next: Pencil gestures for effects such as hover. Drawings are not saved between visits yet;
 that comes with autosave in step 6.
 
 ## Later (v2)

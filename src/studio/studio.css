@@ -730,8 +730,26 @@
     animation: appear 0.5s 0.8s backwards;
   }
 
-  .thing-menu {
+  .thing-menu,
+  .page-tabs,
+  .link-handle {
     animation: arrive 0.35s var(--spring);
+  }
+
+  .place {
+    animation: come-in 0.45s var(--spring) backwards;
+  }
+
+  .on-left .place {
+    --from: -60px;
+  }
+
+  .link-backdrop {
+    animation: appear 0.25s;
+  }
+
+  .page-frame {
+    animation: open-page 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .popover {
@@ -773,8 +791,227 @@
   from { opacity: 0; }
 }
 
+@keyframes come-in {
+  from { opacity: 0; translate: var(--from, 60px); }
+}
+
+@keyframes open-page {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
 @keyframes arrive {
   from { opacity: 0; scale: 0.94; }
+}
+
+/* Arrows that link things */
+.studio .link-handle {
+  position: absolute;
+  top: calc(50% - 22px);
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--blue);
+  box-shadow:
+    inset 0 1px 0 #ffffff59,
+    0 8px 20px -4px #0f2ef180;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: none; /* pulling it never scrolls the page */
+  transition: scale 0.4s var(--spring);
+}
+
+/* A little more room to touch, because the page is shown smaller on a small iPad. */
+.link-handle::after {
+  position: absolute;
+  inset: -9px;
+  content: '';
+}
+
+.studio .link-handle.linked {
+  padding: 0 16px 0 10px;
+}
+
+.link-handle span {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link-handle:active {
+  scale: 1.1;
+}
+
+.link-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  touch-action: none;
+}
+
+.link-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #14161c2e;
+}
+
+.link-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.link-arrow path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+}
+
+.link-arrow .link-arrow-edge {
+  stroke: #fff;
+  stroke-width: 10;
+}
+
+/* Small pictures of everywhere it can go, on the side away from the button. They fill a
+   column from top to bottom, then start another. */
+.places {
+  position: absolute;
+  top: 76px;
+  bottom: 20px;
+  display: flex;
+  flex-flow: column wrap;
+  gap: 12px;
+  align-content: flex-start;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.places.on-right {
+  right: 20px;
+  flex-wrap: wrap-reverse;
+}
+
+.places.on-left {
+  left: 20px;
+}
+
+.studio .place {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 172px;
+  padding: 6px 6px 9px;
+  border-radius: 20px;
+  background: #fbfcff;
+  box-shadow:
+    0 0 0 0.5px #14161c1f,
+    0 12px 32px -8px #14161c4d;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+  transition:
+    scale 0.4s var(--spring),
+    box-shadow 0.2s;
+}
+
+.place.over,
+.place[aria-current] {
+  box-shadow:
+    0 0 0 3px var(--blue),
+    0 16px 40px -8px #0f2ef166;
+}
+
+.place.over {
+  scale: 1.08;
+}
+
+.place.landed {
+  scale: 0.97;
+}
+
+.place-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 78px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #eceef4;
+}
+
+.place-name {
+  padding: 0 6px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-new {
+  color: var(--blue);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.miniature {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  pointer-events: none;
+  text-align: left;
+  transform: scale(0.15625); /* 160 / 1024 */
+  transform-origin: 0 0;
+}
+
+/* The pages of the website */
+.page-tabs {
+  position: absolute;
+  top: 16px;
+  left: 192px;
+  z-index: 5;
+  display: flex;
+  box-sizing: border-box;
+  max-width: calc(100% - 192px - 132px);
+  height: 44px;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 22px;
+  scrollbar-width: none;
+}
+
+.page-tabs button {
+  flex: none;
+  max-width: 160px;
+  height: 36px;
+  padding: 0 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  color: var(--quiet);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-tabs [aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.studio .danger-row {
+  margin-top: 8px;
+  color: #c92f1e;
 }
 
 /* The menu next to what you drew */
