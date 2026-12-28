@@ -2319,12 +2319,12 @@ a.menu-row {
     color: var(--ink);
   }
 
-  .studio:not(.trying) .brand {
+  .studio .brand {
     left: 12px;
     padding: 0 9px;
   }
 
-  .studio:not(.trying) .brand img {
+  .studio .brand img {
     width: 26px;
   }
 

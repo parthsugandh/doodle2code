@@ -543,10 +543,7 @@ export function Studio({ opened }: { opened: Opened }) {
             data-linked={site.logo ? '' : undefined}
             onClick={(event) => setSiteMenu(event.currentTarget.getBoundingClientRect())}
           >
-            <picture>
-              <source media="(max-width: 599px)" srcSet={icon} />
-              <img src={logo} alt="" />
-            </picture>
+            <Logo alt="" />
             {!saving && <span className="unsaved">Not saved</span>}
           </button>
         )}
@@ -572,11 +569,11 @@ export function Studio({ opened }: { opened: Opened }) {
       {trying &&
         (site.logo ? (
           <LinkTo className="brand glass" goesTo={site.logo} onGo={goTo}>
-            <img src={logo} alt="doodle2code" />
+            <Logo alt="doodle2code" />
           </LinkTo>
         ) : (
           <div className="brand glass">
-            <img src={logo} alt="doodle2code" />
+            <Logo alt="doodle2code" />
           </div>
         ))}
 
@@ -1004,4 +1001,14 @@ function showPart(id: string, behavior: ScrollBehavior) {
   if (!part || !(sheet instanceof HTMLElement)) return
   const zoom = (sheet.parentElement?.clientWidth ?? sheet.offsetWidth) / sheet.offsetWidth
   sheet.closest('.page-scroll')?.scrollTo({ top: part.offsetTop * zoom, behavior })
+}
+
+/** On a phone there is only room for the "d". */
+function Logo({ alt }: { alt: string }) {
+  return (
+    <picture>
+      <source media="(max-width: 599px)" srcSet={icon} />
+      <img src={logo} alt={alt} />
+    </picture>
+  )
 }
