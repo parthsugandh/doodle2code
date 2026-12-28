@@ -6,9 +6,11 @@ export type InkPoint = [x: number, y: number, pressure: number]
 /** Line width in pixels at medium pressure. */
 export const DEFAULT_THICKNESS = 7
 
+/** How much pressure changes the width (0 = not at all). */
+export const DEFAULT_THINNING = 0.6
+
 // These numbers decide how the ink feels. Try changing them on the iPad.
 const INK_STYLE = {
-  thinning: 0.6, // how much pressure changes the width (0 = not at all)
   smoothing: 0.5, // how soft the edges are
   streamline: 0.4, // how much wobble is removed; higher lags further behind
 }
@@ -19,13 +21,18 @@ const INK_STYLE = {
  * The path is not a line down the middle. It is the outline around the ink,
  * filled in, which is how one stroke can be thin in one place and thick in another.
  */
-export function strokeToPath(points: InkPoint[], thickness = DEFAULT_THICKNESS): string {
+export function strokeToPath(
+  points: InkPoint[],
+  thickness = DEFAULT_THICKNESS,
+  thinning = DEFAULT_THINNING,
+): string {
   // Given one point, perfect-freehand adds a second one a pixel away, which makes
   // a lopsided dot. Repeating the point ourselves gives a round one.
   const input = points.length === 1 ? [points[0], points[0]] : points
   const outline = getStroke(input, {
     ...INK_STYLE,
     size: thickness,
+    thinning,
     simulatePressure: false, // use the Pencil's real pressure, not a guess from speed
     last: true, // always reach the newest point; without this, fast ink trails the Pencil
   })
