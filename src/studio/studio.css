@@ -2212,10 +2212,18 @@ a.menu-row {
   scale: 0.92;
 }
 
-.palette-held > .icon {
+.palette-held > .add-tool {
   position: absolute;
   inset: 0;
+  width: 34px;
   margin: auto;
+}
+
+.add-tool-plus {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 15;
+  stroke-linecap: round;
 }
 
 .ready-shapes {

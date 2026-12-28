@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Poi
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
 import {
   AddIcon,
+  AddTool,
   CircleIcon,
   EraserTool,
   PencilTool,
@@ -185,7 +186,7 @@ export function Palette(props: Props) {
               {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
             </>
           ) : (
-            <AddIcon />
+            <AddTool />
           )}
         </button>
 
