@@ -445,7 +445,7 @@ h1 span {
 }
 #orbit .hand {
   left: auto;
-  right: 4px;
+  right: max(16px, 4vw);
   top: 0;
   color: var(--blue);
   white-space: nowrap;
