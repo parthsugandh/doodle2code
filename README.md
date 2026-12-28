@@ -181,7 +181,7 @@ The home site comes with a privacy policy, a cookie policy, terms and the licens
 **The look of logging in is a preview**, on its own branch, at `/login/`, `/signup/` and `/forgot/`. Nothing is
 connected: what you type is never sent or saved. Before it goes live:
 
-- [ ] The look is approved on an iPad, a phone and a laptop
+- [x] The look is approved
 - [ ] Logging in, signing up and resetting a password really work, with email and with Google
 - [ ] Websites, photos and fonts are saved to the account, and work already on a device can be added to it
 - [ ] People can download and delete their account and everything in it
