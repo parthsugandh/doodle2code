@@ -342,7 +342,7 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && (
             <p
-              className={`hint welcome at-${settings.spot}`}
+              className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
             >
               Draw anything. It becomes your website.

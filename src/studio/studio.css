@@ -703,7 +703,7 @@ a.brand:active {
 }
 
 /* Time enough to read it, then it leaves the page to you. */
-.welcome {
+.hint {
   animation: leave 0.8s 4s ease-in forwards;
 }
 
