@@ -8,6 +8,13 @@ Start from scratch or open a website you already have, then publish it. (Startin
 
 Live site: https://doodle2code.vercel.app
 
+## Where this is going
+
+1. **Now: the front end.** Everything a visitor sees and touches is drawn: the creative part.
+2. **Later: the back end.** The parts nobody sees, such as saving form messages, accounts and payments. This needs no
+   drawing, so it should be simple choices on the things you drew, for example "send this form to my email".
+3. **Later: an app** as well as this website.
+
 ## The problem
 
 Website tools and AI builders turn every element into a template shape. An oval button becomes a pill, and a hand-drawn icon becomes a PNG or a stock icon. Doodle2Code keeps your exact stroke and only smooths it.
@@ -116,6 +123,7 @@ that comes with autosave in step 6.
 ## Later (v2)
 
 - Native iPad app
+- The back end: forms, saved data, accounts and payments, set up without drawing or code
 - Accounts and cloud sync
 - Push to GitHub
 - Drawing a phone layout (v1 places elements absolutely, so pages don't reflow on phones)
