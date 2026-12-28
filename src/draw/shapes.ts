@@ -4,6 +4,7 @@ import { joinStrokes } from '../shape/joinStrokes'
 import { perfectShape, type PerfectShape } from '../shape/perfectShape'
 import { readShape, type Shape } from '../shape/readShape'
 import { smoothPath } from '../shape/smoothPath'
+import type { ReadyShape } from '../studio/readyShapes'
 import { createLine, createStroke, type DrawnStroke, type StrokeStyle } from './drawing'
 
 /**
@@ -19,6 +20,7 @@ export type ShapeInfo = {
   perfect: PerfectShape | null // null when no exact shape is close enough
   finish: Finish // perfect falls back to smooth when there is no exact shape
   smoothness: number // for the smooth finish; 0 to 1
+  ready?: ReadyShape // when it was added instead of drawn
 }
 
 const SMOOTHNESS = 0.4

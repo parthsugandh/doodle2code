@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import icon from '../assets/icon.svg'
 import logo from '../assets/logo.svg'
 import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo } from '../draw/history'
@@ -11,9 +12,12 @@ import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
 import { isUpright } from './dock'
-import { PictureIcon, PlayIcon, WordsIcon } from './icons'
+import { LinkArrowIcon, PictureIcon, PlayIcon, WordsIcon } from './icons'
+import { isNarrow, isTablet, thisScreen } from './hands'
 import { openOwnFonts } from './ownFonts'
 import { addPicture } from './pictures'
+import { createReady, type ReadyShape, type ReadyUse } from './readyShapes'
+import { ShapesCard } from './ShapesCard'
 import { Popover } from '../draw/Popover'
 import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
@@ -44,18 +48,21 @@ import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, createContent, kindOf, KINDS, refit, thingAt, type Content, type Thing } from './things'
+import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
 import { Website } from './Website'
 
 const TAP = 8 // page units; a mark smaller than this is a tap
+const NUDGE = 48 // page units
 const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
 
 /** The whole app: the slide you are drawing, with the tools floating over it. */
 export function Studio({ opened }: { opened: Opened }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
   const [settings, change] = useSettings()
+  const [tablet] = useState(() => isTablet(thisScreen()))
+  const draws = settings.draws ?? tablet
   const [tool, setTool] = useState<Tool>('pencil')
   const [chosenId, choose] = useState<number | null>(null)
   const [drawing, setDrawing] = useState(false)
@@ -67,6 +74,7 @@ export function Studio({ opened }: { opened: Opened }) {
   // What you circled, or are giving a web address.
   const [linking, setLinking] = useState<Linking | null>(null)
   const [adding, setAdding] = useState<DOMRect | null>(null)
+  const [shaping, setShaping] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
   const [notice, setNotice] = useState('')
   const writing = useRef(0) // goes up when you finish writing, so that undo never goes back further
@@ -112,6 +120,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const closeSiteMenu = useCallback(() => setSiteMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
+  const closeShaping = useCallback(() => setShaping(null), [])
   const removeThing = useCallback(
     (id: number, gesture?: string) =>
       update((all) => ({ ...all, things: all.things.filter((t) => t.id !== id) }), gesture),
@@ -182,6 +191,23 @@ export function Studio({ opened }: { opened: Opened }) {
     return () => removeEventListener('keydown', press)
   }, [canDelete, removeThing])
 
+  // With a keyboard, undo works as in any other app. Renewed every time, so it always knows the latest work.
+  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !shaping && !siteMenu && !colorAnchor
+  useEffect(() => {
+    if (!canUndoByKey) return
+    const press = (event: KeyboardEvent) => {
+      if ((event.target as Element).closest('input, textarea, select, .popover')) return
+      if (event.key === 'Escape') return choose(null)
+      const key = event.key.toLowerCase()
+      if (!(event.metaKey || event.ctrlKey) || (key !== 'z' && key !== 'y')) return
+      event.preventDefault()
+      const again = key === 'y' || event.shiftKey
+      if ((again ? work.future : work.past).length > 0) step(again ? redo : undo)
+    }
+    addEventListener('keydown', press)
+    return () => removeEventListener('keydown', press)
+  })
+
   /** A tap on the slide lets go of what you chose or, if nothing was, changes what is there. */
   const nothingChosen = !chosen
   const tapSlide = useCallback(
@@ -191,7 +217,7 @@ export function Studio({ opened }: { opened: Opened }) {
       const again = performance.now() - lastTap.current < 500
       lastTap.current = performance.now()
       const part = changeableAt(x, y)
-      if (!nothingChosen || again || !part) return
+      if (again || !part || (draws && !nothingChosen)) return
       setDrawing(false)
       setChanging({
         part: part.dataset.change!,
@@ -201,7 +227,7 @@ export function Studio({ opened }: { opened: Opened }) {
         anchor: beside(onScreen(part), 250),
       })
     },
-    [nothingChosen],
+    [nothingChosen, draws],
   )
 
   /** Your own words or picture instead of the sample's. Without one, the sample's come back. */
@@ -212,8 +238,20 @@ export function Studio({ opened }: { opened: Opened }) {
     }, gesture)
   }
 
+  /** The middle of what you see, or the nearest free spot below or above it. */
+  function freeSpot(): Point {
+    const [x, y] = middleOfView(slide.height)
+    // Boxes and photos are meant to have other things on top of them.
+    const others = things.filter((t) => kindOf(t) !== 'box' && t.content?.type !== 'picture').map(placeOf)
+    const free = (at: number) =>
+      others.every((o) => x < o.left || x > o.left + o.width || at < o.top - NUDGE || at > o.top + o.height + NUDGE)
+    const steps = Array.from({ length: 40 }, (_, i) => (i % 2 ? i + 1 : -i) * (NUDGE / 2))
+    const spots = steps.map((step) => y + step).filter((at) => at > 80 && at < slide.height - 80 && inSight([x, at]))
+    return [x, spots.find(free) ?? y]
+  }
+
   function addContent(content: Content) {
-    const thing = createContent(content, slide.id, middleOfView(slide.height))
+    const thing = createContent(content, slide.id, freeSpot())
     update((all) => ({ ...all, things: [...all.things, thing] }))
     setTool('pencil')
     choose(thing.id)
@@ -225,10 +263,26 @@ export function Studio({ opened }: { opened: Opened }) {
     const words = { text: 'Your words', font: 'heading' as const }
     const color = slide.ground === 'work' ? '#ffffff' : '#14161c'
     const size = sizeOfText(words)
-    const [left, top] = toScreen(middleOfView(slide.height))
+    const [left, top] = toScreen(freeSpot())
     const { zoom } = canvasOnScreen()
     const anchor = new DOMRect(left, top - (size.height * zoom) / 2, 0, size.height * zoom)
     setChanging({ thing: addContent({ type: 'text', ...words, color, ...size }), anchor: beside(anchor, 310) })
+  }
+
+  function addShape(shape: ReadyShape, use: ReadyUse) {
+    setShaping(null)
+    const thing = createReady(shape, use, settings.color, slide.id, freeSpot())
+    update((all) => ({ ...all, things: [...all.things, thing] }))
+    choose(thing.id)
+  }
+
+  /** Without a Pencil to circle it, a part of the slide gets its link from the card you change it with. */
+  function linkPart(changed: string) {
+    const [part] = changed.split('/') // the name of a mug belongs to that mug
+    const name = document.querySelector<HTMLElement>(`.canvas [data-part="${part}"]`)?.dataset.name ?? 'Link'
+    const from = { slide: slide.id, part, name }
+    setChanging(null)
+    setLinking({ from, anchor: anchorFor(from), typing: false })
   }
 
   /** The iPad asks where the picture comes from: your photos, the camera or a file. */
@@ -285,6 +339,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   function startDrawing() {
+    if (!draws) change({ draws: true }) // only a Pencil can do this, so there is one
     setWelcomed(true)
     clearTimeout(timer.current)
     setDrawing(true)
@@ -462,7 +517,10 @@ export function Studio({ opened }: { opened: Opened }) {
             data-linked={site.logo ? '' : undefined}
             onClick={(event) => setSiteMenu(event.currentTarget.getBoundingClientRect())}
           >
-            <img src={logo} alt="" />
+            <picture>
+              <source media="(max-width: 599px)" srcSet={icon} />
+              <img src={logo} alt="" />
+            </picture>
             {!saving && <span className="unsaved">Not saved</span>}
           </button>
         )}
@@ -504,11 +562,11 @@ export function Studio({ opened }: { opened: Opened }) {
         }}
       >
         {trying ? (
-          'Keep drawing'
+          draws ? 'Keep drawing' : 'Keep editing'
         ) : (
           <>
             <PlayIcon />
-            See website
+            <span>See website</span>
           </>
         )}
       </button>
@@ -536,6 +594,16 @@ export function Studio({ opened }: { opened: Opened }) {
               saving={saving}
               pageButtons={!site.hidePageButtons}
               onPageButtons={(shown) => update((all) => ({ ...all, hidePageButtons: !shown }))}
+              draws={draws}
+              onDraws={(on) => {
+                circle(false)
+                setTool('pencil')
+                change({ draws: on })
+              }}
+              onLinkLogo={() => {
+                setSiteMenu(null)
+                setLinking({ from: { logo: true }, anchor: anchorFor({ logo: true }), typing: false })
+              }}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
               onClose={closeSiteMenu}
@@ -546,7 +614,7 @@ export function Studio({ opened }: { opened: Opened }) {
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
             >
-              Draw anything. It becomes your website.
+              {draws ? 'Draw anything. It becomes your website.' : 'Tap anything to change it.'}
             </p>
           )}
           {circling && !drawing && !linking && !pull && (
@@ -572,6 +640,10 @@ export function Studio({ opened }: { opened: Opened }) {
             />
           )}
           <Palette
+            draws={draws}
+            onWords={addWords}
+            onPicture={() => askForPicture(null)}
+            onShapes={setShaping}
             tool={tool}
             settings={settings}
             tucked={drawing || pull !== null}
@@ -629,6 +701,15 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeLinking}
             />
           )}
+          {shaping && (
+            <ShapesCard
+              anchor={shaping}
+              beside={isUpright(settings.spot)}
+              color={settings.color}
+              onPick={addShape}
+              onClose={closeShaping}
+            />
+          )}
           {adding && (
             <Popover title="Add" beside={isUpright(settings.spot)} anchor={adding} width={250} onClose={closeAdding}>
               <div className="menu-rows">
@@ -669,6 +750,7 @@ export function Studio({ opened }: { opened: Opened }) {
               title={changing.name}
               anchor={changing.anchor}
               words={slide.words?.[changing.part] ?? changing.words}
+              onLink={draws ? undefined : () => linkPart(changing.part)}
               onWords={(words) => changePart('words', changing.part, words, `words ${slide.id} ${changing.part}`)}
               onOriginal={
                 slide.words?.[changing.part] === undefined
@@ -688,6 +770,12 @@ export function Studio({ opened }: { opened: Opened }) {
           {changing && 'part' in changing && changing.kind === 'picture' && (
             <Popover title="Picture" anchor={changing.anchor} width={250} onClose={closeChanging}>
               <div className="menu-rows">
+                {!draws && (
+                  <button type="button" className="menu-row" onClick={() => linkPart(changing.part)}>
+                    <LinkArrowIcon />
+                    Link to…
+                  </button>
+                )}
                 <button type="button" className="menu-row" onClick={() => askForPicture(changing.part)}>
                   Use your own picture
                 </button>
@@ -783,8 +871,19 @@ function toScreen([x, y]: Point): Point {
 /** The middle of the part of the slide that you see now. */
 function middleOfView(slideHeight: number): Point {
   const { top, zoom } = canvasOnScreen()
+  if (isNarrow()) {
+    // Here a slide is often shorter than the screen.
+    const [from, to] = [Math.max(0, -top / zoom), Math.min(slideHeight, (innerHeight - top) / zoom)]
+    return [512, (from + to) / 2]
+  }
   const y = (innerHeight / 2 - top) / zoom
   return [512, Math.max(80, Math.min(y, slideHeight - 80))]
+}
+
+/** Whether a spot on the slide is on the screen, with some room to the bar at the top and the tools. */
+function inSight(spot: Point) {
+  const [, y] = toScreen(spot)
+  return y > 140 && y < innerHeight - 190
 }
 
 type Words = Extract<Content, { type: 'text' }>
@@ -811,7 +910,7 @@ function describe(site: Site, from: LinkFrom): string {
   if (!thing) return 'Link'
   if (thing.content) return thing.content.type === 'picture' ? 'Picture' : 'Words'
   const kind = kindOf(thing)
-  return kind === 'button' && thing.words ? thing.words : KINDS[kind]
+  return kind === 'button' && thing.words ? thing.words : kindName(thing, kind)
 }
 
 /** Where something is on screen. Text counts as wide as its words, not as its whole line. */

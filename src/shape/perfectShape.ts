@@ -86,7 +86,7 @@ function fitOval({ points }: Shape): Candidate {
 // Four curves with handles this long make a circle that is right to within 0.03%.
 const HANDLE = 0.5523
 
-function ovalPath(rx: number, ry: number, place: (p: Point) => Point) {
+export function ovalPath(rx: number, ry: number, place: (p: Point) => Point) {
   const at = (x: number, y: number) => toText(place([x * rx, y * ry]))
   const h = HANDLE
   return [

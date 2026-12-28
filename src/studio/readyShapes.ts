@@ -1,0 +1,89 @@
+import { createLine, type DrawnStroke } from '../draw/drawing'
+import { pointsAlong } from '../shape/flatten'
+import { sizeOf, type Point } from '../shape/geometry'
+import { ovalPath } from '../shape/perfectShape'
+import { createThing, frameOf, placeOf, type Thing } from './things'
+
+/** Shapes to add where there is no Pencil to draw them. */
+export const READY_SHAPES = { square: 'Square', rectangle: 'Rectangle', rounded: 'Rounded', circle: 'Circle' }
+export type ReadyShape = keyof typeof READY_SHAPES
+export type ReadyUse = 'button' | 'icon'
+
+const SIZES: Record<ReadyUse, Record<ReadyShape, [width: number, height: number]>> = {
+  button: { square: [140, 140], rectangle: [250, 88], rounded: [250, 88], circle: [150, 150] },
+  icon: { square: [220, 220], rectangle: [340, 210], rounded: [340, 210], circle: [220, 220] },
+}
+const LINE = 3 // how thick its edge is, in page units
+const ROUND = 24 // how round the corners are; they stay like this when it is stretched
+const LEAST = 24
+
+/** Its outline, with the top left corner at 0, 0. */
+export function outlineFor(shape: ReadyShape, width: number, height: number): string {
+  if (shape === 'circle') {
+    const [rx, ry] = [width / 2, height / 2]
+    return ovalPath(rx, ry, ([x, y]) => [x + rx, y + ry])
+  }
+  if (shape !== 'rounded') return `M0 0 L${width} 0 L${width} ${height} L0 ${height} Z`
+  const r = Math.min(ROUND, width / 2, height / 2)
+  const h = r * 0.4477 // from a corner to the handle that makes a quarter of a circle
+  const [w, d] = [width, height]
+  return [
+    `M${r} 0 L${w - r} 0 C${w - h} 0 ${w} ${h} ${w} ${r}`,
+    `L${w} ${d - r} C${w} ${d - h} ${w - h} ${d} ${w - r} ${d}`,
+    `L${r} ${d} C${h} ${d} 0 ${d - h} 0 ${d - r}`,
+    `L0 ${r} C0 ${h} ${h} 0 ${r} 0 Z`,
+  ].join(' ')
+}
+
+/** The same kind of stroke as a perfect shape that was drawn, so everything else treats it like one. */
+function strokeFor(ready: ReadyShape, width: number, height: number, color: string): DrawnStroke {
+  const path = outlineFor(ready, width, height)
+  const line = createLine(path, { color, size: LINE, thinning: 0 })
+  const points = pointsAlong(path).map(([x, y]): Point => [x, y])
+  const read = { points, closed: true, corners: [], size: sizeOf(points) }
+  const name = ready === 'rounded' ? ('rectangle' as const) : ready
+  return { ...line, shape: { drawn: line.points, read, perfect: { name, path }, finish: 'perfect', smoothness: 0, ready } }
+}
+
+/** A new shape with its middle at a spot on the slide. */
+export function createReady(ready: ReadyShape, use: ReadyUse, color: string, slide: string, [x, y]: Point): Thing {
+  const [width, height] = SIZES[use][ready]
+  const thing = createThing([strokeFor(ready, width, height, color)], 'perfect', slide)
+  return { ...thing, kind: use, words: 'Button', fill: color, x: x - width / 2, y: y - height / 2 }
+}
+
+/** Which ready shape this is. Once someone draws on it or rubs a part out, it is a drawing like any other. */
+export function readyOf({ strokes }: Pick<Thing, 'strokes'>): ReadyShape | undefined {
+  return strokes.length === 1 ? strokes[0].shape?.ready : undefined
+}
+
+/** A square stays square and a circle stays round. The others can be made as wide or tall as you like. */
+export function stretches(thing: Thing) {
+  const ready = readyOf(thing)
+  return ready === 'rectangle' || ready === 'rounded'
+}
+
+/** Makes it this wide and tall on the page. Its top left corner stays where it is. */
+export function stretch(thing: Thing, width: number, height: number): Thing {
+  const ready = readyOf(thing)
+  if (!ready) return thing
+  const [old] = thing.strokes
+  const own = (length: number) => Math.max(LEAST, length / thing.scale - 2 * LINE)
+  const stroke = { ...strokeFor(ready, own(width), own(height), old.color), id: old.id }
+  const next = { ...thing, strokes: [stroke] }
+  // The strokes may have been moved within the thing.
+  const [from, to] = [frameOf(thing.strokes), frameOf(next.strokes)]
+  return { ...next, x: thing.x + (from.left - to.left) * thing.scale, y: thing.y + (from.top - to.top) * thing.scale }
+}
+
+/** Gives it another color. Its edge goes along, or it would show around the new one. */
+export function recolor(thing: Thing, fill: string): Thing {
+  if (!readyOf(thing)) return { ...thing, fill }
+  return { ...thing, fill, strokes: thing.strokes.map((s) => ({ ...s, color: fill })) }
+}
+
+/** How big it is now, for the corner you pull. */
+export function stretchFrom(thing: Thing, dx: number, dy: number): Thing {
+  const { width, height } = placeOf(thing)
+  return stretch(thing, width + dx, height + dy)
+}

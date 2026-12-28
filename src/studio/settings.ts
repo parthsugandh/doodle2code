@@ -20,6 +20,7 @@ const DEFAULTS = {
   eraser: 32,
   finish: 'smooth' as Finish,
   spot: 'bottom' as Spot,
+  draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so
 }
 
 export type Settings = typeof DEFAULTS

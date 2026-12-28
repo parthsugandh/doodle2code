@@ -1,7 +1,9 @@
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { LinkArrowIcon } from './icons'
+import { isNarrow } from './hands'
 import type { Pull } from './LinkLayer'
 import { LinkTo } from './LinkTo'
+import { stretches, stretchFrom } from './readyShapes'
 import { ThingLook } from './ThingLook'
 import { kindOf, placeOf, resize, type Thing } from './things'
 
@@ -144,6 +146,7 @@ export const ThingView = memo(function ThingView(props: Props) {
           onPointerDown={startDrag}
           onPointerMove={(event) =>
             moveTo(event, (from, dx, dy) => {
+              if (stretches(from)) return stretchFrom(from, dx, dy)
               const box = placeOf(from)
               const grown = (dx * box.width + dy * box.height) / (box.width ** 2 + box.height ** 2)
               return resize(from, from.scale * (1 + grown))
@@ -159,7 +162,8 @@ export const ThingView = memo(function ThingView(props: Props) {
 
 /** The arrow's handle sits to the right of a thing, or to its left near the page's edge. */
 function handleSide({ left, width }: { left: number; width: number }, linked: boolean): CSSProperties {
-  const room = linked ? 200 : 60
+  // On a phone the page is so small that the handle is shown twice as big, a little further away.
+  const room = isNarrow() ? (linked ? 440 : 160) : linked ? 200 : 60
   const fitsRight = left + width + room < PAGE_WIDTH
   if (fitsRight || left < room) return { left: Math.min(width + 18, PAGE_WIDTH - room - left) }
   return { right: width + 18 }

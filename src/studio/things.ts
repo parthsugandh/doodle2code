@@ -254,6 +254,12 @@ export function faceOf({ fill, look, strokes }: Pick<Thing, 'fill' | 'look' | 's
   return null
 }
 
+/** What a kind is called. A ready-made square is not an icon, and boxes are for lying behind other things. */
+export function kindName({ strokes }: Pick<Thing, 'strokes'>, kind: Kind) {
+  if (strokes.length !== 1 || !strokes[0].shape?.ready) return KINDS[kind]
+  return { button: 'Button', icon: 'Shape', box: 'Behind' }[kind]
+}
+
 const BUTTON_WIDTH = 1.5 // times its height, or wider
 
 /** What you chose or, until then, a guess: a wide closed shape is probably a button. */

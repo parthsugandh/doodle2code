@@ -36,6 +36,7 @@ type Props = {
   /** The colors you use, and what changes them. */
   palette?: Pick<Settings, 'colors' | 'presets' | 'recent'>
   onPresets?: (presets: string[]) => void
+  onLink?: () => void
   onOriginal?: () => void
   onDelete?: () => void
   onClose: () => void
@@ -46,7 +47,7 @@ const KINDS_OF_WORDS = { heading: 'Heading', body: 'Text' }
 
 /** Type, and the words on the slide change as you go. */
 export function WordsCard(props: Props) {
-  const { title, anchor, spot, words, text, scale = 1, palette, onWords, onStyle, onColor, onPresets, onOriginal, onDelete, onClose } = props
+  const { title, anchor, spot, words, text, scale = 1, palette, onWords, onStyle, onColor, onPresets, onLink, onOriginal, onDelete, onClose } = props
   const [picking, setPicking] = useState<DOMRect | null>(null) // the button that opened all colors
   // With room to spare, stay out of the way: up in the corner that the words are not in.
   const side = anchor.left + anchor.width / 2 > innerWidth / 2 + 1 ? 'left' : 'right'
@@ -114,6 +115,11 @@ export function WordsCard(props: Props) {
               </button>
             </div>
           </>
+        )}
+        {onLink && (
+          <button type="button" className="menu-row" onClick={onLink}>
+            Link to…
+          </button>
         )}
         {onOriginal && (
           <button type="button" className="menu-row" onClick={onOriginal}>

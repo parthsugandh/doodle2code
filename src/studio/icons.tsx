@@ -59,6 +59,7 @@ export const PictureIcon = () => (
     <path d="M4 16.5l4.5-4.5 4 4 3-3 4.5 4.5M15 9.5h.01" />
   </Icon>
 )
+export const ShapesIcon = () => <Icon><rect x="3.5" y="3.5" width="11" height="11" rx="1.5" /><path d="M17.6 9.6a5.7 5.7 0 11-8 8" /></Icon>
 export const LayersIcon = () => (
   <Icon>
     <path d="M12 4l8.5 4.5L12 13 3.5 8.5zM4 13l8 4.2 8-4.2" />

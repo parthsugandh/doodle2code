@@ -12,6 +12,7 @@ import {
   LookIcon,
   MotionIcon,
   PictureIcon,
+  ShapesIcon,
   WordsIcon,
 } from './icons'
 import { PlainButton } from './Palette'
@@ -19,7 +20,8 @@ import type { Settings } from './settings'
 import type { Slide } from './site'
 import { isWeb } from './links'
 import { LookPicker } from './LookPicker'
-import { kindOf, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
+import { readyOf, recolor } from './readyShapes'
+import { kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
 const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', perfect: 'Perfect' }
@@ -47,6 +49,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
   const [panel, setPanel] = useState<Panel | null>(null)
   const kind = kindOf(thing)
   const { content } = thing
+  const ready = readyOf(thing)
   const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => !content || m !== 'draw')
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll
@@ -122,7 +125,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
           <>
             <div className="kinds" role="group" aria-label="Kind">
               {(Object.keys(KINDS) as Kind[]).map((key) => {
-                const Icon = KIND_ICONS[key]
+                const Icon = ready && key === 'icon' ? ShapesIcon : KIND_ICONS[key]
                 return (
                   <button
                     key={key}
@@ -131,7 +134,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
                     onClick={() => onChange({ ...thing, kind: key })}
                   >
                     <Icon />
-                    {KINDS[key]}
+                    {kindName(thing, key)}
                   </button>
                 )
               })}
@@ -142,9 +145,11 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
                 <WordsIcon />
               </PlainButton>
             )}
-            <PlainButton label="Line style" {...opener('finish')}>
-              <FinishIcon />
-            </PlainButton>
+            {!ready && (
+              <PlainButton label="Line style" {...opener('finish')}>
+                <FinishIcon />
+              </PlainButton>
+            )}
             <PlainButton label="Fill color" {...opener('fill')}>
               <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
             </PlainButton>
@@ -246,7 +251,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
           color={thing.fill ?? settings.color}
           presets={settings.presets}
           recent={settings.recent}
-          onPick={(fill) => onChange({ ...thing, fill }, `fill ${thing.id}`)}
+          onPick={(fill) => onChange(recolor(thing, fill), `fill ${thing.id}`)}
           onPresets={(presets) => onSettings({ presets })}
           onNone={() => onChange({ ...thing, fill: null })}
           onClose={close}

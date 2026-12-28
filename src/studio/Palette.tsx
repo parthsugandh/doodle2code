@@ -1,11 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
-import { AddIcon, CircleIcon, EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
+import {
+  AddIcon,
+  CircleIcon,
+  EraserTool,
+  PencilTool,
+  PictureIcon,
+  RedoIcon,
+  ShapesIcon,
+  ShrinkIcon,
+  UndoIcon,
+  WordsIcon,
+} from './icons'
 import { InkSlider } from './InkSlider'
 import { SHAPES, type ShapeName } from '../mosaic/shapes'
 import { SIZES, type Settings, type Tool } from './settings'
 
 type Props = {
+  draws: boolean // without a Pencil, there are things to add instead of tools to draw with
   tool: Tool
   settings: Settings
   canUndo: boolean
@@ -16,6 +28,9 @@ type Props = {
   onCircling: (on: boolean) => void
   onChange: (part: Partial<Settings>) => void
   onAdd: (anchor: DOMRect) => void // pictures and words
+  onWords: () => void
+  onPicture: () => void
+  onShapes: (anchor: DOMRect) => void
   onUndo: () => void
   onRedo: () => void
   onMoreColors: (anchor: DOMRect) => void
@@ -46,7 +61,7 @@ type Drag = {
  * which shows how they will land: lying down, upright, or as a circle in a corner.
  */
 export function Palette(props: Props) {
-  const { tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
+  const { draws, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
   const mover = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
@@ -146,7 +161,7 @@ export function Palette(props: Props) {
     <div ref={mover} className="mover" style={opening}>
       <div
         className={`palette glass at-${shown}${closed ? ' closed' : ''}${carriedTo ? ' carried' : ''}`}
-        style={sizeAt(shown, screen, carriedTo !== null)}
+        style={sizeAt(shown, screen, carriedTo !== null, !draws)}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -164,12 +179,18 @@ export function Palette(props: Props) {
           // Taps are handled above, with the dragging. This is for a keyboard or VoiceOver.
           onClick={(event) => event.detail === 0 && onChange({ spot: edgeFor(spot) })}
         >
-          <span className="held-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
-          {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
+          {draws ? (
+            <>
+              <span className="held-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
+              {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
+            </>
+          ) : (
+            <AddIcon />
+          )}
         </button>
 
         <div
-          className={isUpright(carriedTo ?? spot) ? 'palette-tools upright' : 'palette-tools'}
+          className={`palette-tools${isUpright(carriedTo ?? spot) ? ' upright' : ''}${draws ? '' : ' few'}`}
           role="toolbar"
           aria-label="Tools"
           inert={closed}
@@ -184,84 +205,104 @@ export function Palette(props: Props) {
             </PlainButton>
           </div>
 
-          <div className="stand">
-            <button
-              type="button"
-              aria-label="Pencil"
-              aria-pressed={tool === 'pencil' && !circling}
-              onClick={() => onTool('pencil')}
-            >
-              <PencilTool color={color} />
-            </button>
-            <button
-              type="button"
-              aria-label="Eraser"
-              aria-pressed={tool === 'eraser' && !circling}
-              onClick={() => onTool('eraser')}
-            >
-              <EraserTool />
-            </button>
-          </div>
-          <div className="pair">
-            <PlainButton
-              label="Circle to link"
-              className="circle-tool"
-              pressed={circling}
-              onClick={() => onCircling(!circling)}
-            >
-              <CircleIcon />
-            </PlainButton>
-            <PlainButton
-              label="Add a picture or words"
-              onClick={(event) => props.onAdd(event.currentTarget.getBoundingClientRect())}
-            >
-              <AddIcon />
-            </PlainButton>
-          </div>
-
-          <InkSlider
-            key={tool}
-            label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
-            min={min}
-            max={max}
-            value={size}
-            color={tool === 'pencil' ? color : null}
-            upright={isUpright(carriedTo ?? spot)}
-            onSlide={() => (drag.current = null)}
-            onChange={(value) => onChange(tool === 'pencil' ? { size: value } : { eraser: value })}
-          />
-
-          <div className="swatches">
-            {colors.map((swatch, i) => (
-              <button
-                key={swatch}
-                type="button"
-                className="swatch"
-                aria-label={`Color ${swatch}`}
-                aria-pressed={tool === 'pencil' && swatch === color}
-                style={{ color: swatch }}
-                onClick={() => {
-                  onTool('pencil')
-                  onChange({ color: swatch })
-                }}
-              >
-                <Dab shape={DABS[i % DABS.length]} />
+          {!draws && (
+            <div className="add-tools">
+              <button type="button" onClick={props.onWords}>
+                <WordsIcon />
+                Words
               </button>
-            ))}
-            <button
-              type="button"
-              className="swatch more"
-              aria-label="More colors"
-              aria-pressed={tool === 'pencil' && !colors.includes(color)}
-              style={{ color }}
-              onClick={(event) => {
-                onTool('pencil')
-                onMoreColors(event.currentTarget.getBoundingClientRect())
-              }}
-            >
-              <span className="rainbow" />
-            </button>
-          </div>
+              <button type="button" onClick={props.onPicture}>
+                <PictureIcon />
+                Picture
+              </button>
+              <button type="button" onClick={(event) => props.onShapes(event.currentTarget.getBoundingClientRect())}>
+                <ShapesIcon />
+                Shapes
+              </button>
+            </div>
+          )}
+          {draws && (
+            <>
+              <div className="stand">
+                <button
+                  type="button"
+                  aria-label="Pencil"
+                  aria-pressed={tool === 'pencil' && !circling}
+                  onClick={() => onTool('pencil')}
+                >
+                  <PencilTool color={color} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Eraser"
+                  aria-pressed={tool === 'eraser' && !circling}
+                  onClick={() => onTool('eraser')}
+                >
+                  <EraserTool />
+                </button>
+              </div>
+              <div className="pair">
+                <PlainButton
+                  label="Circle to link"
+                  className="circle-tool"
+                  pressed={circling}
+                  onClick={() => onCircling(!circling)}
+                >
+                  <CircleIcon />
+                </PlainButton>
+                <PlainButton
+                  label="Add a picture or words"
+                  onClick={(event) => props.onAdd(event.currentTarget.getBoundingClientRect())}
+                >
+                  <AddIcon />
+                </PlainButton>
+              </div>
+
+              <InkSlider
+                key={tool}
+                label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
+                min={min}
+                max={max}
+                value={size}
+                color={tool === 'pencil' ? color : null}
+                upright={isUpright(carriedTo ?? spot)}
+                onSlide={() => (drag.current = null)}
+                onChange={(value) => onChange(tool === 'pencil' ? { size: value } : { eraser: value })}
+              />
+
+              <div className="swatches">
+                {colors.map((swatch, i) => (
+                  <button
+                    key={swatch}
+                    type="button"
+                    className="swatch"
+                    aria-label={`Color ${swatch}`}
+                    aria-pressed={tool === 'pencil' && swatch === color}
+                    style={{ color: swatch }}
+                    onClick={() => {
+                      onTool('pencil')
+                      onChange({ color: swatch })
+                    }}
+                  >
+                    <Dab shape={DABS[i % DABS.length]} />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="swatch more"
+                  aria-label="More colors"
+                  aria-pressed={tool === 'pencil' && !colors.includes(color)}
+                  style={{ color }}
+                  onClick={(event) => {
+                    onTool('pencil')
+                    onMoreColors(event.currentTarget.getBoundingClientRect())
+                  }}
+                >
+                  <span className="rainbow" />
+                </button>
+              </div>
+            </>
+          )}
 
           <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
             <ShrinkIcon />

@@ -46,13 +46,13 @@ const HEADER = 76 // the logo and "Try it" are above this
 
 type Size = { width: number; height: number }
 
-/** How big the tools are. Carried, they are a small pill that shows how they will land. */
-export function sizeAt(spot: Spot, screen: Size, carried: boolean): Size {
+/** How big the tools are; without a Pencil there are only a few. Carried, they are a small pill that shows how they will land. */
+export function sizeAt(spot: Spot, screen: Size, carried: boolean, few = false): Size {
   if (isCorner(spot)) return { width: THICK, height: THICK }
   if (isUpright(spot)) {
-    return { width: THICK, height: carried ? PILL : Math.min(600, screen.height - HEADER - 32) }
+    return { width: THICK, height: carried ? PILL : Math.min(few ? 420 : 600, screen.height - HEADER - 32) }
   }
-  return { width: carried ? PILL : Math.min(760, screen.width - 24), height: THICK }
+  return { width: carried ? PILL : Math.min(few ? 420 : 760, screen.width - 24), height: THICK }
 }
 
 /** Where the middle of the tools rests. */

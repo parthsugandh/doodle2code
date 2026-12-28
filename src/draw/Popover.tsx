@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { isNarrow } from '../studio/hands'
 
 type Props = {
   title: string
@@ -40,8 +41,11 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
   const x = anchor.left + anchor.width / 2
   const above = anchor.top > innerHeight / 2 // open towards the side with more room
   const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
+  const sheet = useSheet()
   let place: CSSProperties
-  if (corner) {
+  if (sheet) {
+    place = sheet
+  } else if (corner) {
     place = { top: TOP, ...corner, maxHeight: innerHeight - TOP - EDGE }
   } else if (beside) {
     const room = SIDE + GAP
@@ -67,7 +71,7 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
         onPointerCancel={onClose}
       />
       <div className="popover" role="dialog" aria-label={title} style={{ width, ...place }}>
-        {!beside && !corner && (
+        {!beside && !corner && !sheet && (
           <span
             className={above ? 'popover-arrow below' : 'popover-arrow'}
             style={{ left: x - left }}
@@ -83,6 +87,26 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
       </div>
     </>
   )
+}
+
+/** On a phone it is a sheet at the bottom instead, that stays above the on-screen keyboard. */
+function useSheet(): CSSProperties | null {
+  const [, measure] = useState(0)
+  useEffect(() => {
+    const view = window.visualViewport
+    const again = () => measure((n) => n + 1)
+    view?.addEventListener('resize', again)
+    view?.addEventListener('scroll', again)
+    return () => {
+      view?.removeEventListener('resize', again)
+      view?.removeEventListener('scroll', again)
+    }
+  }, [])
+  if (!isNarrow()) return null
+  const { height, offsetTop } = window.visualViewport ?? { height: innerHeight, offsetTop: 0 }
+  // Leaves the top free, so that you see what you are changing.
+  const most = Math.max(height * 0.62, Math.min(300, height - 2 * EDGE))
+  return { left: EDGE, right: EDGE, width: 'auto', bottom: innerHeight - offsetTop - height + EDGE, maxHeight: most }
 }
 
 /** A row of choices where exactly one is on. */

@@ -2169,3 +2169,187 @@ a.menu-row {
   margin-right: 10px;
   vertical-align: middle;
 }
+
+/* Without a Pencil: things to add, instead of tools to draw with */
+.palette-tools.few {
+  gap: 4px;
+  width: min(420px, 100vw - 24px);
+  padding: 0 14px;
+}
+
+.palette-tools.upright.few {
+  width: 76px;
+  height: min(420px, 100dvh - 108px);
+  padding: 18px 0 14px;
+}
+
+.add-tools {
+  display: flex;
+  gap: 2px;
+}
+
+.upright .add-tools {
+  flex-direction: column;
+}
+
+.studio .add-tools button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 64px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    scale 0.4s var(--spring);
+}
+
+.add-tools button:active {
+  background: var(--press);
+  scale: 0.92;
+}
+
+.palette-held > .icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.ready-shapes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.studio .ready-shapes button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 0 10px;
+  border-radius: 16px;
+  background: #eceef4;
+  font-size: 14px;
+  transition: scale 0.3s var(--spring);
+}
+
+.ready-shapes button:active {
+  scale: 0.95;
+}
+
+.ready-shapes text {
+  font: 600 13px var(--font);
+  text-anchor: middle;
+}
+
+.brand picture {
+  display: block;
+}
+
+/* Phones. The same width as in hands.ts. */
+@media (max-width: 599px) {
+  .studio:not(.trying) .brand {
+    left: 12px;
+    padding: 0 9px;
+  }
+
+  .studio:not(.trying) .brand img {
+    width: 26px;
+  }
+
+  .palette-tools.few:not(.upright) {
+    gap: 0;
+    padding: 0 8px;
+  }
+
+  .palette-tools:not(.upright) .add-tools button {
+    width: 59px;
+  }
+
+  .studio:not(.trying) .try {
+    right: 12px;
+    width: 44px;
+    padding: 0 0 0 11px;
+  }
+
+  /* Still there for VoiceOver. */
+  .studio:not(.trying) .try span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .slides {
+    left: 64px;
+    max-width: calc(100% - 64px - 64px);
+  }
+
+  .thing-menu {
+    flex-wrap: wrap;
+    justify-content: center;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(330px, 100vw - 24px);
+    height: auto;
+    padding: 6px;
+  }
+
+  .thing-menu .hairline {
+    display: none;
+  }
+
+  /* The page is shown so small here that these would be too small to touch. */
+  .studio .link-handle,
+  .resize {
+    scale: 2;
+  }
+
+  /* Out of the way of the corner you pull. */
+  .studio .link-handle {
+    margin: 0 34px;
+  }
+
+  .link-handle::after {
+    content: none;
+  }
+
+  .resize {
+    z-index: 4;
+  }
+
+  .studio .place {
+    width: 150px;
+  }
+
+  .place-picture {
+    height: 62px;
+  }
+
+  .places:not(.many) .miniature {
+    transform: scale(0.1348); /* 138 / 1024 */
+  }
+
+  .places {
+    gap: 8px;
+  }
+
+  .places.on-left {
+    left: 12px;
+  }
+
+  .places.on-right {
+    right: 12px;
+  }
+
+  .hint {
+    max-width: calc(100vw - 72px);
+    white-space: normal;
+    text-align: center;
+  }
+}

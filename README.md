@@ -33,6 +33,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. Logos come later. |
 | One pencil | Draw in one stroke or several; strokes that meet join up. Then pick a line style: sketch, smooth (with a slider) or perfect. |
 | Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
+| Without a Pencil | Phones and laptops get words, pictures and ready-made shapes (square, rectangle, rounded, circle) instead of drawing tools. Each shape can be a button. A switch behind the logo, or touching with a Pencil, turns drawing on. |
 | Looks | Flat, glass, soft, 3D, metal or neon, previewed on your own drawing. |
 | Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
@@ -148,6 +149,13 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] Size, bold, italic, underline, strikethrough and alignment work, also with the iPad keyboard open
 - [x] Your own font can be added from Files, as a font or a zip, and is still there after closing Safari
 - [x] Both can be deleted: with the bin, with the eraser, or with Remove while you write
+
+**Phones and laptops, without a Pencil, are built.** Still to test on real ones:
+
+- [ ] A phone and a laptop open without drawing tools, and an iPad opens with them
+- [ ] Tapping the sample's words and pictures changes them, also with the phone's keyboard open
+- [ ] Shapes can be added, stretched, colored, linked and turned into buttons
+- [ ] Everything is easy to touch on a phone
 
 **The home site is built** and tested on an iPad. It is at `/`, and the drawing app is at `/draw/`:
 
