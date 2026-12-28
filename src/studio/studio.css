@@ -258,6 +258,31 @@ a.brand:active {
   rotate: -3deg;
 }
 
+/* The header makes room on the way down. A slide, your logo or a key on the keyboard may still need it. */
+.studio {
+  --header-away: 0 -130px; /* its shadow too */
+}
+
+.studio :is(.brand, .slides, .try, .web-pages) {
+  transition:
+    translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.4s var(--spring),
+    rotate 0.4s var(--spring);
+}
+
+.studio[data-down]:not(:has(.circling, .popover, .lifting)) :is(.brand, .slides, .try, .web-pages):not(
+    :focus-visible,
+    :has(:focus-visible)
+  ) {
+  translate: var(--header-away);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio :is(.brand, .slides, .try, .web-pages) {
+    transition: none;
+  }
+}
+
 /* What floats over the desk: white, with the outline from the home site. The finished website
    keeps its glass, because there it floats over your own pages. */
 .studio:not(.trying) :is(.brand, .slides),
@@ -2665,6 +2690,7 @@ a.menu-row {
 
   /* Next to the logo there is no room for these. Down here your thumb can reach them. */
   .web-pages {
+    --header-away: 0 130px; /* on a phone they are at the bottom */
     top: auto;
     right: 0;
     bottom: calc(16px + env(safe-area-inset-bottom));
