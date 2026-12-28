@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 
 type Props = {
   title: string
-  x: number // middle of the button it belongs to
+  anchor: DOMRect // where the button it belongs to is on screen
   width: number
   action?: ReactNode // a button in the top right corner
   onClose: () => void
@@ -10,9 +10,10 @@ type Props = {
 }
 
 const EDGE = 8
+const GAP = 12
 
 /** A small window that points at the button that opened it. Tap anywhere else to close it. */
-export function Popover({ title, x, width, action, onClose, children }: Props) {
+export function Popover({ title, anchor, width, action, onClose, children }: Props) {
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
     addEventListener('keydown', closeOnEscape)
@@ -27,12 +28,17 @@ export function Popover({ title, x, width, action, onClose, children }: Props) {
     }
   }, [onClose])
 
+  const x = anchor.left + anchor.width / 2
+  const above = anchor.top > innerHeight / 2 // open towards the side with more room
+  const place = above
+    ? { bottom: innerHeight - anchor.top + GAP, maxHeight: anchor.top - GAP - EDGE }
+    : { top: anchor.bottom + GAP, maxHeight: innerHeight - anchor.bottom - GAP - EDGE }
   const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
   return (
     <>
       <div className="popover-backdrop" onPointerDown={onClose} />
-      <div className="popover" role="dialog" aria-label={title} style={{ left, width }}>
-        <span className="popover-arrow" style={{ left: x - left }} />
+      <div className="popover" role="dialog" aria-label={title} style={{ left, width, ...place }}>
+        <span className={above ? 'popover-arrow below' : 'popover-arrow'} style={{ left: x - left }} />
         <div className="popover-content">
           <header>
             <h2>{title}</h2>

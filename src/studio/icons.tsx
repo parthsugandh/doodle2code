@@ -1,0 +1,91 @@
+import type { ReactNode } from 'react'
+
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    {children}
+  </svg>
+)
+
+export const UndoIcon = () => <Icon><path d="M8.5 5L4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 010 11h-3" /></Icon>
+export const RedoIcon = () => <Icon><path d="M15.5 5L20 9.5 15.5 14M19.5 9.5H10a5.5 5.5 0 000 11h3" /></Icon>
+export const PlayIcon = () => <Icon><path className="solid" d="M8 5.8v12.4a.8.8 0 001.2.7l10.2-6.2a.8.8 0 000-1.4L9.2 5.1a.8.8 0 00-1.2.7z" /></Icon>
+export const ShrinkIcon = () => <Icon><path d="M19 10h-5V5M5 14h5v5M14 10l6-6M10 14l-6 6" /></Icon>
+export const ButtonIcon = () => (
+  <Icon>
+    <rect x="2.5" y="7" width="19" height="10" rx="5" />
+    <path d="M8.5 12h7" />
+  </Icon>
+)
+export const IconIcon = () => (
+  <Icon>
+    <path d="M12 3.5l2.5 5.3 5.8.8-4.2 4.1 1 5.8-5.1-2.8-5.1 2.8 1-5.8-4.2-4.1 5.8-.8z" />
+  </Icon>
+)
+export const BoxIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /></Icon>
+export const WordsIcon = () => <Icon><path d="M5 7V5h14v2M12 5v14M9.5 19h5" /></Icon>
+export const FinishIcon = () => <Icon><path d="M3 15c2.5-7 5-8.5 6.5-5.5S12 18 14.5 14 18 7 21 9" /></Icon>
+export const MotionIcon = () => (
+  <Icon>
+    <circle cx="15" cy="12" r="5.5" />
+    <path d="M2.5 9h4M4 12h2.5M2.5 15h4" />
+  </Icon>
+)
+export const DeleteIcon = () => (
+  <Icon>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 001.5 1.5h6.4a1.5 1.5 0 001.5-1.5l.8-12M10 11v5.5M14 11v5.5" />
+  </Icon>
+)
+
+/**
+ * The tools on the palette stand upright, tip up, and rise when you pick them. The
+ * pencil's lead and band take your ink colour.
+ */
+export const PencilTool = ({ color }: { color: string }) => (
+  <svg className="tool-art" viewBox="0 0 40 96" aria-hidden="true">
+    <defs>
+      <linearGradient id="barrel">
+        <stop offset="0" stopColor="#0a1fae" />
+        <stop offset="0.3" stopColor="#4561ff" />
+        <stop offset="0.34" stopColor="#1a37f3" />
+        <stop offset="0.68" stopColor="#0f2ef1" />
+        <stop offset="0.72" stopColor="#0a21bd" />
+        <stop offset="1" stopColor="#071786" />
+      </linearGradient>
+      <linearGradient id="wood">
+        <stop offset="0" stopColor="#d3ab7d" />
+        <stop offset="0.4" stopColor="#f6dfbf" />
+        <stop offset="1" stopColor="#c0946a" />
+      </linearGradient>
+      <linearGradient id="shine">
+        <stop offset="0" stopColor="#000" stopOpacity="0.28" />
+        <stop offset="0.33" stopColor="#fff" stopOpacity="0.35" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+      </linearGradient>
+    </defs>
+    <path d="M20 3L31 34H9z" fill="url(#wood)" />
+    <path d="M20 3l4.3 12.1q-4.3 2-8.6 0z" fill={color} />
+    <path d="M9 34q3.7-4 7.3 0 3.7-4 7.4 0 3.7-4 7.3 0v62H9z" fill="url(#barrel)" />
+    <path d="M9 52h22v7H9z" fill={color} />
+    <path d="M9 52h22v7H9z" fill="url(#shine)" />
+  </svg>
+)
+
+export const EraserTool = () => (
+  <svg className="tool-art" viewBox="0 0 40 96" aria-hidden="true">
+    <defs>
+      <linearGradient id="rubber">
+        <stop offset="0" stopColor="#dfe1e8" />
+        <stop offset="0.35" stopColor="#fff" />
+        <stop offset="1" stopColor="#c9ccd6" />
+      </linearGradient>
+      <linearGradient id="sleeve">
+        <stop offset="0" stopColor="#1c1f29" />
+        <stop offset="0.3" stopColor="#565c6e" />
+        <stop offset="1" stopColor="#14161d" />
+      </linearGradient>
+    </defs>
+    <path d="M7 24a13 13 0 0126 0v18H7z" fill="url(#rubber)" />
+    <path d="M6 38h28v58H6z" fill="url(#sleeve)" />
+    <path d="M6 44h28v2H6z" fill="#fff" opacity="0.35" />
+  </svg>
+)

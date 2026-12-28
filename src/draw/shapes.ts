@@ -1,29 +1,40 @@
-import type { InkPoint } from '../ink/stroke'
+import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { boundsOf, distance, type Point } from '../shape/geometry'
 import { joinStrokes } from '../shape/joinStrokes'
 import { perfectShape, type PerfectShape } from '../shape/perfectShape'
 import { readShape, type Shape } from '../shape/readShape'
 import { smoothPath } from '../shape/smoothPath'
-import { createLine, type DrawnStroke, type StrokeStyle } from './drawing'
+import { createLine, createStroke, type DrawnStroke, type StrokeStyle } from './drawing'
+
+/**
+ * How a line is cleaned up. Sketch keeps the ink with its thick and thin parts, smooth
+ * calms the wobbles, and perfect swaps in the exact shape.
+ */
+export type Finish = 'sketch' | 'smooth' | 'perfect'
 
 /** Kept with a drawn shape, so that it can be changed or added to later. */
 export type ShapeInfo = {
   drawn: InkPoint[] // what the Pencil did, joined up if it took several strokes
   read: Shape
   perfect: PerfectShape | null // null when no exact shape is close enough
-  usePerfect: boolean
-  smoothness: number // for your own version; 0 to 1
+  finish: Finish // perfect falls back to smooth when there is no exact shape
+  smoothness: number // for the smooth finish; 0 to 1
 }
 
 const SMOOTHNESS = 0.4
 
 /**
- * Adds a stroke made with the shape tool. If it meets the end of an unfinished shape, it
+ * Adds a stroke. If it meets the end of an unfinished shape, it
  * becomes part of that shape, so a triangle can be drawn as three lines. There is no
  * moment when a shape is "done": it can be continued until its outline is closed.
  * Returns null for a tap.
  */
-export function addShape(strokes: DrawnStroke[], points: InkPoint[], style: StrokeStyle) {
+export function addShape(
+  strokes: DrawnStroke[],
+  points: InkPoint[],
+  style: StrokeStyle,
+  finish: Finish,
+) {
   if (!readShape(points)) return null
 
   let drawn = points
@@ -42,9 +53,8 @@ export function addShape(strokes: DrawnStroke[], points: InkPoint[], style: Stro
 
   const read = readShape(drawn)
   if (!read) return null
-  const perfect = perfectShape(read)
-  const info = { drawn, read, perfect, usePerfect: perfect !== null, smoothness: SMOOTHNESS }
-  const shape = { ...createLine(pathOf(info), style), shape: info }
+  const info = { drawn, read, perfect: perfectShape(read), finish, smoothness: SMOOTHNESS }
+  const shape = redrawShape(info, style)
   return { strokes: [...rest, shape], id: shape.id }
 }
 
@@ -52,12 +62,11 @@ export function addShape(strokes: DrawnStroke[], points: InkPoint[], style: Stro
 export function changeShape(
   strokes: DrawnStroke[],
   id: number,
-  change: Partial<Pick<ShapeInfo, 'usePerfect' | 'smoothness'>>,
+  change: Partial<Pick<ShapeInfo, 'finish' | 'smoothness'>>,
 ): DrawnStroke[] {
   return strokes.map((stroke) => {
     if (stroke.id !== id || !stroke.shape) return stroke
-    const info = { ...stroke.shape, ...change }
-    return { ...createLine(pathOf(info), stroke), id, shape: info }
+    return { ...redrawShape({ ...stroke.shape, ...change }, stroke), id }
   })
 }
 
@@ -84,6 +93,15 @@ function isInside(points: InkPoint[], [x, y]: Point) {
   return inside
 }
 
-function pathOf({ read, perfect, usePerfect, smoothness }: ShapeInfo) {
-  return usePerfect && perfect ? perfect.path : smoothPath(read, smoothness)
+function redrawShape(info: ShapeInfo, { color, size }: StrokeStyle): DrawnStroke {
+  const stroke =
+    info.finish === 'sketch'
+      ? createStroke(info.drawn, { color, size, thinning: DEFAULT_THINNING })
+      : createLine(outlineOf(info), { color, size, thinning: 0 })
+  return { ...stroke, shape: info }
+}
+
+/** The middle of the line. For a closed shape, this is also the edge of its inside. */
+export function outlineOf({ read, perfect, finish, smoothness }: ShapeInfo) {
+  return finish === 'perfect' && perfect ? perfect.path : smoothPath(read, smoothness)
 }

@@ -3,6 +3,7 @@
 }
 
 .sheet {
-  position: relative; /* the ink layer stretches to fill this */
+  position: relative; /* things you draw are placed inside this */
+  isolation: isolate; /* their layers stay within the page */
   transform-origin: 0 0; /* grow and shrink from the top left corner */
 }

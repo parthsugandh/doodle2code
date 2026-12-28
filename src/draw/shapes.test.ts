@@ -9,7 +9,7 @@ import { addShape, changeShape, shapeAt } from './shapes'
 const ink = { color: '#e2412f', size: 6, thinning: 0 }
 const hand = (places: Point[], seed = 7) => handDrawn(lines(places), 1, seed)
 const drawAll = (strokes: InkPoint[][], style = ink) =>
-  strokes.reduce<DrawnStroke[]>((all, points) => addShape(all, points, style)!.strokes, [])
+  strokes.reduce<DrawnStroke[]>((all, points) => addShape(all, points, style, 'perfect')!.strokes, [])
 const nameOf = (stroke: DrawnStroke) => stroke.shape?.perfect?.name
 
 const seeds = [1, 2, 3, 4, 5, 6]
@@ -61,7 +61,7 @@ describe('shapes made of several strokes', () => {
     expect(drawAll([box, hand([[200, 0], [300, -50]])])).toHaveLength(2)
     expect(drawAll([line, hand([[100, 0], [100, 150]])])).toHaveLength(2)
     const blue = { ...ink, color: '#0f2ef1' }
-    expect(addShape(drawAll([line]), hand([[200, 4], [200, 90]]), blue)?.strokes).toHaveLength(2)
+    expect(addShape(drawAll([line]), hand([[200, 4], [200, 90]]), blue, 'perfect')?.strokes).toHaveLength(2)
   })
 })
 
@@ -84,7 +84,7 @@ describe('one stroke', () => {
   })
 
   it('ignores a tap', () => {
-    expect(addShape([], [[5, 5, 0.5]], ink)).toBeNull()
+    expect(addShape([], [[5, 5, 0.5]], ink, 'smooth')).toBeNull()
   })
 })
 
@@ -92,11 +92,12 @@ describe('changing a shape afterwards', () => {
   const strokes = drawAll([hand([[30, 30], [230, 34], [226, 140], [30, 136], [30, 30]])])
   const { id } = strokes[0]
 
-  it('switches between exact and your own, and keeps its id', () => {
-    const mine = changeShape(strokes, id, { usePerfect: false })
+  it('switches between finishes, and keeps its id', () => {
+    const mine = changeShape(strokes, id, { finish: 'smooth' })
     expect(mine[0].id).toBe(id)
     expect(mine[0].path).not.toBe(strokes[0].path)
-    expect(changeShape(mine, id, { usePerfect: true })[0].path).toBe(strokes[0].path)
+    expect(changeShape(mine, id, { finish: 'sketch' })[0].isLine).toBe(false)
+    expect(changeShape(mine, id, { finish: 'perfect' })[0].path).toBe(strokes[0].path)
   })
 
   it('is found by touching its line or its inside', () => {

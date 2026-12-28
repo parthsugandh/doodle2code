@@ -20,12 +20,13 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 
 | In v1 | Detail |
 | --- | --- |
-| Draw over a live page | The page runs in a frame under a transparent drawing layer. Pencil draws; a finger scrolls and taps. |
-| 4 element types | Button, icon, logo and box (a card or section background). You pick the type before drawing. |
-| Shape kept, not snapped | Strokes are cleaned and smoothed into curves. An oval stays an oval. A smoothness slider sets how much. |
-| Shape tool | Draw a shape in one stroke or several. It snaps to an exact circle, box, triangle or line, or to straight sides. One tap switches back to your own shape. |
-| Line thickness | One slider for the Pencil and for the outlines of finished shapes. |
-| Drawing page | Fountain, ball and brush pens, an eraser, saved colors, undo and redo, and white, off-white or dark paper with dots or a grid. |
+| Draw over a live page | You draw straight on the page. The Pencil draws; a finger scrolls, taps and moves things. |
+| Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. Logos come later. |
+| One pencil | Draw in one stroke or several; strokes that meet join up. Then pick a line style: sketch, smooth (with a slider) or perfect. |
+| Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to a corner and they shrink to a circle. |
+| Motion | Wobble, bounce, float, or draw itself again. |
+| Links | A button can go to a part of the page. |
+| Try it | Hides the tools and shows the page as a visitor would use it. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |
@@ -59,6 +60,9 @@ This is a part-time project, at about 3 hours a week, so these 8 steps will take
 2. **Shapes that stay yours:** cleanup, closing and curve fitting into SVG paths, plus the smoothness slider, with a test page of raw and smoothed strokes side by side. Done when 20 test shapes keep their character.
 3. **Buttons on a live page:** the iframe page, the element picker, drawn buttons with typed labels and links, and select, move, resize, delete and undo. Done when three drawn buttons on a page can be clicked.
 4. **Icons, logos and boxes:** stroke grouping, perfect-freehand outlines as inline SVG, a logo element and section backgrounds. Done when a hand-drawn icon stays crisp at 4 times the size.
+   **Arrows and gestures** come with this step: draw an arrow from a button to where it should go, on this page
+   or another one, and use Pencil gestures on a thing to add effects such as hover. Done when two pages are
+   linked by an arrow and one button has a hover effect made with a gesture.
 5. **Color and palette:** color picker tied to the palette, CSS variables, recoloring, scheme suggestions and a contrast warning. Done when one palette change recolors every element using it.
 6. **Code out and AI-made pages in:** HTML and CSS generator, ZIP export, copy code, autosave, and importing a single HTML file. Done when an exported ZIP looks the same in desktop Chrome as in the app.
 7. **Polish and one standout touch:** scribble over an element to delete it, a bug-fixing pass on the iPad, and optional AI alt text. Done when someone new can build a small page unaided.
@@ -92,16 +96,17 @@ Only a pen draws, so a mouse leaves no ink.
 - [x] A finger scrolls, and the ink stays on its spot
 - [x] Turning the iPad keeps all the ink, in the right place
 
-**Step 2 and the drawing page are built** and waiting for their iPad test. Tap **Draw** in the top bar. It works like
-GoodNotes: tap a tool, size or color to choose it, and tap it again to change it.
+**Step 3, buttons on a live page, is built** and waiting for its iPad test. It includes step 2 (shapes) and parts of
+steps 4 and 5 (icons, boxes and color).
 
-- [ ] The three pens feel right, and thickness goes from 0.1 to 2.0 mm
-- [ ] The eraser rubs out only the part it touches
-- [ ] Undo and redo work for drawing, erasing and clearing
-- [ ] Colors and paper are still there after closing Safari
-- [ ] 20 shapes, drawn in one stroke or several, come out right, both as "Perfect" and as "My shape"
+- [ ] Drawing on the page feels smooth, also in several strokes
+- [ ] A drawn button can be named, colored, moved, resized and pressed
+- [ ] The tools shrink to a circle, move between corners and open again
+- [ ] Every motion runs smoothly
+- [ ] Turning the iPad keeps everything in place
 
-Next: the lasso, then pictures. Drawings are not saved between visits yet; that comes with autosave in step 6.
+Next: arrows that link pages, and gestures for effects such as hover. Drawings are not saved between visits yet;
+that comes with autosave in step 6.
 
 ## Later (v2)
 
@@ -109,10 +114,7 @@ Next: the lasso, then pictures. Drawings are not saved between visits yet; that 
 - Accounts and cloud sync
 - Push to GitHub
 - Drawing a phone layout (v1 places elements absolutely, so pages don't reflow on phones)
-- Drawing hover and pressed states
 - Learning your stroke style
-- More gesture commands
 - Templates and stock assets
 - A pen tool
-- Multiple pages
 - AI generation of layouts

@@ -1,0 +1,222 @@
+import { readableOn } from '../draw/color'
+import { createStroke, type DrawnStroke, type StrokeStyle } from '../draw/drawing'
+import { erase } from '../draw/erase'
+import { addShape, outlineOf, type Finish } from '../draw/shapes'
+import type { InkPoint } from '../ink/stroke'
+import type { PageSection } from '../page/sections'
+import { areaOf, boundsOf, type Point } from '../shape/geometry'
+import { joinStrokes } from '../shape/joinStrokes'
+
+export const KINDS = { button: 'Button', icon: 'Icon', box: 'Box' }
+export type Kind = keyof typeof KINDS
+
+export const MOTIONS = {
+  none: 'Still',
+  wobble: 'Wobble',
+  bounce: 'Bounce',
+  float: 'Float',
+  draw: 'Draw itself',
+}
+export type Motion = keyof typeof MOTIONS
+
+/**
+ * Something you drew, living on the page. Its strokes keep the numbers they were drawn
+ * with; x, y and scale say how far it has been moved and resized since.
+ */
+export type Thing = {
+  id: number
+  strokes: DrawnStroke[]
+  kind: Kind | null // null until you choose; then we go by its shape
+  finish: Finish
+  words: string
+  fill: string | null
+  motion: Motion
+  goesTo: PageSection | null
+  x: number
+  y: number
+  scale: number
+}
+
+const SMALLEST = 24 // page units; still possible to grab
+const NEARBY = 28 // a stroke this close to the chosen thing belongs to it
+
+let lastId = 0
+
+export function createThing(strokes: DrawnStroke[], finish: Finish): Thing {
+  lastId += 1
+  return {
+    id: lastId,
+    strokes,
+    kind: null,
+    finish,
+    words: 'Shop now',
+    fill: null,
+    motion: 'none',
+    goesTo: null,
+    x: 0,
+    y: 0,
+    scale: 1,
+  }
+}
+
+type Box = { left: number; top: number; width: number; height: number }
+
+/** Where a thing is on the page now. */
+export function placeOf({ strokes, x, y, scale }: Thing): Box {
+  const { left, top, width, height } = frameOf(strokes)
+  return { left: x + left * scale, top: y + top * scale, width: width * scale, height: height * scale }
+}
+
+function touches(a: Box, b: Box, gap = 0) {
+  return (
+    a.left < b.left + b.width + gap &&
+    b.left < a.left + a.width + gap &&
+    a.top < b.top + b.height + gap &&
+    b.top < a.top + a.height + gap
+  )
+}
+
+/** The topmost thing under a spot on the page. */
+export function thingAt(things: Thing[], [left, top]: Point) {
+  return things.findLast((t) => touches(placeOf(t), { left, top, width: 0, height: 0 }))
+}
+
+/**
+ * Adds a stroke to the page. Drawn on or near the chosen thing, or on top of another, it
+ * becomes part of that; anywhere else it starts a new one. Boxes are the exception: they
+ * are there to hold other things, so drawing inside one starts something new.
+ */
+export function addStroke(
+  things: Thing[],
+  chosenId: number | null,
+  points: InkPoint[],
+  style: StrokeStyle,
+  finish: Finish,
+): { things: Thing[]; id: number } {
+  const { left, top, right, bottom } = boundsOf(points)
+  const drawn = { left, top, width: right - left, height: bottom - top }
+  const near = (t: Thing) =>
+    t.kind !== 'box' && touches(placeOf(t), drawn, t.id === chosenId ? NEARBY : 0)
+  // The last side of a shape may join up two sides that are far apart, so far seen as two things.
+  const meets = things.filter((t) => near(t) || continues(t, points, style))
+
+  const target = meets.find((t) => t.id === chosenId) ?? meets.at(-1)
+  if (!target) {
+    const thing = createThing(draw([], points, style, finish), finish)
+    return { things: [...things, thing], id: thing.id }
+  }
+
+  const others = meets.filter((t) => t !== target && continues(t, points, style) && !isMoved(target))
+  const { x, y, scale } = target
+  const own = points.map(([px, py, force]): InkPoint => [(px - x) / scale, (py - y) / scale, force])
+  const strokes = draw(
+    [...others.flatMap((t) => t.strokes), ...target.strokes],
+    own,
+    { ...style, size: style.size / scale },
+    target.finish,
+  )
+  return {
+    things: things
+      .filter((t) => !others.includes(t))
+      .map((t) => (t === target ? { ...t, strokes } : t)),
+    id: target.id,
+  }
+}
+
+function draw(strokes: DrawnStroke[], points: InkPoint[], style: StrokeStyle, finish: Finish) {
+  return (
+    addShape(strokes, points, style, finish)?.strokes ??
+    // Too small to be a shape: a dot, such as an eye.
+    [...strokes, createStroke(points.slice(0, 1), { ...style, size: style.size * 1.5 })]
+  )
+}
+
+const isMoved = ({ x, y, scale }: Thing) => x !== 0 || y !== 0 || scale !== 1
+
+function continues(thing: Thing, points: InkPoint[], { color, size }: StrokeStyle) {
+  if (isMoved(thing) || thing.kind === 'box') return false
+  return thing.strokes.some(
+    ({ shape, ...s }) =>
+      shape && !shape.read.closed && s.color === color && s.size === size && joinStrokes(shape.drawn, points),
+  )
+}
+
+/** Rubs out ink wherever it is on the page. Things with no ink left are gone. */
+export function eraseThings(things: Thing[], from: Point, to: Point, radius: number): Thing[] {
+  let changed = false
+  const left = things.flatMap((thing) => {
+    const { x, y, scale } = thing
+    const own = ([px, py]: Point): Point => [(px - x) / scale, (py - y) / scale]
+    const strokes = erase(thing.strokes, own(from), own(to), radius / scale)
+    if (strokes === thing.strokes) return [thing]
+    changed = true
+    return strokes.length > 0 ? [{ ...thing, strokes }] : []
+  })
+  return changed ? left : things
+}
+
+/** The box around all the ink, including the thickness of the lines. */
+export function frameOf(strokes: DrawnStroke[]) {
+  const boxes = strokes.map(({ points, size }) => {
+    const { left, top, right, bottom } = boundsOf(points)
+    return [left - size, top - size, right + size, bottom + size]
+  })
+  const left = Math.min(...boxes.map((b) => b[0]))
+  const top = Math.min(...boxes.map((b) => b[1]))
+  const width = Math.max(...boxes.map((b) => b[2])) - left
+  const height = Math.max(...boxes.map((b) => b[3])) - top
+  return { left, top, width, height }
+}
+
+/** The biggest closed shape: the part that gets filled and that words sit on. */
+export function bodyOf(strokes: DrawnStroke[]) {
+  let body: { path: string; stroke: DrawnStroke } | null = null
+  let biggest = 0
+  for (const stroke of strokes) {
+    if (!stroke.shape?.read.closed) continue
+    const area = areaOf(stroke.shape.read.points)
+    if (area > biggest) {
+      biggest = area
+      body = { path: outlineOf(stroke.shape), stroke }
+    }
+  }
+  return body
+}
+
+const BUTTON_WIDTH = 1.5 // times its height, or wider
+
+/** What you chose or, until then, a guess: a wide closed shape is probably a button. */
+export function kindOf({ kind, strokes }: Pick<Thing, 'kind' | 'strokes'>): Kind {
+  if (kind) return kind
+  const body = bodyOf(strokes)
+  if (!body) return 'icon'
+  const { left, top, right, bottom } = boundsOf(body.stroke.points)
+  return right - left >= BUTTON_WIDTH * (bottom - top) ? 'button' : 'icon'
+}
+
+/** Size, place and colour of a button's words, in the drawing's own units, to fit its outline. */
+export function wordsStyle({ words, fill, strokes }: Pick<Thing, 'words' | 'fill' | 'strokes'>) {
+  const body = bodyOf(strokes)
+  const frame = frameOf(strokes)
+  const box = body ? frameOf([body.stroke]) : frame
+  const letters = Math.max(words.length, 4)
+  return {
+    x: box.left + box.width / 2,
+    y: box.top + box.height / 2,
+    // Most letters are a little over half as wide as they are tall.
+    size: Math.min(box.height * 0.36, (box.width * 0.74) / (letters * 0.56)),
+    color: fill && body ? readableOn(fill) : strokes[0].color,
+  }
+}
+
+/** Resizes from the bottom right corner, so the top left corner stays where it is. */
+export function resize(thing: Thing, wantedScale: number): Thing {
+  const box = frameOf(thing.strokes)
+  const scale = Math.max(wantedScale, SMALLEST / Math.max(box.width, box.height))
+  return {
+    ...thing,
+    scale,
+    x: thing.x + box.left * (thing.scale - scale),
+    y: thing.y + box.top * (thing.scale - scale),
+  }
+}

@@ -4,8 +4,9 @@ import { toPagePoint } from './pagePoint'
 import type { InkPoint } from './stroke'
 
 type Handlers = {
+  width: number // how many units across the element is, whatever its size on screen
   onStart?: () => void
-  onPoints: (points: InkPoint[]) => void // a few at a time, in page coordinates
+  onPoints: (points: InkPoint[]) => void // a few at a time, in the element's own units
   onEnd: () => void
 }
 
@@ -14,7 +15,7 @@ type Handlers = {
  * Pencil goes; whoever uses it decides whether that draws, erases or something else.
  * Spread `events` onto the element and give it `layer` as its ref.
  */
-export function usePencil({ onStart, onPoints, onEnd }: Handlers) {
+export function usePencil({ width, onStart, onPoints, onEnd }: Handlers) {
   // Refs hold values that change many times a second. Unlike state, changing
   // one doesn't make React redraw, which keeps the ink close to the Pencil.
   const rulesRef = useRef<ReturnType<typeof createInputRules> | null>(null)
@@ -48,11 +49,10 @@ export function usePencil({ onStart, onPoints, onEnd }: Handlers) {
     const bundled = event.nativeEvent.getCoalescedEvents?.() ?? []
     const samples = bundled.length > 0 ? bundled : [event.nativeEvent]
 
-    // Report where the Pencil is on the page, not on the screen, so ink stays on its
-    // spot after scrolling or turning the iPad.
+    // Report where the Pencil is on the pad, not on the screen, so ink stays on its
+    // spot after turning the iPad.
     const shown = event.currentTarget.getBoundingClientRect()
-    const pageWidth = event.currentTarget.offsetWidth
-    onPoints(samples.map((s): InkPoint => [...toPagePoint(s, shown, pageWidth), s.pressure]))
+    onPoints(samples.map((s): InkPoint => [...toPagePoint(s, shown, width), s.pressure]))
   }
 
   function end() {

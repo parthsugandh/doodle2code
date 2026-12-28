@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react'
+import type { Finish } from '../draw/shapes'
+
+/** Open along the top or bottom, or shrunk to a circle in a corner. */
+export type Spot = 'top' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+/** The thinnest and thickest each tool can be. */
+export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
+export type Tool = keyof typeof SIZES
+
+const DEFAULTS = {
+  color: '#0f2ef1',
+  colors: ['#14161c', '#0f2ef1', '#d9482b', '#e9a820', '#2c7a5b'], // always on the palette
+  presets: [
+    '#14161c', '#5b6070', '#9aa0ae', '#d5d8df', '#ffffff',
+    '#0f2ef1', '#5a7bff', '#12b5cb', '#2c7a5b', '#8cbf5a',
+    '#d9482b', '#f2766b', '#ff9ecb', '#8f5bd6', '#3f2a7a',
+    '#e9a820', '#f7dd72', '#b9733c', '#6b3e26', '#f3ead8',
+  ],
+  recent: [] as string[],
+  size: 6,
+  eraser: 32,
+  finish: 'smooth' as Finish,
+  spot: 'bottom' as Spot,
+}
+
+export type Settings = typeof DEFAULTS
+
+const STORAGE_KEY = 'doodle2code.studio'
+
+/** Your tools, remembered on this iPad between visits. */
+export function useSettings() {
+  const [settings, setSettings] = useState(load)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+    } catch {
+      // Storage can be full or turned off. Drawing still works; it just won't remember.
+    }
+  }, [settings])
+
+  const change = (part: Partial<Settings>) => setSettings((all) => ({ ...all, ...part }))
+  return [settings, change] as const
+}
+
+function load(): Settings {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
+  } catch {
+    return DEFAULTS
+  }
+}

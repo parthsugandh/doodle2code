@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import { readableOn } from '../draw/color'
+import { addShape } from '../draw/shapes'
+import type { Point } from '../shape/geometry'
+import { handDrawn, lines } from '../shape/handDrawn'
+import {
+  addStroke,
+  bodyOf,
+  createThing,
+  eraseThings,
+  kindOf,
+  placeOf,
+  resize,
+  thingAt,
+  wordsStyle,
+  type Thing,
+} from './things'
+
+const ink = { color: '#0f2ef1', size: 6, thinning: 0 }
+const box = (x: number, y: number, w: number, h: number): Point[] => [
+  [x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y],
+]
+const draw = (...shapes: Point[][]) =>
+  shapes.reduce(
+    (all, places) => addShape(all, handDrawn(lines(places)), ink, 'perfect')!.strokes,
+    [] as ReturnType<typeof createThing>['strokes'],
+  )
+
+describe('guessing what a drawing is', () => {
+  it('takes a wide closed shape for a button and anything else for an icon', () => {
+    expect(kindOf({ kind: null, strokes: draw(box(50, 50, 300, 100)) })).toBe('button')
+    expect(kindOf({ kind: null, strokes: draw(box(50, 50, 150, 150)) })).toBe('icon')
+    expect(kindOf({ kind: null, strokes: draw([[50, 50], [350, 60]]) })).toBe('icon')
+  })
+
+  it('goes with your choice over its guess', () => {
+    expect(kindOf({ kind: 'box', strokes: draw(box(50, 50, 300, 100)) })).toBe('box')
+  })
+})
+
+describe('the body of a drawing', () => {
+  it('is its biggest closed shape, whichever was drawn first', () => {
+    const strokes = draw(box(100, 100, 30, 30), box(50, 50, 300, 200))
+    expect(bodyOf(strokes)?.stroke).toBe(strokes[1])
+  })
+
+  it('does not exist for loose lines', () => {
+    expect(bodyOf(draw([[50, 50], [350, 60]]))).toBeNull()
+  })
+})
+
+describe('words on a button', () => {
+  const strokes = draw(box(100, 100, 300, 100))
+
+  it('sit in the middle and shrink to fit', () => {
+    const short = wordsStyle({ words: 'Shop', fill: null, strokes })
+    const long = wordsStyle({ words: 'See everything we made this year', fill: null, strokes })
+    expect(short.x).toBeCloseTo(250, -1)
+    expect(short.y).toBeCloseTo(150, -1)
+    expect(long.size).toBeLessThan(short.size)
+  })
+
+  it('stay readable on any fill', () => {
+    expect(wordsStyle({ words: 'Shop', fill: '#0f2ef1', strokes }).color).toBe('#ffffff')
+    expect(readableOn('#f7d325')).toBe('#111111')
+  })
+})
+
+describe('drawing on the page', () => {
+  const hand = (places: Point[]) => handDrawn(lines(places))
+  const drawOn = (things: Thing[], chosen: number | null, ...strokes: Point[][]) =>
+    strokes.reduce((page, places) => addStroke(page.things, page.id, hand(places), ink, 'perfect'), {
+      things,
+      id: chosen as number,
+    })
+  const wide = box(100, 100, 300, 100)
+
+  it('keeps strokes near the chosen thing together and starts a new one elsewhere', () => {
+    const smile = drawOn([], null, box(100, 100, 100, 100), [[130, 170], [170, 172]])
+    expect(smile.things).toHaveLength(1)
+    expect(drawOn(smile.things, smile.id, box(500, 500, 100, 100)).things).toHaveLength(2)
+  })
+
+  it('makes one box from four lines, even when opposite sides come first', () => {
+    const page = drawOn(
+      [], null,
+      [[100, 100], [400, 100]], [[400, 260], [100, 260]], [[400, 102], [400, 258]], [[100, 258], [100, 102]],
+    )
+    expect(page.things).toHaveLength(1)
+    expect(kindOf(page.things[0])).toBe('button')
+  })
+
+  it('starts something new inside a box', () => {
+    const { things, id } = drawOn([], null, wide)
+    const boxed = things.map((t) => ({ ...t, kind: 'box' as const }))
+    expect(drawOn(boxed, id, box(150, 120, 80, 50)).things).toHaveLength(2)
+  })
+
+  it('puts ink where the Pencil was, also on something moved and resized', () => {
+    const { things, id } = drawOn([], null, wide)
+    const moved = [{ ...things[0], x: 200, y: 50, scale: 1.5 }]
+    const dot = addStroke(moved, id, [[500, 270, 0.5]], ink, 'smooth').things[0].strokes.at(-1)!
+    expect(dot.points[0][0] * 1.5 + 200).toBeCloseTo(500)
+    expect(dot.points[0][1] * 1.5 + 50).toBeCloseTo(270)
+  })
+
+  it('erases only what it touches, and removes things with nothing left', () => {
+    const { things } = drawOn([], null, wide)
+    expect(eraseThings(things, [700, 700], [710, 700], 20)).toBe(things)
+    expect(eraseThings(things, [250, 90], [250, 110], 20)[0].strokes.length).toBeGreaterThan(0)
+    expect(eraseThings(things, [250, 150], [251, 150], 900)).toHaveLength(0)
+  })
+})
+
+describe('moving and resizing', () => {
+  const thing = createThing(draw(box(100, 120, 300, 100)), 'perfect')
+
+  it('keeps the top left corner still, and never gets too small to grab', () => {
+    const bigger = placeOf(resize(thing, 1.8))
+    expect(bigger.left).toBeCloseTo(placeOf(thing).left)
+    expect(bigger.top).toBeCloseTo(placeOf(thing).top)
+    expect(resize(thing, -5).scale).toBeGreaterThan(0)
+  })
+
+  it('is found where it is now, not where it was drawn', () => {
+    const moved = { ...thing, x: 400 }
+    expect(thingAt([moved], [150, 150])).toBeUndefined()
+    expect(thingAt([moved], [600, 150])).toBe(moved)
+  })
+})

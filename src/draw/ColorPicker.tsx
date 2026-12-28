@@ -6,19 +6,19 @@ import { Popover, Segments } from './Popover'
 const TABS = { presets: 'Presets', custom: 'Custom', history: 'History' }
 
 type Props = {
-  x: number
+  title: string
+  anchor: DOMRect
   color: string
   presets: string[]
   recent: string[]
-  canRemove: boolean
   onPick: (color: string) => void
   onPresets: (presets: string[]) => void
-  onRemove: () => void
+  onNone?: () => void // for colours you can do without, such as a fill
   onClose: () => void
 }
 
 export function ColorPicker(props: Props) {
-  const { x, color, presets, recent, canRemove, onPick, onPresets, onRemove, onClose } = props
+  const { title, anchor, color, presets, recent, onPick, onPresets, onNone, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('presets')
   const [editing, setEditing] = useState(false)
   const isPreset = presets.includes(color)
@@ -26,8 +26,8 @@ export function ColorPicker(props: Props) {
 
   return (
     <Popover
-      title="Pen Color"
-      x={x}
+      title={title}
+      anchor={anchor}
       width={300}
       onClose={onClose}
       action={
@@ -105,9 +105,9 @@ export function ColorPicker(props: Props) {
           <p className="popover-note">Colors you draw with will show up here.</p>
         ))}
 
-      {canRemove && (
-        <button type="button" className="menu-row danger" onClick={onRemove}>
-          Remove from toolbar
+      {onNone && (
+        <button type="button" className="menu-row" onClick={onNone}>
+          No fill
         </button>
       )}
       <Segments label="Ways to choose" options={TABS} value={tab} onChange={setTab} />
