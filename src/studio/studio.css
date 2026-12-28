@@ -1518,48 +1518,6 @@ a.brand:active {
   color: #c92f1e;
 }
 
-.studio .switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 10px;
-  font-weight: 600;
-}
-
-.switch-row + .note {
-  margin-top: 0;
-}
-
-.switch {
-  width: 50px;
-  height: 30px;
-  border-radius: 15px;
-  background: #c9cdd8;
-  transition: background 0.2s;
-}
-
-.switch::after {
-  display: block;
-  width: 26px;
-  height: 26px;
-  margin: 2px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 5px #14161c40;
-  content: '';
-  transition: translate 0.4s var(--spring);
-}
-
-[aria-checked='true'] .switch {
-  background: var(--blue);
-}
-
-[aria-checked='true'] .switch::after {
-  translate: 20px;
-}
-
 .menu-rows {
   margin-top: 10px;
 }
