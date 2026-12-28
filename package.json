@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "licenses": "node scripts/licenses.js",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/host-grotesk": "^6.0.0",
+    "@fontsource/caveat": "^6.0.1",
     "@fontsource/marcellus": "^6.0.0",
     "fit-curve": "^0.2.0",
     "idb-keyval": "^6.3.0",

@@ -2,16 +2,481 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Icons live in src/assets, not public, so Vite puts a code from the file's
-         contents in its name. Safari keeps old icons until their address changes. -->
     <link rel="icon" type="image/svg+xml" href="/src/assets/icon.svg" />
     <link rel="apple-touch-icon" href="/src/assets/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Doodle2Code</title>
-    <meta name="description" content="A website that makes websites. Draw yours with Apple Pencil." />
+    <title>Doodle2Code: draw your own website</title>
+    <meta
+      name="description"
+      content="Draw a button, an icon or a whole page with Apple Pencil, and it becomes part of a real website, in the shape you drew."
+    />
+    <meta property="og:title" content="Doodle2Code: draw your own website" />
+    <meta property="og:description" content="Turn Apple Pencil drawings into a real website." />
+    <meta property="og:image" content="https://doodle2code.vercel.app/share.jpg" />
+    <meta property="og:url" content="https://doodle2code.vercel.app/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f0f0ee" />
+    <link rel="stylesheet" href="/src/home/home.css" />
+    <script>
+      // The opening plays when you arrive, not when you come back from the drawing app.
+      if (document.referrer.startsWith(location.origin + "/")) document.documentElement.classList.add("no-opening");
+    </script>
+    <noscript
+      ><style>
+        #intro {
+          display: none;
+        }
+        .rise > i,
+        #tool-list li {
+          transform: none !important;
+        }
+      </style></noscript
+    >
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="intro" aria-hidden="true"></div>
+    <main>
+      <div class="wrap top">
+        <nav aria-label="Main">
+          <a href="/" aria-label="doodle2code home"
+            ><img src="/src/assets/logo.svg" width="150" height="31" alt=""
+          /></a>
+          <div>
+            <a href="#features">What you can do</a>
+            <a href="#plan">What’s next</a>
+            <a href="#questions">Questions</a>
+            <a class="cta" href="/draw/">Start drawing</a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="wrap head">
+        <h1 aria-label="Draw your own website"><span>Draw your own</span> <span id="word">website</span></h1>
+        <p>Doodle2Code turns Apple Pencil drawings into a real website, and keeps the shapes you drew.</p>
+      </div>
+
+      <section id="stage" aria-label="A mosaic of drawings that turns into a website as you scroll">
+        <div class="pin">
+          <div class="page" id="page" aria-hidden="true">
+            <b>Made by hand</b><i></i><i></i>
+            <svg viewBox="0 0 312 138">
+              <path
+                d="M30 64C20 28 78 12 152 15c80 2 134 16 130 51-3 38-68 50-142 48C70 113 38 97 30 64z"
+                fill="var(--blue)"
+              />
+              <text x="156" y="77" text-anchor="middle" font-weight="600" font-size="34" fill="#fff">Shop now</text>
+            </svg>
+          </div>
+          <div id="guides" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><b>buttons</b><b>icons</b><b>pages</b><b>links</b>
+          </div>
+          <div id="tiles"></div>
+          <svg id="live" aria-hidden="true"></svg>
+          <p class="note" id="hint">Draw on it with your Pencil. Tap a tile to change it.</p>
+          <p class="note" id="done">And that’s your website.</p>
+        </div>
+      </section>
+
+      <section id="why">
+        <div class="pin">
+          <div class="wrap say">
+            <span class="hand">why we made it</span>
+            <p id="fill">
+              Websites often start with the same boxes. We start with your hand. Draw a button, an icon or a whole page,
+              and it works the moment you lift the Pencil.
+            </p>
+          </div>
+          <div id="orbit" role="img" aria-label="Hand-drawn shapes turning around the doodle2code logo">
+            <div class="core"></div>
+            <span class="hand">give it a spin</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="buttons">
+        <div class="pin">
+          <div class="swap">
+            <h2>Template buttons all look the same</h2>
+            <h2>Yours look like yours</h2>
+          </div>
+          <div id="pills" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section id="scribble">
+        <div class="pin">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              pathLength="1"
+              d="M-12 4C30 12 70-4 112 6S70 26-12 20 60 24 112 24 60 42-12 38 60 40 112 42 60 60-12 56 60 58 112 60 60 78-12 74 60 76 112 78 60 98-12 94 60 96 114 98"
+            />
+          </svg>
+          <h2>This is the real app</h2>
+        </div>
+      </section>
+
+      <section id="app">
+        <div class="wrap">
+          <div class="slab">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+            <img
+              src="/src/home/app.jpg"
+              width="1770"
+              height="1230"
+              loading="lazy"
+              alt="The doodle2code app: a pottery website with a hand-drawn Shop now button, a row of slides and floating tools"
+            />
+          </div>
+          <p class="caption">The pottery shop is a made-up example.</p>
+        </div>
+      </section>
+
+      <section class="wrap" id="features">
+        <h2>Everything stays yours</h2>
+        <div id="cards">
+          <article class="card" style="--i: 0; --c: var(--rose)">
+            <div>
+              <span class="hand n">1 of 5</span>
+              <h3>Draw it, and it works</h3>
+              <p>Your outline becomes a real button, icon or box. The app guesses which, and you can change it.</p>
+              <ul>
+                <li>Sketch, smooth or perfect lines</li>
+                <li>Clear words on every button</li>
+                <li>Undo, redo and erase</li>
+              </ul>
+            </div>
+            <div class="art">
+              <svg viewBox="0 0 312 170" aria-hidden="true">
+                <g transform="translate(0 14)">
+                  <path
+                    d="M30 64C20 28 78 12 152 15c80 2 134 16 130 51-3 38-68 50-142 48C70 113 38 97 30 64z"
+                    fill="#fff"
+                  />
+                  <path
+                    class="st"
+                    pathLength="1"
+                    d="M30 64C20 28 78 12 152 15c80 2 134 16 130 51-3 38-68 50-142 48C70 113 38 97 30 64z"
+                    stroke="var(--blue)"
+                  />
+                </g>
+                <text x="156" y="92" text-anchor="middle" font-weight="600" font-size="30">Shop now</text>
+              </svg>
+            </div>
+          </article>
+          <article class="card" style="--i: 1; --c: var(--sky)">
+            <div>
+              <span class="hand n">2 of 5</span>
+              <h3>Dress it in six looks</h3>
+              <p>Flat, glass, soft, 3D, metal or neon, always in the shape you drew.</p>
+              <ul>
+                <li>Previewed on your own drawing</li>
+                <li>Any color you like</li>
+              </ul>
+            </div>
+            <div class="art">
+              <svg viewBox="0 -10 312 160" aria-hidden="true">
+                <defs>
+                  <linearGradient id="glass" x2="1" y2="1">
+                    <stop stop-color="#fff" stop-opacity=".72" />
+                    <stop offset=".5" stop-color="#fff" stop-opacity=".16" />
+                    <stop offset="1" stop-color="#fff" stop-opacity=".4" />
+                  </linearGradient>
+                  <linearGradient id="metal" x2="0" y2="1">
+                    <stop stop-color="#fdfdff" />
+                    <stop offset=".45" stop-color="#a9adb8" />
+                    <stop offset=".52" stop-color="#878c9b" />
+                    <stop offset=".78" stop-color="#d9dce4" />
+                    <stop offset="1" stop-color="#8d92a0" />
+                  </linearGradient>
+                  <linearGradient id="shine" x2="0" y2="1">
+                    <stop stop-color="#fff" stop-opacity=".75" />
+                    <stop offset=".5" stop-color="#fff" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <g id="look"></g>
+              </svg>
+            </div>
+          </article>
+          <article class="card" style="--i: 2; --c: var(--sun)">
+            <div>
+              <span class="hand n">3 of 5</span>
+              <h3>Circle it to link it</h3>
+              <p>Draw a circle around anything, then choose where it goes.</p>
+              <ul>
+                <li>To another page</li>
+                <li>To any web address</li>
+              </ul>
+            </div>
+            <div class="art">
+              <svg viewBox="0 0 420 230" aria-hidden="true">
+                <text x="50" y="104" font-weight="600" font-size="38">Our story</text>
+                <path
+                  class="st"
+                  pathLength="1"
+                  d="M214 58C150 32 24 42 20 94c-4 46 200 48 226 6 14-24-10-46-50-52"
+                  stroke="var(--blue)"
+                />
+                <path
+                  class="st"
+                  pathLength="1"
+                  d="M256 92c40-2 40 40 68 44m-18-18 19 18-20 14"
+                  stroke="var(--ink)"
+                  style="animation-delay: 0.5s"
+                />
+                <rect x="336" y="84" width="82" height="112" rx="14" fill="#fff" />
+                <circle cx="377" cy="124" r="18" fill="var(--rose)" />
+                <path d="M356 160h42M356 176h26" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" />
+              </svg>
+            </div>
+          </article>
+          <article class="card" style="--i: 3; --c: var(--mint)">
+            <div>
+              <span class="hand n">4 of 5</span>
+              <h3>Give it some life</h3>
+              <p>Things wobble, bounce, float and turn in 3D.</p>
+              <ul>
+                <li>Six motions</li>
+                <li>Leans towards your finger</li>
+              </ul>
+            </div>
+            <div class="art">
+              <svg viewBox="0 0 340 150" aria-hidden="true">
+                <path
+                  class="wob"
+                  d="M62 24c6 28 16 38 44 44-28 6-38 16-44 44-6-28-16-38-44-44 28-6 38-16 44-44z"
+                  fill="#fff"
+                />
+                <path
+                  class="bob"
+                  d="M170 30c26-2 40 16 39 38-1 24-20 38-42 36-22-1-38-18-36-39 2-20 18-34 39-35z"
+                  fill="var(--blue)"
+                />
+                <path
+                  class="spin"
+                  d="M246 36c18-10 56-8 66 4 8 16 8 44-2 56-20 8-52 8-64-2-8-14-8-46 0-58z"
+                  fill="var(--ink)"
+                />
+              </svg>
+            </div>
+          </article>
+          <article class="card" style="--i: 4; --c: var(--blue)">
+            <div>
+              <span class="hand n">5 of 5</span>
+              <h3>Slide by slide</h3>
+              <p>Make one part at a time. Join them into a long page, or start a new one.</p>
+              <ul>
+                <li>Up to 24 slides</li>
+                <li>Your own photos and words</li>
+              </ul>
+            </div>
+            <div class="art">
+              <svg viewBox="0 0 340 170" aria-hidden="true">
+                <path class="st" pathLength="1" d="M60 86h220" stroke="var(--sun)" />
+                <rect x="6" y="26" width="92" height="120" rx="14" fill="#fff" />
+                <rect x="124" y="26" width="92" height="120" rx="14" fill="var(--rose)" />
+                <rect x="242" y="26" width="92" height="120" rx="14" fill="var(--sky)" />
+                <path d="M24 56h46M24 74h30" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" />
+                <path
+                  d="M170 67c3-16 21-12 14 5 15 2 11 21-4 17 1 17-18 16-17 1-16 5-20-14-5-17-9-14 8-21 12-6z"
+                  fill="var(--ink)"
+                />
+                <path
+                  d="M258 118c14-40 24-40 30-13s12 6 28-22"
+                  fill="none"
+                  stroke="var(--blue)"
+                  stroke-width="8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="wrap" id="tools">
+        <div class="heading">
+          <span class="hand">and there’s more</span>
+          <h2>Small tools, big range</h2>
+        </div>
+        <ul id="tool-list">
+          <li>
+            <button type="button" data-shape="circle" style="--c: var(--sky)">
+              <b>Floating tools</b><em>They shrink away while you draw.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="slope" style="--c: var(--rose)">
+              <b>Arrows</b><em>Pull one out of a button to link it.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="arch" style="--c: var(--sun)">
+              <b>Your photos</b><em>Add them from your iPad.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="square" style="--c: var(--mint)">
+              <b>Your words</b><em>Type anywhere on the page.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="leaf" style="--c: var(--mint)">
+              <b>Hover effects</b><em>Buttons lean towards you.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="flower" style="--c: var(--blue); --t: #fff">
+              <b>Your logo</b><em>It floats on every page.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="quarter" style="--c: var(--rose)">
+              <b>Saves itself</b><em>Close it and carry on later.</em>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-shape="star" style="--c: var(--sun)">
+              <b>See website</b><em>One tap shows the real thing.</em>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <section id="ideas">
+        <div class="wrap heading">
+          <span class="hand">start anywhere</span>
+          <h2>What will you draw?</h2>
+        </div>
+        <div class="rail"><ul id="posters" tabindex="0" aria-label="Ideas for websites"></ul></div>
+        <div class="turns">
+          <button type="button" aria-label="Previous idea">
+            <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+          </button>
+          <b id="count">2 of 6</b>
+          <button type="button" aria-label="Next idea">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Keep this in step with "What comes next" in README.md. -->
+      <section id="plan">
+        <div class="pin">
+          <span class="hand">the plan</span>
+          <h2>What works, and what’s coming</h2>
+          <svg id="ticks" aria-hidden="true"></svg>
+          <div id="wheel">
+            <article style="--c: var(--blue); --t: #fff">
+              <header>Now</header>
+              <ul>
+                <li>Draw buttons, icons and boxes</li>
+                <li>Six looks and motion</li>
+                <li>Links, slides and your logo</li>
+                <li>Your own pictures and words</li>
+              </ul>
+            </article>
+            <article style="--c: var(--sun)">
+              <header>Next</header>
+              <ul>
+                <li>A layout for phones</li>
+                <li>Download your website’s code</li>
+                <li>Publish with a link</li>
+                <li>Backups and older versions</li>
+              </ul>
+            </article>
+            <article style="--c: var(--rose)">
+              <header>Then</header>
+              <ul>
+                <li>Colors for the whole website</li>
+                <li>More templates</li>
+                <li>Open a website you already have</li>
+                <li>Texture and 3D</li>
+              </ul>
+            </article>
+            <article style="--c: var(--mint)">
+              <header>Later</header>
+              <ul>
+                <li>Forms, accounts and payments</li>
+                <li>Two people drawing together</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" id="play">
+        <div class="play-words">
+          <h2>Big, small, wobbly or sharp</h2>
+          <p>If you can draw it, it can go on your website.</p>
+          <a class="cta" href="/draw/">Start drawing</a>
+        </div>
+        <div class="play-box" id="pile" role="img" aria-label="A pile of hand-drawn shapes">
+          <span class="hand">push them around</span>
+        </div>
+      </section>
+
+      <section class="wrap" id="questions">
+        <h2>Good to know</h2>
+        <div>
+          <details name="question" open>
+            <summary>Do I need an Apple Pencil?</summary>
+            <p>Yes, to draw. Your finger scrolls, taps and moves things around.</p>
+          </details>
+          <details name="question">
+            <summary>Do I need to know how to code?</summary>
+            <p>No. You draw, and the app builds the web page for you.</p>
+          </details>
+          <details name="question">
+            <summary>Does it change my drawing?</summary>
+            <p>Only if you ask. Keep it as a sketch, smooth it, or make it perfect.</p>
+          </details>
+          <details name="question">
+            <summary>Where is my work saved?</summary>
+            <p>
+              On your iPad, in the browser you draw in. Open it at least once a week, because Safari can clear websites
+              you stop visiting. Backups are on the way.
+            </p>
+          </details>
+          <details name="question">
+            <summary>Can I put my website online?</summary>
+            <p>Not yet. Publishing with a link is in the plan above.</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="finale">
+        <div class="pin">
+          <canvas id="dots" aria-hidden="true"></canvas>
+          <p id="arc" aria-label="From your hand to the web"></p>
+          <div id="end-card">
+            <h2>Pick up your Pencil</h2>
+            <span class="hand">no sign-up, just draw</span>
+            <a class="cta" href="/draw/">Start drawing</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <img src="/src/assets/logo.svg" width="130" height="27" alt="doodle2code" />
+        <span>Made for iPad and Apple Pencil</span>
+        <nav aria-label="Legal">
+          <a href="/privacy/">Privacy</a>
+          <a href="/cookies/">Cookies</a>
+          <a href="/terms/">Terms</a>
+          <a href="/licenses.txt">Licenses</a>
+        </nav>
+      </div>
+      <p class="wrap">
+        Apple Pencil and iPad are trademarks of Apple Inc. Doodle2Code is not made or endorsed by Apple.
+      </p>
+    </footer>
+    <button type="button" id="pause" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="bars" d="M9 6v12M15 6v12" />
+        <path class="play" d="M9 6l9 6-9 6z" />
+      </svg>
+    </button>
+    <script type="module" src="/src/home/main.ts"></script>
   </body>
 </html>

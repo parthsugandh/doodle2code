@@ -145,22 +145,33 @@ Safari may clear a site's data if you have not opened it for a week.
 - [ ] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
 - [ ] Words can be added, and the sample's words and pictures can be changed
 
+**The home site is built** and waiting for its iPad test. It is at `/`, and the drawing app is at `/draw/`:
+
+- [ ] The opening and every scene move smoothly on the iPad
+- [ ] Drawing on the mosaic with the Pencil works, and a finger scrolls
+- [ ] A website that was saved before is still there in `/draw/`
+
+It comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
+
+- They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any
+  of those, and ask visitors first where the law requires it.
+- Run `npm run licenses` after adding or updating a font or library. A test checks it.
+
 What comes next, in order:
 
-1. A home site for Doodle2Code itself. Three styles are being compared before one is built
-2. A layout for phones
-3. Downloading the website's code: a ZIP with `index.html` and `styles.css`, or copy it
-4. Publishing with a link, together with:
+1. A layout for phones
+2. Downloading the website's code: a ZIP with `index.html` and `styles.css`, or copy it
+3. Publishing with a link, together with:
    - backups, and older versions you can go back to, so the work no longer lives in one browser
    - a title, a description and a preview picture, so the website can be found and shared
    - the user's own logo instead of doodle2code's
-5. Drawing tools that are still missing: colours for the whole website with a warning when text is hard to read,
+4. Drawing tools that are still missing: colours for the whole website with a warning when text is hard to read,
    choosing what sits in front or behind, scribbling over something to delete it, and handwriting that becomes text
-6. More templates, opening an existing website, Pencil gestures such as hover, and movement between slides: the same
+5. More templates, opening an existing website, Pencil gestures such as hover, and movement between slides: the same
    drawing on two slides (copies already remember that they are the same) moves smoothly from one place to the other
    while you scroll
-7. Texture and real 3D models
-8. The back end, and two people drawing on the same website at once
+6. Texture and real 3D models
+7. The back end, and two people drawing on the same website at once
 
 Along the way:
 

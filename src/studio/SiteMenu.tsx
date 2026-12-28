@@ -44,6 +44,14 @@ export function SiteMenu(props: Props) {
         </button>
       </div>
       <p className="note">This replaces your website. Undo brings it back until you leave.</p>
+      <div className="menu-rows">
+        <a className="menu-row" href="/">
+          About Doodle2Code
+        </a>
+        <a className="menu-row" href="/privacy/">
+          Privacy and terms
+        </a>
+      </div>
     </Popover>
   )
 }

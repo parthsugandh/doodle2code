@@ -53,6 +53,7 @@ export function LinkCard(props: Props) {
             autoFocus={typing}
             value={typed}
             aria-invalid={wrong}
+            aria-describedby={wrong ? 'wrong-address' : undefined}
             onChange={(event) => {
               setTyped(event.target.value)
               setWrong(false)
@@ -64,7 +65,7 @@ export function LinkCard(props: Props) {
         </button>
       </form>
       {wrong && (
-        <p className="note wrong">That doesn’t look like a web address, an email or a phone number.</p>
+        <p className="note wrong" id="wrong-address" role="alert">That doesn’t look like a web address, an email or a phone number.</p>
       )}
       {goesTo && (
         <button type="button" className="menu-row danger-row" onClick={() => onLink(null)}>
