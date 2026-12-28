@@ -203,7 +203,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
             <input
               value={content.about}
               maxLength={200}
-              placeholder="A blue vase on a table"
+              placeholder="Our team at work"
               onChange={(event) =>
                 onChange({ ...thing, content: { ...content, about: event.target.value } }, `about ${thing.id}`)
               }

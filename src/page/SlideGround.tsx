@@ -2,13 +2,29 @@ import { memo, type CSSProperties, type ReactNode } from 'react'
 import { LinkTo } from '../studio/LinkTo'
 import { Photo } from '../studio/Photo'
 import { PAGE_PARTS, type PagePart } from './parts'
-import { Pot } from './Pot'
+import { Scene, Tower } from './Scene'
 import './SlideGround.css'
 
-const pieces = [
-  { name: 'Tide mug', note: 'Speckled stoneware, 300 ml', shape: 'mug', glaze: 'sea' },
-  { name: 'Dune bowl', note: 'Wide and shallow, for soup', shape: 'bowl', glaze: 'ash' },
-  { name: 'Reed vase', note: 'Narrow, and a little crooked', shape: 'vase', glaze: 'rust' },
+// The ids are from an older sample. They have to stay: saved websites keep your words and pictures by them.
+const services = [
+  {
+    id: 'Tide mug',
+    name: 'Strategy',
+    note: 'A clear plan from the start',
+    scene: 'steps',
+  },
+  {
+    id: 'Dune bowl',
+    name: 'Design',
+    note: 'Easy to read, easy to use',
+    scene: 'arches',
+  },
+  {
+    id: 'Reed vase',
+    name: 'Development',
+    note: 'Fast, reliable, ready to grow',
+    scene: 'blocks',
+  },
 ] as const
 
 type Props = {
@@ -52,20 +68,24 @@ export const SlideGround = memo(function SlideGround(props: Props) {
     return yours && <Photo file={yours} about={about} />
   }
   return (
-    <div className="ground" style={{ '--height': `${height}px` } as CSSProperties} onClick={(event) => onTap?.(event.clientX, event.clientY)}>
+    <div
+      className="ground"
+      style={{ '--height': `${height}px` } as CSSProperties}
+      onClick={(event) => onTap?.(event.clientX, event.clientY)}
+    >
       {ground === 'top' && (
         <header className="sample-hero">
           <p className="sample-brand" {...part('brand', 'Logo')} {...change('brand', 'Logo')}>
-            {linked('brand', say('brand', 'Saltmarsh'))}
+            {linked('brand', say('brand', 'Your brand'))}
           </p>
           <h1 {...part('title', 'Heading')} {...change('title', 'Heading')}>
-            {linked('title', say('title', 'Pots with the thumbprints left in'))}
+            {linked('title', say('title', 'We help your business grow online'))}
           </h1>
           <p className="sample-lead" {...part('lead', 'Text')} {...change('lead', 'Text')}>
-            {linked('lead', say('lead', 'Thrown, glazed and fired by two people in a shed by the sea.'))}
+            {linked('lead', say('lead', 'Strategy, design and development from one experienced team.'))}
           </p>
-          <div className="hero-pot" {...part('pot', 'Vase')} {...change('pot', 'Picture', 'picture')}>
-            {linked('pot', picture('pot', say('title', ''), <Pot shape="vase" glaze="sea" />))}
+          <div className="hero-picture" {...part('pot', 'Picture')} {...change('pot', 'Picture', 'picture')}>
+            {linked('pot', picture('pot', say('title', ''), <Tower />))}
           </div>
         </header>
       )}
@@ -76,16 +96,16 @@ export const SlideGround = memo(function SlideGround(props: Props) {
             {linked('title', say('title', PAGE_PARTS.pieces))}
           </h2>
           <ul className="sample-pieces">
-            {pieces.map(({ name, note, shape, glaze }) => (
-              <li key={name} {...part(name, name)}>
+            {services.map(({ id, name, note, scene }) => (
+              <li key={id} {...part(id, name)}>
                 {linked(
-                  name,
+                  id,
                   <>
-                    <div className="piece-picture" {...change(`${name}/picture`, 'Picture', 'picture')}>
-                      {picture(`${name}/picture`, say(`${name}/name`, name), <Pot shape={shape} glaze={glaze} />)}
+                    <div className="piece-picture" {...change(`${id}/picture`, 'Picture', 'picture')}>
+                      {picture(`${id}/picture`, say(`${id}/name`, name), <Scene of={scene} />)}
                     </div>
-                    <h3 {...change(`${name}/name`, 'Name')}>{say(`${name}/name`, name)}</h3>
-                    <p {...change(`${name}/note`, 'Text')}>{say(`${name}/note`, note)}</p>
+                    <h3 {...change(`${id}/name`, 'Name')}>{say(`${id}/name`, name)}</h3>
+                    <p {...change(`${id}/note`, 'Text')}>{say(`${id}/note`, note)}</p>
                   </>,
                 )}
               </li>
@@ -104,7 +124,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
               'text',
               say(
                 'text',
-                'We dig some of our clay ourselves, mix our own glazes and fire the kiln once a month. No two pieces match, and we like it that way.',
+                'We are a small team of designers and engineers. You work directly with the people who build your website, from the first idea to launch.',
               ),
             )}
           </p>
@@ -117,7 +137,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
             {linked('title', say('title', PAGE_PARTS.visit))}
           </h2>
           <p {...part('text', 'Text')} {...change('text', 'Text')}>
-            {linked('text', say('text', 'Open Saturdays, ten until four. The kettle is usually on.'))}
+            {linked('text', say('text', 'Tell us about your project. We reply within one working day.'))}
           </p>
         </section>
       )}

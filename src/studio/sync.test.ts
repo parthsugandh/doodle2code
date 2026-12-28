@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Saved } from './saved'
+import { ready, type Saved } from './saved'
 import { addSlide, EMPTY_SITE, SAMPLE_SITE, type Site } from './site'
 import { freeName, hasWork, printOf, Refused, Sync, type Aside, type Here, type Link, type Row, type Shelf } from './sync'
 
@@ -280,6 +280,12 @@ describe('more websites', () => {
     expect(freeName([])).toBe('My website')
     expect(freeName([{ name: 'My website' }, { name: 'My website 3' }])).toBe('My website 2')
   })
+})
+
+it('does not take an untouched older sample for your work', () => {
+  const names = ['Home', 'From the last firing', 'How we work', 'Visit the shed']
+  const old = { ...SAMPLE_SITE, slides: SAMPLE_SITE.slides.map((s, i) => ({ ...s, name: names[i] })) }
+  expect(hasWork(ready(old))).toBe(false)
 })
 
 it('knows your work from an untouched website, in any order', async () => {

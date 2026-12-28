@@ -9,6 +9,7 @@ import {
   EMPTY_SITE,
   moveSlide,
   removeSlide,
+  renewNames,
   SAMPLE_SITE,
   slideToShow,
   stretchSlide,
@@ -95,6 +96,17 @@ describe('saved work', () => {
   it('can be stored and read back', () => {
     const site = siteOf('a b')
     expect(structuredClone(site)).toEqual(site)
+  })
+
+  it('from the older sample gets its new names, and keeps yours', () => {
+    const named = (names: string[]) => ({
+      ...SAMPLE_SITE,
+      slides: SAMPLE_SITE.slides.map((s, i) => ({ ...s, name: names[i] })),
+    })
+    const old = named(['Home', 'From the last firing', 'How we work', 'Visit the shed'])
+    expect(renewNames(old)).toEqual(SAMPLE_SITE)
+    const yours = named(['Start', 'Mugs', 'About me', 'Find me'])
+    expect(renewNames(yours)).toEqual(yours)
   })
 
   it('is not mistaken for something else', () => {

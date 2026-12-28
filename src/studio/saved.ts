@@ -1,4 +1,4 @@
-import type { Site } from './site'
+import { renewNames, type Site } from './site'
 import { idsAfter } from './things'
 
 export const VERSION = 1
@@ -14,5 +14,5 @@ export function isSite(saved: Saved) {
 export function ready(site: Site): Site {
   idsAfter(site.things)
   // Work saved before looks existed does not say which one it has.
-  return { ...site, things: site.things.map((t) => ({ ...t, look: t.look ?? 'flat' })) }
+  return renewNames({ ...site, things: site.things.map((t) => ({ ...t, look: t.look ?? 'flat' })) })
 }

@@ -86,7 +86,7 @@ export function SiteMenu(props: Props) {
           {account ? 'New empty website' : 'Start from empty'}
         </button>
         <button type="button" className="menu-row" onClick={onSample}>
-          {account ? 'New from the pottery sample' : 'Start from the pottery sample'}
+          {account ? 'New from the sample' : 'Start from the sample'}
         </button>
       </div>
       <p className="note">
