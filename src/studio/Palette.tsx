@@ -51,6 +51,8 @@ export function Palette(props: Props) {
   const small = isCorner(shown)
   const closed = small || carriedTo !== null
   const [restX, restY] = restingPlace(shown, screen)
+  // Start in place, instead of gliding in from the corner of the screen.
+  const [opening] = useState({ transform: `translate3d(${restX}px, ${restY}px, 0)` })
 
   // At rest, CSS glides the tools to their place. While you carry them, `follow` below
   // moves them instead, without React and without CSS, so nothing sits between them and
@@ -129,7 +131,7 @@ export function Palette(props: Props) {
   const size = tool === 'pencil' ? settings.size : settings.eraser
 
   return (
-    <div ref={mover} className="mover">
+    <div ref={mover} className="mover" style={opening}>
       <div
         className={`palette glass at-${shown}${closed ? ' closed' : ''}${carriedTo ? ' carried' : ''}`}
         style={sizeAt(shown, screen, carriedTo !== null)}
