@@ -147,34 +147,23 @@
 
 /* The tools */
 .palette {
-  --w: 660px;
-  --h: 76px;
+  --long: min(660px, 100vw - 24px);
+  --tall: min(600px, 100dvh - 108px);
   position: absolute;
   z-index: 6;
-  top: calc(100dvh - var(--h) - 20px);
-  left: calc(50% - var(--w) / 2);
-  width: var(--w);
-  height: var(--h);
+  top: calc(100dvh - 96px);
+  left: calc(50% - var(--long) / 2);
+  width: var(--long);
+  height: 76px;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: 38px;
   touch-action: none; /* dragging it never scrolls the page */
   transition:
-    top 0.6s var(--spring),
-    left 0.6s var(--spring),
-    width 0.6s var(--spring),
-    height 0.6s var(--spring),
-    border-radius 0.4s ease-out,
-    transform 0.6s var(--spring);
-}
-
-@media (width < 720px) {
-  .palette {
-    --w: calc(100vw - 24px);
-  }
-}
-
-.palette.dragging {
-  transition: none;
+    top 0.55s var(--spring),
+    left 0.55s var(--spring),
+    width 0.55s var(--spring),
+    height 0.55s var(--spring),
+    scale 0.4s var(--spring);
 }
 
 .palette.at-top,
@@ -183,14 +172,24 @@
   top: 76px;
 }
 
-.palette.small {
-  --w: 76px;
-  border-radius: 38px;
+.palette.at-left,
+.palette.at-right {
+  top: calc(84px + (100dvh - 108px - var(--tall)) / 2);
+  left: 20px;
+  width: 76px;
+  height: var(--tall);
+}
+
+.palette.at-right {
+  left: calc(100% - 96px);
 }
 
 .palette.at-top-left,
-.palette.at-bottom-left {
+.palette.at-top-right,
+.palette.at-bottom-left,
+.palette.at-bottom-right {
   left: 20px;
+  width: 76px;
 }
 
 .palette.at-top-right,
@@ -198,48 +197,115 @@
   left: calc(100% - 96px);
 }
 
-.palette-circle,
+/* Under your finger it trails by a hair, which hides the jump when you pick it up. */
+.palette.carried {
+  scale: 1.08;
+  transition:
+    top 0.14s ease-out,
+    left 0.14s ease-out,
+    width 0.4s var(--spring),
+    height 0.4s var(--spring),
+    scale 0.4s var(--spring);
+}
+
+.palette-held,
 .palette-tools {
   position: absolute;
   inset: 0;
-  transition: opacity 0.25s ease-out;
+  transition: opacity 0.18s ease-out;
 }
 
-.palette:not(.small) .palette-circle,
-.palette.small .palette-tools {
+/* Wait until the glass has nearly opened, then show what is on it. */
+.palette:not(.closed) .palette-tools {
+  transition: opacity 0.25s 0.14s ease-out;
+}
+
+.palette:not(.closed) .palette-held,
+.palette.closed .palette-tools {
   opacity: 0;
 }
 
 .palette-tools {
-  /* Keeps its shape while the glass around it shrinks. */
+  /* Keeps its shape while the glass around it changes. */
   left: 50%;
   display: flex;
   box-sizing: border-box;
   gap: 16px;
   align-items: center;
   justify-content: space-between;
-  width: min(660px, 100vw - 24px);
-  padding: 0 16px;
+  width: var(--long);
+  padding: 0 20px;
   translate: -50%;
 }
 
-.palette-circle {
-  overflow: hidden;
-  border-radius: 50%;
+.palette-tools.upright {
+  top: 50%;
+  left: 0;
+  flex-direction: column;
+  gap: 8px;
+  width: 76px;
+  height: var(--tall);
+  padding: 18px 0 14px;
+  translate: 0 -50%;
 }
 
-.palette-circle .tool-art {
+/* Shows that you can pick it up. It sits on the side that faces the page. */
+.grabber {
   position: absolute;
-  top: 16px;
-  left: 20px;
+  top: 5px;
+  left: calc(50% - 18px);
   width: 36px;
-  filter: drop-shadow(0 4px 5px #14161c40);
+  height: 4px;
+  border-radius: 2px;
+  background: #14161c2e;
 }
 
-.circle-ink {
+.at-top .grabber {
+  top: auto;
+  bottom: 5px;
+}
+
+.at-left .grabber,
+.at-right .grabber {
+  top: calc(50% - 18px);
+  right: 5px;
+  bottom: auto;
+  left: auto;
+  width: 4px;
+  height: 36px;
+}
+
+.at-right .grabber {
+  right: auto;
+  left: 5px;
+}
+
+.palette-held {
+  overflow: hidden;
+}
+
+.palette-held .tool-art {
+  position: absolute;
+  top: calc(50% - 38px);
+  left: calc(50% - 16px);
+  width: 32px;
+  filter: drop-shadow(0 4px 5px #14161c40);
+  transition: rotate 0.5s var(--spring);
+}
+
+/* The tool points at the page, wherever the palette stands. */
+.at-left .palette-held .tool-art {
+  rotate: 90deg;
+}
+
+.at-right .palette-held .tool-art {
+  rotate: -90deg;
+}
+
+.held-ink {
   position: absolute;
   inset: 0;
-  opacity: 0.16;
+  opacity: 0.14;
 }
 
 .pair,
@@ -305,11 +371,79 @@
   translate: 0 9px;
 }
 
+.upright .pair {
+  flex-direction: column;
+}
+
+.upright .stand {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.upright .stand button {
+  width: 76px;
+  height: 46px;
+}
+
+/* On its side, with the tip towards the page. */
+.upright .stand .tool-art {
+  top: -25px;
+  left: 18px;
+  rotate: 90deg;
+  translate: -48px;
+}
+
+.upright .stand [aria-pressed='true'] .tool-art {
+  translate: -27px;
+}
+
+.at-right .upright .stand .tool-art {
+  rotate: -90deg;
+  translate: 48px;
+}
+
+.at-right .upright .stand [aria-pressed='true'] .tool-art {
+  translate: 27px;
+}
+
+.upright .swatches {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 70px;
+}
+
+.upright .swatch {
+  width: 34px;
+  height: 38px;
+}
+
 /* A slider that gets thicker to the right, like the line it sets. */
-.studio .wedge {
+.wedge-room {
+  display: grid;
   flex: 1;
+  place-items: center;
   min-width: 70px;
   max-width: 130px;
+}
+
+.wedge {
+  width: 100%;
+}
+
+.upright .wedge-room {
+  flex: none;
+  min-width: 0;
+  width: 44px;
+  height: 104px;
+}
+
+.studio .upright .wedge {
+  width: 104px;
+  margin: 0 -30px; /* it is laid out lying down, then turned upright */
+  rotate: -90deg;
+}
+
+.studio .wedge {
   height: 44px;
   margin: 0;
   appearance: none;
@@ -373,13 +507,14 @@
   translate: -50%;
 }
 
+.hint {
+  bottom: 28px;
+}
+
 .hint.at-bottom {
   bottom: 114px;
 }
 
-.hint.at-top {
-  top: 170px;
-}
 
 /* What you drew */
 .thing {
@@ -496,7 +631,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .palette,
-  .stand .tool-art {
+  .tool-art {
     transition: none;
   }
 }

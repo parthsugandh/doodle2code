@@ -7,6 +7,7 @@ import { PageFrame } from '../page/PageFrame'
 import { SamplePage } from '../page/SamplePage'
 import { sizeOf } from '../shape/geometry'
 import { Canvas } from './Canvas'
+import { isUpright } from './dock'
 import { PlayIcon } from './icons'
 import { Palette } from './Palette'
 import { useSettings, type Tool } from './settings'
@@ -16,7 +17,7 @@ import { addStroke, thingAt, type Thing } from './things'
 import { ThingView } from './ThingView'
 
 const TAP = 8 // page units; a mark smaller than this is a tap
-const PAUSE = 700 // ms after a stroke before the menu shows, so it is not in the way of the next
+const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
 
 /** The whole app: one page, with the tools floating over it. */
 export function Studio() {
@@ -123,7 +124,7 @@ export function Studio() {
       {!trying && (
         <>
           {things.length === 0 && !drawing && (
-            <p className={`hint at-${settings.spot.startsWith('top') ? 'top' : 'bottom'}`}>
+            <p className={`hint at-${settings.spot}`}>
               Draw a button anywhere on this page
             </p>
           )}
@@ -142,6 +143,7 @@ export function Studio() {
           <Palette
             tool={tool}
             settings={settings}
+            tucked={drawing}
             canUndo={page.past.length > 0}
             canRedo={page.future.length > 0}
             onTool={setTool}
@@ -153,6 +155,7 @@ export function Studio() {
           {colorAnchor && (
             <ColorPicker
               title="Ink"
+              beside={isUpright(settings.spot)}
               anchor={colorAnchor}
               color={settings.color}
               presets={settings.presets}

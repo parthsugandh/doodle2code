@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Finish } from '../draw/shapes'
-
-/** Open along the top or bottom, or shrunk to a circle in a corner. */
-export type Spot = 'top' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+import type { Spot } from './dock'
 
 /** The thinnest and thickest each tool can be. */
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const

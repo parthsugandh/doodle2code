@@ -1,12 +1,14 @@
 import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { cornerFor, edgeFor, isCorner, isUpright, spotAt, type Spot } from './dock'
 import { EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
-import { SIZES, type Settings, type Spot, type Tool } from './settings'
+import { SIZES, type Settings, type Tool } from './settings'
 
 type Props = {
   tool: Tool
   settings: Settings
   canUndo: boolean
   canRedo: boolean
+  tucked: boolean // shrunk out of the way while you draw
   onTool: (tool: Tool) => void
   onChange: (part: Partial<Settings>) => void
   onUndo: () => void
@@ -15,19 +17,22 @@ type Props = {
 }
 
 const SLOP = 6
-const CORNER = 0.24 // the share of the screen's width, on each side, that counts as a corner
+const THICK = 76
+const PILL = 148 // how long the tools are while you carry them along an edge
 
 /**
- * The floating tools. Drag them to the top or bottom, or into a corner to shrink them to
- * a circle. Tap the circle to open them again.
+ * The floating tools. Pick them up and they melt into a small pill under your finger,
+ * which shows how they will land: lying down, upright, or as a circle in a corner.
  */
 export function Palette(props: Props) {
-  const { tool, settings, onTool, onChange, onMoreColors } = props
+  const { tool, settings, tucked, onTool, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
-  const small = spot.includes('-')
-  const half = spot.startsWith('top') ? 'top' : 'bottom'
   const start = useRef<{ x: number; y: number; moved: boolean } | null>(null)
-  const [offset, setOffset] = useState<[number, number] | null>(null)
+  const [carried, setCarried] = useState<{ x: number; y: number; to: Spot } | null>(null)
+
+  const shown = carried?.to ?? (tucked ? cornerFor(spot) : spot)
+  const small = isCorner(shown)
+  const closed = small || carried !== null
 
   function down(event: PointerEvent<HTMLDivElement>) {
     // Sliders and buttons keep their own touches; everything else is a handle.
@@ -39,27 +44,23 @@ export function Palette(props: Props) {
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!start.current) return
-    const [dx, dy] = [event.clientX - start.current.x, event.clientY - start.current.y]
-    if (!start.current.moved && Math.hypot(dx, dy) < SLOP) return
-    start.current.moved = true
-    setOffset([dx, dy])
+    const { clientX: x, clientY: y } = event
+    if (Math.hypot(x - start.current.x, y - start.current.y) > SLOP) start.current.moved = true
+    if (start.current.moved) setCarried({ x, y, to: spotAt(x, y, innerWidth, innerHeight) })
   }
 
   function up(event: PointerEvent<HTMLDivElement>) {
-    if (start.current?.moved) {
-      // Go by the middle of the palette, not by the finger, which may hold it by one end.
-      const box = event.currentTarget.getBoundingClientRect()
-      const side = box.top + box.height / 2 < innerHeight / 2 ? 'top' : 'bottom'
-      const across = (box.left + box.width / 2) / innerWidth
-      let to: Spot = side
-      if (across < CORNER) to = `${side}-left`
-      if (across > 1 - CORNER) to = `${side}-right`
-      onChange({ spot: to })
-    } else if (start.current && small && event.type === 'pointerup') {
-      onChange({ spot: half })
-    }
+    if (carried) onChange({ spot: carried.to })
+    else if (start.current && small && event.type === 'pointerup') onChange({ spot: edgeFor(spot) })
     start.current = null
-    setOffset(null)
+    setCarried(null)
+  }
+
+  function carriedStyle() {
+    if (!carried) return undefined
+    const width = small || isUpright(shown) ? THICK : PILL
+    const height = isUpright(shown) ? PILL : THICK
+    return { width, height, left: carried.x - width / 2, top: carried.y - height / 2 }
   }
 
   const [min, max] = SIZES[tool]
@@ -67,8 +68,8 @@ export function Palette(props: Props) {
 
   return (
     <div
-      className={`palette glass at-${spot}${small ? ' small' : ''}${offset ? ' dragging' : ''}`}
-      style={offset ? { transform: `translate(${offset[0]}px, ${offset[1]}px)` } : undefined}
+      className={`palette glass at-${shown}${closed ? ' closed' : ''}${carried ? ' carried' : ''}`}
+      style={carriedStyle()}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -76,17 +77,22 @@ export function Palette(props: Props) {
     >
       <button
         type="button"
-        className="palette-circle"
+        className="palette-held"
         aria-label="Open the tools"
-        inert={!small}
+        inert={!closed}
         // Taps are handled above, with the dragging. This is for a keyboard or VoiceOver.
-        onClick={(event) => event.detail === 0 && onChange({ spot: half })}
+        onClick={(event) => event.detail === 0 && onChange({ spot: edgeFor(spot) })}
       >
-        <span className="circle-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
+        <span className="held-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
         {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
       </button>
 
-      <div className="palette-tools" role="toolbar" aria-label="Tools" inert={small}>
+      <div className={isUpright(carried?.to ?? spot) ? 'palette-tools upright' : 'palette-tools'}
+        role="toolbar"
+        aria-label="Tools"
+        inert={closed}
+      >
+        <span className="grabber" />
         <div className="pair">
           <PlainButton label="Undo" disabled={!props.canUndo} onClick={props.onUndo}>
             <UndoIcon />
@@ -115,18 +121,20 @@ export function Palette(props: Props) {
           </button>
         </div>
 
-        <input
-          type="range"
-          className="wedge"
-          aria-label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
-          min={min}
-          max={max}
-          value={size}
-          onChange={(event) => {
-            const value = Number(event.target.value)
-            onChange(tool === 'pencil' ? { size: value } : { eraser: value })
-          }}
-        />
+        <span className="wedge-room">
+          <input
+            type="range"
+            className="wedge"
+            aria-label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
+            min={min}
+            max={max}
+            value={size}
+            onChange={(event) => {
+              const value = Number(event.target.value)
+              onChange(tool === 'pencil' ? { size: value } : { eraser: value })
+            }}
+          />
+        </span>
 
         <div className="swatches">
           {colors.map((swatch) => (
@@ -156,7 +164,7 @@ export function Palette(props: Props) {
           />
         </div>
 
-        <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: `${half}-right` })}>
+        <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
           <ShrinkIcon />
         </PlainButton>
       </div>

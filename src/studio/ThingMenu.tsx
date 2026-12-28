@@ -31,7 +31,8 @@ type Props = {
 type Panel = { name: 'words' | 'finish' | 'fill' | 'motion'; anchor: DOMRect }
 
 const GAP = 18
-const ROOM = 170 // keep this much free below, for the palette
+const EDGE = 12
+const TOOLS = 108 // the room the tools take up at their edge of the screen
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
 export function ThingMenu({ thing, settings, onSettings, onChange, onDelete }: Props) {
@@ -41,17 +42,21 @@ export function ThingMenu({ thing, settings, onSettings, onChange, onDelete }: P
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll
   // or drag, so set the position directly instead of drawing everything again.
+  const { spot } = settings
   useLayoutEffect(() => {
+    const roomAt = (edge: string) => (spot.startsWith(edge) ? TOOLS : EDGE)
+    const lowest = innerHeight - roomAt('bottom')
+    const highest = Math.max(76, roomAt('top') + 60) // under the logo and Try it
     const follow = () => {
       const target = document.querySelector(`[data-thing="${thing.id}"]`)?.getBoundingClientRect()
       const element = menu.current
       if (!target || !element) return
       const { offsetWidth: width, offsetHeight: height } = element
       const below = target.bottom + GAP
-      const top = below + height < innerHeight - ROOM ? below : target.top - GAP - height
+      const top = below + height < lowest ? below : target.top - GAP - height
       const left = target.left + target.width / 2 - width / 2
-      const x = Math.max(12, Math.min(left, innerWidth - width - 12))
-      const y = Math.max(76, Math.min(top, innerHeight - ROOM - height))
+      const x = Math.max(roomAt('left'), Math.min(left, innerWidth - width - roomAt('right')))
+      const y = Math.max(highest, Math.min(top, lowest - height))
       element.style.translate = `${x}px ${y}px`
     }
     follow()

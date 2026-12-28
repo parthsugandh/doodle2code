@@ -8,6 +8,7 @@ const TABS = { presets: 'Presets', custom: 'Custom', history: 'History' }
 type Props = {
   title: string
   anchor: DOMRect
+  beside?: boolean
   color: string
   presets: string[]
   recent: string[]
@@ -18,7 +19,7 @@ type Props = {
 }
 
 export function ColorPicker(props: Props) {
-  const { title, anchor, color, presets, recent, onPick, onPresets, onNone, onClose } = props
+  const { title, anchor, beside, color, presets, recent, onPick, onPresets, onNone, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('presets')
   const [editing, setEditing] = useState(false)
   const isPreset = presets.includes(color)
@@ -28,6 +29,7 @@ export function ColorPicker(props: Props) {
     <Popover
       title={title}
       anchor={anchor}
+      beside={beside}
       width={300}
       onClose={onClose}
       action={
