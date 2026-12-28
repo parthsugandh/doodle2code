@@ -133,7 +133,7 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] Circling picks the right thing: a drawing, the logo, a heading and a picture
 - [x] Links to a page and to a web address both work in See website
 - [x] The floating logo can be circled and linked, and stays on every page in See website
-- [ ] The page buttons can be hidden, in the menu behind the logo
+- [x] The page buttons can be hidden, in the menu behind the logo
 
 **Looks and 3D motion are built** and waiting for their iPad test:
 
