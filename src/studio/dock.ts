@@ -50,9 +50,9 @@ type Size = { width: number; height: number }
 export function sizeAt(spot: Spot, screen: Size, carried: boolean, few = false): Size {
   if (isCorner(spot)) return { width: THICK, height: THICK }
   if (isUpright(spot)) {
-    return { width: THICK, height: carried ? PILL : Math.min(few ? 420 : 600, screen.height - HEADER - 32) }
+    return { width: THICK, height: carried ? PILL : Math.min(few ? 470 : 636, screen.height - HEADER - 32) }
   }
-  return { width: carried ? PILL : Math.min(few ? 420 : 760, screen.width - 24), height: THICK }
+  return { width: carried ? PILL : Math.min(few ? 470 : 760, screen.width - 24), height: THICK }
 }
 
 /** Where the middle of the tools rests. */

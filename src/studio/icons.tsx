@@ -70,6 +70,10 @@ export const PictureIcon = () => (
   </Icon>
 )
 export const ShapesIcon = () => <Icon><rect x="3.5" y="3.5" width="11" height="11" rx="1.5" /><path d="M17.6 9.6a5.7 5.7 0 11-8 8" /></Icon>
+export const PencilIcon = () => <Icon><path d="M4.5 19.5l1-4.4L15.8 4.8a1.9 1.9 0 012.7 0l.7.7a1.9 1.9 0 010 2.7L8.9 18.5zM14 6.6l3.4 3.4" /></Icon>
+export const TemplateIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M10 9.5v10" /></Icon>
+export const HideIcon = () => <Icon><path d="M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6zM12 9.500a2.5 2.5 0 100 5 2.5 2.5 0 000-5M4.5 4.500l15 15" /></Icon>
+export const ShowIcon = () => <Icon><path d="M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6zM12 9.500a2.5 2.5 0 100 5 2.5 2.5 0 000-5" /></Icon>
 export const LayersIcon = () => (
   <Icon>
     <path d="M12 4l8.5 4.5L12 13 3.5 8.5zM4 13l8 4.2 8-4.2" />

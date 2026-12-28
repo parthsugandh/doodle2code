@@ -5,6 +5,7 @@ import {
   AddTool,
   CircleIcon,
   EraserTool,
+  PencilIcon,
   PencilTool,
   PictureIcon,
   RedoIcon,
@@ -15,6 +16,7 @@ import {
 } from './icons'
 import { InkSlider } from './InkSlider'
 import { SHAPES, type ShapeName } from '../mosaic/shapes'
+import { isNarrow } from './hands'
 import { SIZES, type Settings, type Tool } from './settings'
 
 type Props = {
@@ -28,7 +30,8 @@ type Props = {
   onTool: (tool: Tool) => void
   onCircling: (on: boolean) => void
   onChange: (part: Partial<Settings>) => void
-  onAdd: (anchor: DOMRect) => void // pictures and words
+  onDraws: (draws: boolean) => void // drawing tools, or the ones to tap
+  onAdd: (anchor: DOMRect) => void // everything you do not draw
   onWords: () => void
   onPicture: () => void
   onShapes: (anchor: DOMRect) => void
@@ -245,6 +248,7 @@ export function Palette(props: Props) {
               <div className="pair">
                 <PlainButton
                   label="Circle to link"
+                  text="Link"
                   className="circle-tool"
                   pressed={circling}
                   onClick={() => onCircling(!circling)}
@@ -252,7 +256,8 @@ export function Palette(props: Props) {
                   <CircleIcon />
                 </PlainButton>
                 <PlainButton
-                  label="Add a picture or words"
+                  label="Add something ready-made"
+                  text="Add"
                   onClick={(event) => props.onAdd(event.currentTarget.getBoundingClientRect())}
                 >
                   <AddIcon />
@@ -305,6 +310,16 @@ export function Palette(props: Props) {
             </>
           )}
 
+          {/* On a phone there is no room, and no Pencil. */}
+          {!isNarrow() && (
+            <PlainButton
+              label={draws ? 'Simple tools' : 'Drawing tools'}
+              text={draws ? 'Simple' : 'Draw'}
+              onClick={() => props.onDraws(!draws)}
+            >
+              {draws ? <ShapesIcon /> : <PencilIcon />}
+            </PlainButton>
+          )}
           <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
             <ShrinkIcon />
           </PlainButton>
@@ -338,6 +353,7 @@ function useScreen() {
 
 export function PlainButton(props: {
   label: string
+  text?: string // shown under the icon; the label has to begin with it
   disabled?: boolean
   pressed?: boolean
   className?: string
@@ -347,13 +363,14 @@ export function PlainButton(props: {
   return (
     <button
       type="button"
-      className={`plain ${props.className ?? ''}`}
+      className={`plain ${props.text ? 'named ' : ''}${props.className ?? ''}`}
       aria-label={props.label}
       aria-pressed={props.pressed}
       disabled={props.disabled}
       onClick={props.onClick}
     >
       {props.children}
+      {props.text && <span className="plain-name">{props.text}</span>}
     </button>
   )
 }

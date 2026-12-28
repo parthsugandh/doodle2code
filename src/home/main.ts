@@ -45,6 +45,10 @@ function layout() {
 }
 
 setUpTools()
+// One step of the guide is always open, because its picture has a place of its own.
+for (const step of document.querySelectorAll<HTMLElement>('#guide summary')) {
+  step.addEventListener('click', (event) => step.parentElement?.hasAttribute('open') && event.preventDefault())
+}
 setUpPause(find('#pause'), wake)
 showRisingWords()
 for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/draw/"]')) swallowInto(link)

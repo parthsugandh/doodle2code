@@ -11,6 +11,12 @@
   background: #eef1f4;
 }
 
+.ground > .slide-art {
+  display: block;
+  min-height: 0;
+  background: none;
+}
+
 /* The words sit above drawn boxes, but let taps through to them. */
 .ground > * > * {
   position: relative;

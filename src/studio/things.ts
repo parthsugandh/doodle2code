@@ -15,9 +15,9 @@ export const MOTIONS = {
   wobble: 'Wobble',
   bounce: 'Bounce',
   float: 'Float',
-  draw: 'Draw itself',
-  turn: 'Turn around (3D)',
-  tilt: 'Follow the finger (3D)',
+  draw: 'Draws itself',
+  turn: 'Turn',
+  tilt: 'Follow',
 }
 export type Motion = keyof typeof MOTIONS
 

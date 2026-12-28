@@ -104,6 +104,13 @@ function redrawShape(info: ShapeInfo, { color, size }: StrokeStyle): DrawnStroke
 }
 
 /** The middle of the line. For a closed shape, this is also the edge of its inside. */
-export function outlineOf({ read, perfect, finish, smoothness }: ShapeInfo) {
-  return finish === 'perfect' && perfect ? perfect.path : smoothPath(read, smoothness)
+export function outlineOf(info: ShapeInfo): string {
+  const { read, perfect, finish, smoothness } = info
+  if (finish === 'perfect' && perfect) return perfect.path
+  let path = outlines.get(info)
+  if (path === undefined) outlines.set(info, (path = smoothPath(read, smoothness)))
+  return path
 }
+
+// Working out a curve takes a while and it is needed often, but a shape never changes: it gets replaced.
+const outlines = new WeakMap<ShapeInfo, string>()

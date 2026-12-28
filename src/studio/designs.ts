@@ -1,0 +1,116 @@
+import { COLOR } from '../mosaic/shapes'
+import type { FontName } from './fonts'
+import type { ReadyShape } from './readyShapes'
+
+/** The colors of a slide. No two of its first five may be the same: that is how they are found again. */
+type Palette = {
+  name: string
+  paper: string
+  ink: string // headings
+  quiet: string // texts
+  main: string // buttons
+  card: string // boxes behind words
+  bits: string[] // the mosaic
+}
+
+export const PALETTES = {
+  blue: {
+    name: 'White and blue',
+    paper: '#ffffff',
+    ink: '#101418',
+    quiet: '#55606d',
+    main: COLOR.blue,
+    card: '#edf1ff',
+    bits: [COLOR.blue, COLOR.sun, COLOR.rose, COLOR.sky, COLOR.mint],
+  },
+  stone: {
+    name: 'Stone',
+    paper: '#e9e9e6',
+    ink: '#161616',
+    quiet: '#55554f',
+    main: '#2b2b29',
+    card: '#f8f8f6',
+    bits: ['#2b2b29', '#b9b9b2', '#ffffff', '#8b8b83', COLOR.sun],
+  },
+  mint: {
+    name: 'Mint',
+    paper: '#def3e8',
+    ink: '#0b3224',
+    quiet: '#3f6354',
+    main: '#0c6e4d',
+    card: '#f6fdf9',
+    bits: ['#0c6e4d', COLOR.mint, '#ffffff', COLOR.sun, '#0b3224'],
+  },
+  rose: {
+    name: 'Rose',
+    paper: '#ffe3eb',
+    ink: '#3d0f23',
+    quiet: '#76435a',
+    main: '#b81f56',
+    card: '#fff7f9',
+    bits: ['#b81f56', COLOR.rose, '#ffffff', COLOR.sun, '#3d0f23'],
+  },
+  sun: {
+    name: 'Sun',
+    paper: COLOR.sun,
+    ink: '#131313',
+    quiet: '#4d3b0c',
+    main: '#1b1b1a',
+    card: '#ffe6ab',
+    bits: ['#1b1b1a', '#ffffff', COLOR.blue, '#ffe6ab', COLOR.rose],
+  },
+  cobalt: {
+    name: 'Bright blue',
+    paper: COLOR.blue,
+    ink: '#ffffff',
+    quiet: '#dbe1ff',
+    main: COLOR.sun,
+    card: '#0b23b8',
+    bits: [COLOR.sun, COLOR.rose, '#ffffff', COLOR.sky, '#0b23b8'],
+  },
+  night: {
+    name: 'Night',
+    paper: '#11142b',
+    ink: '#fdfdff',
+    quiet: '#b6bcd8',
+    main: COLOR.sun,
+    card: '#1f2449',
+    bits: [COLOR.sun, '#4a5cff', COLOR.rose, COLOR.sky, '#1f2449'],
+  },
+} satisfies Record<string, Palette>
+export type PaletteName = keyof typeof PALETTES
+
+type Style = {
+  name: string
+  heading: FontName
+  body: FontName
+  wide: number // how big its headings are, because some letters take more room than others
+  button: ReadyShape
+}
+export const STYLES = {
+  modern: { name: 'Modern', heading: 'hanken', body: 'hanken', wide: 1, button: 'rounded' },
+  classic: { name: 'Classic', heading: 'playfair', body: 'lora', wide: 0.98, button: 'rectangle' },
+  bold: { name: 'Bold', heading: 'syne', body: 'inter', wide: 0.66, button: 'rectangle' },
+  friendly: { name: 'Friendly', heading: 'fredoka', body: 'nunito', wide: 1, button: 'pill' },
+} satisfies Record<string, Style>
+export type StyleName = keyof typeof STYLES
+
+export const ARTS = {
+  plain: 'Plain',
+  side: 'Mosaic at the side',
+  strip: 'Mosaic at the bottom',
+  corners: 'Corners',
+  flower: 'Flower',
+  sunrise: 'Sunrise',
+  dots: 'Dots',
+  tiles: 'Quiet mosaic',
+}
+export type ArtName = keyof typeof ARTS
+
+export type Look = { palette: PaletteName; style: StyleName }
+/** How a slide you made yourself looks behind everything on it. */
+export type Design = Look & { art: ArtName }
+
+/** Work saved by a newer version may have names that this one does not know. */
+export const paletteOf = (look: Look): Palette => PALETTES[look.palette] ?? PALETTES.blue
+export const styleOf = (look: Look): Style => STYLES[look.style] ?? STYLES.modern

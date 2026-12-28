@@ -1,4 +1,5 @@
 import { OLD_NAMES, PAGE_PARTS, type PagePart } from '../page/parts'
+import type { Design } from './designs'
 import { copyThing, placeOf, type Thing } from './things'
 
 /**
@@ -12,6 +13,7 @@ export type Slide = {
   ground: PagePart | 'empty' // what is on it before you draw
   height: number // in page units; it can always be pulled taller
   starts: boolean // always true for the first slide
+  design?: Design // colors and background, on a slide that was empty
   links?: Record<string, string> // from parts that were already on it, by the part's name
   words?: Record<string, string> // yours, instead of the ones that were already on it
   pictures?: Record<string, string> // yours too; empty when you took the picture away

@@ -7,10 +7,7 @@ type Props = {
   anchor: DOMRect
   saving: boolean
   account: AccountView | null // null while nobody is logged in
-  pageButtons: boolean // shown in the finished website
-  onPageButtons: (shown: boolean) => void
   draws: boolean
-  onDraws: (draws: boolean) => void
   onLinkLogo: () => void // where you cannot circle it with a Pencil
   onOpen: (id: string) => void // another website from your account
   onEmpty: () => void
@@ -30,8 +27,7 @@ const STATUS: Record<Status, string> = {
 
 /** Behind the logo: whether your work is safe, your other websites, and starting again. */
 export function SiteMenu(props: Props) {
-  const { anchor, saving, account, pageButtons, onPageButtons, draws, onDraws } = props
-  const { onLinkLogo, onOpen, onEmpty, onSample, onClose } = props
+  const { anchor, saving, account, draws, onLinkLogo, onOpen, onEmpty, onSample, onClose } = props
   return (
     <Popover title="Your website" anchor={anchor} width={290} onClose={onClose}>
       <p className="note">
@@ -54,28 +50,6 @@ export function SiteMenu(props: Props) {
           ))}
         </ul>
       )}
-      <button
-        type="button"
-        role="switch"
-        className="switch-row"
-        aria-checked={pageButtons}
-        onClick={() => onPageButtons(!pageButtons)}
-      >
-        Page buttons
-        <span className="switch" />
-      </button>
-      <p className="note">
-        {pageButtons
-          ? 'See website shows a button for each page.'
-          : 'Hidden. Visitors only reach other pages through your own links.'}
-      </p>
-      <button type="button" role="switch" className="switch-row" aria-checked={draws} onClick={() => onDraws(!draws)}>
-        Drawing tools
-        <span className="switch" />
-      </button>
-      <p className="note">
-        {draws ? 'For a Pencil. Off, you add ready-made shapes instead.' : 'Turn this on if you have a Pencil.'}
-      </p>
       <div className="menu-rows">
         {!draws && (
           <button type="button" className="menu-row" onClick={onLinkLogo}>
@@ -105,12 +79,6 @@ export function SiteMenu(props: Props) {
             Log in or sign up
           </a>
         )}
-        <a className="menu-row" href="/">
-          About Doodle2Code
-        </a>
-        <a className="menu-row" href="/privacy/">
-          Privacy and terms
-        </a>
       </div>
     </Popover>
   )

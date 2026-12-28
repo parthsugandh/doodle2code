@@ -19,7 +19,7 @@ import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
 import { isWeb } from './links'
-import { LookPicker } from './LookPicker'
+import { LookPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
 import { kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
@@ -103,17 +103,18 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
     <>
       <div ref={menu} className="thing-menu glass" role="toolbar" aria-label="What you drew">
         {content?.type === 'text' && (
-          <PlainButton label="Change the words" onClick={onWrite}>
+          <PlainButton label="Change the words" text="Words" onClick={onWrite}>
             <WordsIcon />
           </PlainButton>
         )}
         {content?.type === 'picture' && (
           <>
-            <PlainButton label="Describe the picture" {...opener('about')}>
+            <PlainButton label="Describe the picture" text="Describe" {...opener('about')}>
               <PictureIcon />
             </PlainButton>
             <PlainButton
               label="Behind the words"
+              text="Behind"
               pressed={content.behind}
               onClick={() => onChange({ ...thing, content: { ...content, behind: !content.behind } })}
             >
@@ -141,27 +142,27 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
             </div>
             <span className="hairline" />
             {kind === 'button' && (
-              <PlainButton label="Words and link" {...opener('words')}>
+              <PlainButton label="Words and link" text="Words" {...opener('words')}>
                 <WordsIcon />
               </PlainButton>
             )}
             {!ready && (
-              <PlainButton label="Line style" {...opener('finish')}>
+              <PlainButton label="Line style" text="Line" {...opener('finish')}>
                 <FinishIcon />
               </PlainButton>
             )}
-            <PlainButton label="Fill color" {...opener('fill')}>
+            <PlainButton label="Fill color" text="Color" {...opener('fill')}>
               <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
             </PlainButton>
-            <PlainButton label="Look" {...opener('look')}>
+            <PlainButton label="Effects" text="Effects" {...opener('look')}>
               <LookIcon />
             </PlainButton>
           </>
         )}
-        <PlainButton label="Motion" {...opener('motion')}>
+        <PlainButton label="Motion" text="Motion" {...opener('motion')}>
           <MotionIcon />
         </PlainButton>
-        <PlainButton label="Delete" className="danger" onClick={onDelete}>
+        <PlainButton label="Delete" text="Delete" className="danger" onClick={onDelete}>
           <DeleteIcon />
         </PlainButton>
       </div>
@@ -259,26 +260,14 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       )}
 
       {panel?.name === 'look' && (
-        <Popover title="Look" anchor={panel.anchor} width={320} onClose={close}>
+        <Popover title="Effects" anchor={panel.anchor} width={320} onClose={close}>
           <LookPicker thing={thing} onPick={(look) => onChange({ ...thing, look })} />
         </Popover>
       )}
 
       {panel?.name === 'motion' && (
-        <Popover title="Motion" anchor={panel.anchor} width={240} onClose={close}>
-          <div className="choices" role="group" aria-label="Motion">
-            {motions.map((motion) => (
-              <button
-                key={motion}
-                type="button"
-                aria-pressed={motion === thing.motion}
-                onClick={() => onChange({ ...thing, motion })}
-              >
-                {MOTIONS[motion]}
-              </button>
-            ))}
-          </div>
-          <p className="note">Plays when someone taps it. Float never stops, and Follow leans towards a finger or mouse.</p>
+        <Popover title="Motion" anchor={panel.anchor} width={320} onClose={close}>
+          <MotionPicker thing={thing} motions={motions} onPick={(motion) => onChange({ ...thing, motion })} />
         </Popover>
       )}
     </>
