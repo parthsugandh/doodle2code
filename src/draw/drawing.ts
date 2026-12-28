@@ -1,4 +1,6 @@
 import { strokeToPath, type InkPoint } from '../ink/stroke'
+import { pointsAlong } from '../shape/flatten'
+import type { ShapeInfo } from './shapes'
 
 export type StrokeStyle = {
   color: string
@@ -10,6 +12,9 @@ export type DrawnStroke = StrokeStyle & {
   id: number
   points: InkPoint[]
   path: string
+  /** Pen strokes are filled outlines. Lines have an even width, so their path is the middle. */
+  isLine: boolean
+  shape?: ShapeInfo // only while it is a whole shape; erasing part of it leaves plain lines
 }
 
 let lastId = 0
@@ -17,5 +22,11 @@ let lastId = 0
 export function createStroke(points: InkPoint[], style: StrokeStyle): DrawnStroke {
   const { color, size, thinning } = style
   lastId += 1
-  return { id: lastId, points, color, size, thinning, path: strokeToPath(points, size, thinning) }
+  const path = strokeToPath(points, size, thinning)
+  return { id: lastId, points, color, size, thinning, path, isLine: false }
+}
+
+export function createLine(path: string, { color, size }: StrokeStyle): DrawnStroke {
+  lastId += 1
+  return { id: lastId, points: pointsAlong(path), color, size, thinning: 0, path, isLine: true }
 }

@@ -1,6 +1,6 @@
 import type { InkPoint } from '../ink/stroke'
-import { boundsOf, type Point } from '../shape/geometry'
-import { createStroke, type DrawnStroke } from './drawing'
+import { boundsOf, toText, type Point } from '../shape/geometry'
+import { createLine, createStroke, type DrawnStroke } from './drawing'
 
 /**
  * Rubs out whatever the eraser passed over while moving between two spots. A stroke cut
@@ -22,9 +22,14 @@ export function erase(
     const pieces = piecesLeft(stroke.points, from, to, reach)
     if (!pieces) return [stroke]
     changed = true
-    return wholeStrokes ? [] : pieces.map((points) => createStroke(points, stroke))
+    return wholeStrokes ? [] : pieces.map((points) => redraw(points, stroke))
   })
   return changed ? left : strokes
+}
+
+function redraw(points: InkPoint[], stroke: DrawnStroke) {
+  if (!stroke.isLine) return createStroke(points, stroke)
+  return createLine(`M${points.map(([x, y]) => toText([x, y])).join(' L')}`, stroke)
 }
 
 /** A quick check that skips most strokes, so that erasing stays fast on a full page. */

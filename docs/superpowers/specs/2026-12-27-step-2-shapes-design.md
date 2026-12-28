@@ -31,3 +31,11 @@ saving (step 6), shapes made of several strokes (step 4).
 
 simplify-js, from the original plan, is not used. It keeps some of the drawn points and
 drops the rest, so the ones it keeps still carry the wobble. Averaging removes it.
+
+## Changed on 28 December, after trying it on the iPad
+
+- The Shapes screen is gone. Shapes are a tool on the drawing page.
+- A shape can take several strokes. Strokes with the shape tool join when their ends are near
+  each other, until the outline is closed. There is no "done" button and no timer.
+- Perfect is on when a shape is first drawn, as in GoodNotes. "My shape" is one tap away.
+- Shapes with corners that fit nothing else (stars, arrows) get ruler-straight sides.

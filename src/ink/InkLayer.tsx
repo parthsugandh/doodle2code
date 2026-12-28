@@ -4,7 +4,7 @@ import { usePencil } from './usePencil'
 import './InkLayer.css'
 
 export type Stroke = {
-  points: InkPoint[] // what the Pencil did, kept so step 2 can clean it up
+  points: InkPoint[] // what the Pencil did
   path: string // what we draw on screen
 }
 

@@ -23,7 +23,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Draw over a live page | The page runs in a frame under a transparent drawing layer. Pencil draws; a finger scrolls and taps. |
 | 4 element types | Button, icon, logo and box (a card or section background). You pick the type before drawing. |
 | Shape kept, not snapped | Strokes are cleaned and smoothed into curves. An oval stays an oval. A smoothness slider sets how much. |
-| Perfect shapes, if you ask | Any shape can switch to an exact circle, oval, square, rectangle, triangle or line. Off by default. |
+| Shape tool | Draw a shape in one stroke or several. It snaps to an exact circle, box, triangle or line, or to straight sides. One tap switches back to your own shape. |
 | Line thickness | One slider for the Pencil and for the outlines of finished shapes. |
 | Drawing page | Fountain, ball and brush pens, an eraser, saved colors, undo and redo, and white, off-white or dark paper with dots or a grid. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
@@ -92,22 +92,16 @@ Only a pen draws, so a mouse leaves no ink.
 - [x] A finger scrolls, and the ink stays on its spot
 - [x] Turning the iPad keeps all the ink, in the right place
 
-**Step 2, shapes that stay yours, is built** and waiting for its iPad test. Tap **Shapes** in the top bar to try it:
-
-- [ ] 20 shapes drawn with the Pencil keep their character
-- [ ] The Smoothness and Thickness sliders work with a finger and with the Pencil
-- [ ] Perfect picks the shape you meant
-
-**The drawing page, part 1, is built** and waiting for its iPad test. Tap **Draw** in the top bar. It works like
+**Step 2 and the drawing page are built** and waiting for their iPad test. Tap **Draw** in the top bar. It works like
 GoodNotes: tap a tool, size or color to choose it, and tap it again to change it.
 
 - [ ] The three pens feel right, and thickness goes from 0.1 to 2.0 mm
 - [ ] The eraser rubs out only the part it touches
 - [ ] Undo and redo work for drawing, erasing and clearing
 - [ ] Colors and paper are still there after closing Safari
+- [ ] 20 shapes, drawn in one stroke or several, come out right, both as "Perfect" and as "My shape"
 
-Next: part 2, snapping shapes and the lasso (this replaces the Shapes screen), then part 3, pictures. Drawings
-are not saved between visits yet; that comes with autosave in step 6.
+Next: the lasso, then pictures. Drawings are not saved between visits yet; that comes with autosave in step 6.
 
 ## Later (v2)
 

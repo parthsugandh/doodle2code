@@ -1,14 +1,26 @@
 import { useCallback, useState, type MouseEvent, type ReactNode } from 'react'
+import type { InkPoint } from '../ink/stroke'
 import { PageFrame } from '../page/PageFrame'
 import { ColorPicker } from './ColorPicker'
 import type { DrawnStroke } from './drawing'
 import { DrawLayer, type Tool } from './DrawLayer'
 import './DrawScreen.css'
 import { record, redo, undo, type History } from './history'
-import { BackIcon, EraserIcon, MoreIcon, PaperIcon, PenIcon, RedoIcon, UndoIcon } from './icons'
+import {
+  BackIcon,
+  EraserIcon,
+  MoreIcon,
+  PaperIcon,
+  PenIcon,
+  RedoIcon,
+  ShapeIcon,
+  UndoIcon,
+} from './icons'
 import { PaperMenu } from './PaperMenu'
 import { PenMenu } from './PenMenu'
 import { Popover } from './Popover'
+import { ShapeBar } from './ShapeBar'
+import { addShape, changeShape, shapeAt } from './shapes'
 import {
   ERASER_SIZES,
   formatMm,
@@ -24,7 +36,7 @@ import {
 const MAX_COLORS = 12
 const MAX_RECENT = 20
 
-type Menu = { name: 'pen' | 'eraser' | 'size' | 'color' | 'paper' | 'more'; x: number }
+type Menu = { name: 'pen' | 'shape' | 'eraser' | 'size' | 'color' | 'paper' | 'more'; x: number }
 
 type Props = {
   drawing: History<DrawnStroke>
@@ -35,18 +47,23 @@ type Props = {
 export function DrawScreen({ drawing, setDrawing, onBack }: Props) {
   const [settings, change] = useSettings()
   const [menu, setMenu] = useState<Menu | null>(null)
+  const [selectedId, select] = useState<number | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 
   const { tool, sizes, size, colors, color, recent, paper } = settings
   const style = strokeStyleOf(settings)
   const current: Tool =
-    tool === 'pen'
-      ? { kind: 'pen', style }
+    tool !== 'eraser'
+      ? { kind: tool, style: tool === 'shape' ? { ...style, thinning: 0 } : style }
       : {
           kind: 'eraser',
           radius: (ERASER_SIZES[settings.eraser] * MM) / 2,
           wholeStrokes: settings.wholeStrokes,
         }
+
+  // Undo can take the selected shape away, so look it up rather than keep a copy.
+  const selected =
+    tool === 'shape' ? drawing.present.find((s) => s.id === selectedId && s.shape) : undefined
 
   /** Opens a menu under the tapped button, or closes it if it was already open. */
   function toggleMenu(name: Menu['name'], event: MouseEvent<HTMLButtonElement>) {
@@ -68,10 +85,26 @@ export function DrawScreen({ drawing, setDrawing, onBack }: Props) {
 
   function changeStrokes(update: (strokes: DrawnStroke[]) => DrawnStroke[]) {
     setDrawing((all) => record(all, update(all.present)))
-    if (tool === 'pen' && recent[0] !== style.color) {
+    rememberColor()
+  }
+
+  function rememberColor() {
+    if (tool !== 'eraser' && recent[0] !== style.color) {
       const others = recent.filter((c) => c !== style.color)
       change({ recent: [style.color, ...others].slice(0, MAX_RECENT) })
     }
+  }
+
+  function drawShape(points: InkPoint[]) {
+    const added = addShape(drawing.present, points, style)
+    if (!added) {
+      const [x, y] = points[0]
+      select(shapeAt(drawing.present, [x, y])?.id ?? null)
+      return
+    }
+    setDrawing((all) => record(all, added.strokes))
+    select(added.id)
+    rememberColor()
   }
 
   return (
@@ -111,7 +144,16 @@ export function DrawScreen({ drawing, setDrawing, onBack }: Props) {
             chooseOrOpen(event, tool === 'pen', 'pen', () => change({ tool: 'pen' }))
           }
         >
-          <PenIcon color={tool === 'pen' ? style.color : undefined} />
+          <PenIcon pen={settings.pen} color={tool === 'pen' ? style.color : undefined} />
+        </BarButton>
+        <BarButton
+          label="Shapes"
+          pressed={tool === 'shape'}
+          onClick={(event) =>
+            chooseOrOpen(event, tool === 'shape', 'shape', () => change({ tool: 'shape' }))
+          }
+        >
+          <ShapeIcon />
         </BarButton>
         <BarButton
           label="Eraser"
@@ -120,7 +162,7 @@ export function DrawScreen({ drawing, setDrawing, onBack }: Props) {
             chooseOrOpen(event, tool === 'eraser', 'eraser', () => change({ tool: 'eraser' }))
           }
         >
-          <EraserIcon />
+          <EraserIcon active={tool === 'eraser'} />
         </BarButton>
         <span className="divider" />
 
@@ -136,7 +178,7 @@ export function DrawScreen({ drawing, setDrawing, onBack }: Props) {
             </BarButton>
           ))}
 
-        {tool === 'pen' && (
+        {tool !== 'eraser' && (
           <>
             {sizes.map((mm, i) => (
               <BarButton
@@ -190,13 +232,45 @@ export function DrawScreen({ drawing, setDrawing, onBack }: Props) {
               className={`page paper paper-${paper.color} paper-${paper.pattern}`}
               style={{ height: PAGE_HEIGHT }}
             />
-            <DrawLayer strokes={drawing.present} tool={current} onChange={changeStrokes} />
+            <DrawLayer
+              strokes={drawing.present}
+              tool={current}
+              onChange={changeStrokes}
+              onShape={drawShape}
+              selected={selected}
+            />
           </PageFrame>
         </div>
       </main>
 
       {menu?.name === 'pen' && (
         <PenMenu x={menu.x} settings={settings} change={change} onClose={closeMenu} />
+      )}
+      {selected?.shape && (
+        <ShapeBar
+          shape={selected.shape}
+          onChange={(part) =>
+            setDrawing((all) =>
+              record(
+                all,
+                changeShape(all.present, selected.id, part),
+                'smoothness' in part ? `smoothness ${selected.id}` : undefined,
+              ),
+            )
+          }
+          onDelete={() =>
+            setDrawing((all) => record(all, all.present.filter((s) => s.id !== selected.id)))
+          }
+        />
+      )}
+      {menu?.name === 'shape' && (
+        <Popover title="Shapes" x={menu.x} width={300} onClose={closeMenu}>
+          <ul className="tips">
+            <li>Draw a shape in one stroke, or in several.</li>
+            <li>Start each new stroke near the end of the last one, and they join up.</li>
+            <li>Tap a shape with the Pencil to change it.</li>
+          </ul>
+        </Popover>
       )}
       {menu?.name === 'eraser' && (
         <Popover title="Eraser" x={menu.x} width={280} onClose={closeMenu}>

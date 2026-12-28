@@ -1,14 +1,7 @@
-import type { ReactNode } from 'react'
 import { strokeToPath, type InkPoint } from '../ink/stroke'
-import { BallIcon, BrushIcon, FountainIcon } from './icons'
+import { PenIcon } from './icons'
 import { Popover } from './Popover'
 import { PENS, thinningOf, type Pen, type Settings } from './settings'
-
-const ICONS: Record<Pen, ReactNode> = {
-  fountain: <FountainIcon />,
-  ball: <BallIcon />,
-  brush: <BrushIcon />,
-}
 
 // A wave that is pressed hardest in the middle, to show what each pen does with pressure.
 const SAMPLE: InkPoint[] = Array.from({ length: 60 }, (_, i) => {
@@ -39,7 +32,7 @@ export function PenMenu({ x, settings, change, onClose }: Props) {
             aria-pressed={key === pen}
             onClick={() => change({ pen: key })}
           >
-            {ICONS[key]}
+            <PenIcon pen={key} color={key === pen ? '#ffffff' : undefined} />
             {PENS[key]}
           </button>
         ))}

@@ -25,7 +25,7 @@ describe('perfectShape', () => {
     expect(perfect(lines([[20, 40], [240, 120]]), seed)?.name).toBe('line')
   })
 
-  it.each(seeds)('has nothing to offer for a star, a heart or a C (hand %i)', (seed) => {
+  it.each(seeds)('has nothing to offer for a heart or a C (hand %i)', (seed) => {
     const heart = Array.from({ length: 160 }, (_, i): Point => {
       const t = (i / 159) * 2 * Math.PI
       return [
@@ -33,7 +33,7 @@ describe('perfectShape', () => {
         200 - 6 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)),
       ]
     })
-    expect(perfect(lines(STAR), seed)).toBeNull()
+    expect(perfect(lines(STAR), seed)?.name).toBe('straight sides')
     expect(perfect(heart, seed)).toBeNull()
     expect(perfect(oval(80, 90, 0.12, 0.88), seed)).toBeNull()
   })

@@ -88,8 +88,8 @@
 }
 
 .icon {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -202,6 +202,81 @@
   fill: #80808030;
   stroke: #808080;
   stroke-width: 1.5;
+}
+
+.line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.selection {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* Floats at the bottom, where it covers the least. */
+.shape-bar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 16px;
+  border: 1px solid #ffffff1f;
+  border-radius: 24px;
+  background: #1f2022f2;
+  box-shadow: 0 8px 32px #0008;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.shape-bar .segments {
+  width: 190px;
+  margin: 0;
+}
+
+.shape-bar .danger {
+  min-width: 44px;
+  height: 44px;
+}
+
+.shape-name {
+  width: 210px;
+}
+
+.smoothness {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 210px;
+}
+
+.shape-name::first-letter {
+  text-transform: uppercase;
+}
+
+.smoothness input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+.tips {
+  margin: 0;
+  padding: 0 0 4px 18px;
+  color: #d0d0d5;
+  line-height: 1.5;
+}
+
+.tips li + li {
+  margin-top: 8px;
 }
 
 /* Menus */

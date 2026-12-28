@@ -22,6 +22,14 @@ describe('history', () => {
     expect(changed.present).toEqual(['a', 'c'])
   })
 
+  it('counts one drag of a slider as one step', () => {
+    const dragged = record(record(record(two, ['x'], 'slide'), ['y'], 'slide'), ['z'], 'slide')
+    expect(dragged.present).toEqual(['z'])
+    expect(undo(dragged).present).toEqual(['a', 'b'])
+    const later = record(record(dragged, ['new']), ['w'], 'slide')
+    expect(undo(later).present).toEqual(['new'])
+  })
+
   it('does not record a step that changed nothing', () => {
     expect(record(two, two.present)).toBe(two)
   })

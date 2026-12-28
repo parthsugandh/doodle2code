@@ -9,38 +9,18 @@ import { InkLayer, type Stroke } from './ink/InkLayer'
 import { DEFAULT_THICKNESS } from './ink/stroke'
 import { PageFrame } from './page/PageFrame'
 import { SamplePage } from './page/SamplePage'
-import type { DrawnShape } from './shapes/drawnShape'
-import { ShapesScreen } from './shapes/ShapesScreen'
 
 function App() {
   // Everything you make lives here, above both screens, so switching loses nothing.
-  const [screen, setScreen] = useState<'page' | 'draw' | 'shapes'>('page')
+  const [screen, setScreen] = useState<'page' | 'draw'>('page')
   const [strokes, setStrokes] = useState<Stroke[]>([])
   const [drawing, setDrawing] = useState(emptyHistory<DrawnStroke>)
-  const [shapes, setShapes] = useState<DrawnShape[]>([])
-  const [smoothness, setSmoothness] = useState(0.4)
   const [thickness, setThickness] = useState(DEFAULT_THICKNESS)
 
   if (screen === 'draw') {
     return (
       <div className="app">
         <DrawScreen drawing={drawing} setDrawing={setDrawing} onBack={() => setScreen('page')} />
-      </div>
-    )
-  }
-
-  if (screen === 'shapes') {
-    return (
-      <div className="app">
-        <ShapesScreen
-          shapes={shapes}
-          setShapes={setShapes}
-          smoothness={smoothness}
-          setSmoothness={setSmoothness}
-          thickness={thickness}
-          setThickness={setThickness}
-          onBack={() => setScreen('page')}
-        />
       </div>
     )
   }
@@ -52,9 +32,6 @@ function App() {
         <ThicknessSlider value={thickness} onChange={setThickness} />
         <button type="button" className="bar-button quiet" onClick={() => setScreen('draw')}>
           Draw
-        </button>
-        <button type="button" className="bar-button quiet" onClick={() => setScreen('shapes')}>
-          Shapes
         </button>
         <button
           type="button"

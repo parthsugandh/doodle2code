@@ -18,7 +18,7 @@ export const THICKEST = 2
 export const ERASER_SIZES = [6, 16, 40] // how wide, in mm
 
 const DEFAULTS = {
-  tool: 'pen' as 'pen' | 'eraser',
+  tool: 'pen' as 'pen' | 'shape' | 'eraser',
   pen: 'ball' as Pen,
   sensitivity: { fountain: 0.5, brush: 1 }, // the ball pen ignores pressure
   sizes: [0.4, 0.8, 1.6], // in mm

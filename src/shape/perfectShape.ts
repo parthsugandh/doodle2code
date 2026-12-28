@@ -1,8 +1,8 @@
 import { distance, toText, type Point } from './geometry'
-import type { Shape } from './readShape'
+import { sectionsOf, type Shape } from './readShape'
 
 export type PerfectShape = {
-  name: 'line' | 'circle' | 'oval' | 'square' | 'rectangle' | 'triangle'
+  name: 'line' | 'circle' | 'oval' | 'square' | 'rectangle' | 'triangle' | 'straight sides'
   path: string
 }
 
@@ -10,6 +10,8 @@ type Candidate = PerfectShape & { error: number }
 
 // Shares of the shape's size, unless noted.
 const MAX_ERROR = 0.035 // on average, the drawn line may be this far from the exact shape
+const MAX_BOX_ERROR = 0.07 // four corners almost always mean a box, however rough
+const MAX_BEND = 0.05 // a side that bulges less than this was meant to be straight
 const EQUAL_SIDES = 0.12 // sides that differ by less than this are made equal
 const STRAIGHTEN = (7 * Math.PI) / 180 // a tilt smaller than this was probably not meant
 
@@ -20,9 +22,29 @@ export function perfectShape(shape: Shape): PerfectShape | null {
     : [fitLine(shape)]
   const best = candidates
     .filter((c) => c !== null)
+    .filter((c) => c.error <= allowedError(c, shape) * shape.size)
     .sort((a, b) => a.error - b.error)[0]
-  if (!best || best.error > MAX_ERROR * shape.size) return null
-  return { name: best.name, path: best.path }
+  return best ? { name: best.name, path: best.path } : straightSides(shape)
+}
+
+function allowedError({ name }: PerfectShape, { corners }: Shape) {
+  const isBox = name === 'square' || name === 'rectangle'
+  return isBox && corners.length === 4 ? MAX_BOX_ERROR : MAX_ERROR
+}
+
+/** For stars, arrows, ticks and the like: the same corners, with ruler-straight sides. */
+function straightSides(shape: Shape): PerfectShape | null {
+  if (shape.corners.length < (shape.closed ? 3 : 1)) return null
+  const sides = sectionsOf(shape)
+  const isStraight = sides.every((side) => {
+    const [start, end] = [side[0], side[side.length - 1]]
+    return side.every((p) => distanceToSegment(p, start, end) <= MAX_BEND * shape.size)
+  })
+  if (!isStraight) return null
+  const places = sides.map((side) => side[0])
+  if (shape.closed) return { name: 'straight sides', path: polygon(places) }
+  const last = shape.points[shape.points.length - 1]
+  return { name: 'straight sides', path: `M${[...places, last].map(toText).join(' L')}` }
 }
 
 function fitLine({ points }: Shape): Candidate {
@@ -53,15 +75,27 @@ function fitOval({ points }: Shape): Candidate {
       const reach = Math.hypot(x / rx, y / ry) || 1e-6
       return Math.hypot(x, y) * (1 - 1 / reach)
     })
-    const from = fromFrame([-rx, 0], box.center, angle)
-    const to = fromFrame([rx, 0], box.center, angle)
-    const arc = `A${rx.toFixed(2)},${ry.toFixed(2)} ${((angle * 180) / Math.PI).toFixed(2)} 0 1`
     return {
       name: isCircle ? 'circle' : 'oval',
-      path: `M${toText(from)} ${arc} ${toText(to)} ${arc} ${toText(from)} Z`,
+      path: ovalPath(rx, ry, (p) => fromFrame(p, box.center, angle)),
       error: typical(errors),
     }
   })
+}
+
+// Four curves with handles this long make a circle that is right to within 0.03%.
+const HANDLE = 0.5523
+
+function ovalPath(rx: number, ry: number, place: (p: Point) => Point) {
+  const at = (x: number, y: number) => toText(place([x * rx, y * ry]))
+  const h = HANDLE
+  return [
+    `M${at(-1, 0)}`,
+    `C${at(-1, -h)} ${at(-h, -1)} ${at(0, -1)}`,
+    `C${at(h, -1)} ${at(1, -h)} ${at(1, 0)}`,
+    `C${at(1, h)} ${at(h, 1)} ${at(0, 1)}`,
+    `C${at(-h, 1)} ${at(-1, h)} ${at(-1, 0)} Z`,
+  ].join(' ')
 }
 
 function fitRectangle({ points }: Shape): Candidate {
