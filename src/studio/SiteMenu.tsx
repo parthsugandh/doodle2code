@@ -3,19 +3,37 @@ import { Popover } from '../draw/Popover'
 type Props = {
   anchor: DOMRect
   saving: boolean
+  pageButtons: boolean // shown in the finished website
+  onPageButtons: (shown: boolean) => void
   onEmpty: () => void
   onSample: () => void
   onClose: () => void
 }
 
 /** Behind the logo: whether your work is safe, and starting again. */
-export function SiteMenu({ anchor, saving, onEmpty, onSample, onClose }: Props) {
+export function SiteMenu(props: Props) {
+  const { anchor, saving, pageButtons, onPageButtons, onEmpty, onSample, onClose } = props
   return (
     <Popover title="Your website" anchor={anchor} width={290} onClose={onClose}>
       <p className="note">
         {saving
           ? 'Saved on this device as you draw.'
           : 'This browser is not saving your work. Leaving or reloading will lose it.'}
+      </p>
+      <button
+        type="button"
+        role="switch"
+        className="switch-row"
+        aria-checked={pageButtons}
+        onClick={() => onPageButtons(!pageButtons)}
+      >
+        Page buttons
+        <span className="switch" />
+      </button>
+      <p className="note">
+        {pageButtons
+          ? 'See website shows a button for each page at the top.'
+          : 'Hidden. Visitors only reach other pages through your own links.'}
       </p>
       <div className="menu-rows">
         <button type="button" className="menu-row" onClick={onEmpty}>

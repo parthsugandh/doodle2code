@@ -314,7 +314,7 @@ export function Studio({ opened }: { opened: Opened }) {
         )}
       </button>
 
-      {trying && pages.length > 1 && (
+      {trying && pages.length > 1 && !site.hidePageButtons && (
         <nav className="web-pages glass" aria-label="Web pages">
           {pages.map((p) => (
             <button
@@ -335,6 +335,8 @@ export function Studio({ opened }: { opened: Opened }) {
             <SiteMenu
               anchor={siteMenu}
               saving={saving}
+              pageButtons={!site.hidePageButtons}
+              onPageButtons={(shown) => update((all) => ({ ...all, hidePageButtons: !shown }))}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
               onClose={closeSiteMenu}

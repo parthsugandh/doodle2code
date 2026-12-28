@@ -38,7 +38,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. The logo that floats over the website works the same way. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
-| See website | Joins the slides and shows the website as a visitor would use it, at any moment. |
+| See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |
@@ -133,6 +133,7 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] Circling picks the right thing: a drawing, the logo, a heading and a picture
 - [x] Links to a page and to a web address both work in See website
 - [x] The floating logo can be circled and linked, and stays on every page in See website
+- [ ] The page buttons can be hidden, in the menu behind the logo
 
 **Looks and 3D motion are built** and waiting for their iPad test:
 

@@ -18,6 +18,7 @@ export type Site = {
   slides: Slide[]
   things: Thing[]
   logo?: string // where the floating logo goes, once you link it
+  hidePageButtons?: boolean // when you draw your own way from page to page
 }
 
 export const MOST_SLIDES = 24
