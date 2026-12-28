@@ -1,4 +1,4 @@
-import { distance, toText, type Point } from './geometry'
+import { boundsOf, distance, toText, type Point } from './geometry'
 import { sectionsOf, type Shape } from './readShape'
 
 export type PerfectShape = {
@@ -62,8 +62,8 @@ function fitLine({ points }: Shape): Candidate {
   }
 }
 
-function fitOval({ points }: Shape): Candidate {
-  return bestTilt((angle) => {
+function fitOval(shape: Shape): Candidate {
+  return bestTilt(shape.points, (points, angle) => {
     const box = boxAround(points, angle)
     let rx = box.width / 2
     let ry = box.height / 2
@@ -98,8 +98,8 @@ export function ovalPath(rx: number, ry: number, place: (p: Point) => Point) {
   ].join(' ')
 }
 
-function fitRectangle({ points }: Shape): Candidate {
-  return bestTilt((angle) => {
+function fitRectangle(shape: Shape): Candidate {
+  return bestTilt(shape.points, (points, angle) => {
     // Hand-drawn sides bulge, so the box around them is a little too big. Let each side
     // settle on the average of the points nearest to it.
     const box = boxAround(points, angle)
@@ -155,15 +155,23 @@ function fitTriangle({ points, corners }: Shape): Candidate | null {
   return { name: 'triangle', path: polygon(tips), error: typical(errors) }
 }
 
-/** Tries every tilt in turn, then prefers a straight one if the best is nearly straight. */
-function bestTilt(fit: (angle: number) => Candidate): Candidate {
+const ENOUGH = 100 // points to find the tilt with; a long scribble has thousands
+
+/**
+ * Tries every tilt in turn, then prefers a straight one if the best is nearly straight. A few points
+ * are enough to find it, and only the best is worked out with all of them. This happens the moment the
+ * Pencil lifts, so anything slow here holds up the next stroke.
+ */
+function bestTilt(points: Point[], fit: (points: Point[], angle: number) => Candidate): Candidate {
   const degree = Math.PI / 180
-  let best = { angle: 0, result: fit(0) }
+  const every = Math.ceil(points.length / ENOUGH)
+  const few = points.filter((_, i) => i % every === 0)
+  let best = { angle: 0, error: fit(few, 0).error }
   for (let angle = -44 * degree; angle <= 45 * degree; angle += degree) {
-    const result = fit(angle)
-    if (result.error < best.result.error) best = { angle, result }
+    const { error } = fit(few, angle)
+    if (error < best.error) best = { angle, error }
   }
-  return Math.abs(best.angle) < STRAIGHTEN ? fit(0) : best.result
+  return fit(points, Math.abs(best.angle) < STRAIGHTEN ? 0 : best.angle)
 }
 
 /** The nearest of level, upright and the two in between, if it is close enough. */
@@ -174,11 +182,7 @@ function straighten(angle: number) {
 }
 
 function boxAround(points: Point[], angle: number) {
-  const turned = points.map((p) => toFrame(p, [0, 0], angle))
-  const xs = turned.map((p) => p[0])
-  const ys = turned.map((p) => p[1])
-  const [left, right] = [Math.min(...xs), Math.max(...xs)]
-  const [top, bottom] = [Math.min(...ys), Math.max(...ys)]
+  const { left, top, right, bottom } = boundsOf(points.map((p) => toFrame(p, [0, 0], angle)))
   return {
     center: fromFrame([(left + right) / 2, (top + bottom) / 2], [0, 0], angle),
     width: right - left,
