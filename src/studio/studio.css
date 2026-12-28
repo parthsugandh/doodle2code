@@ -61,6 +61,11 @@
   isolation: isolate;
 }
 
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
 .canvas {
   position: relative;
   /* The browser may scroll up and down, but not zoom. usePencil stops the Pencil
@@ -78,7 +83,16 @@
 }
 
 /* Circling: the Pencil leaves light instead of ink, and everything linked is marked. */
-.circling .live-ink path {
+.light {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.light path {
   filter: drop-shadow(0 0 5px #5a7bffcc) drop-shadow(0 0 14px #12b5cb99);
 }
 
@@ -155,6 +169,19 @@
 .brand {
   left: 16px;
   padding: 0 18px;
+}
+
+.circling .brand[data-linked] {
+  border-radius: 22px;
+  outline-offset: 3px;
+}
+
+a.brand {
+  transition: scale 0.4s var(--spring);
+}
+
+a.brand:active {
+  scale: 0.95;
 }
 
 .studio .brand {
@@ -1347,11 +1374,11 @@
 .web-pages {
   position: absolute;
   top: 16px;
-  left: 16px;
+  left: 190px; /* beside the logo */
   z-index: 5;
   display: flex;
   box-sizing: border-box;
-  max-width: calc(100% - 190px);
+  max-width: calc(100% - 354px);
   height: 44px;
   padding: 4px;
   overflow-x: auto;

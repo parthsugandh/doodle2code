@@ -5,15 +5,12 @@ import { usePencil } from '../ink/usePencil'
 import type { Point } from '../shape/geometry'
 import { eraseThings, type Thing } from './things'
 
-const CIRCLE: StrokeStyle = { color: '#0f2ef1', size: 7, thinning: 0 }
 const PAGE_WIDTH = 1024 // the same as in PageFrame
 
 type Props = {
   things: Thing[]
   style: StrokeStyle
   eraser: number | null // its radius, while it is the chosen tool
-  circling: boolean // the Pencil circles something instead of drawing
-  onCircle: (points: InkPoint[]) => void
   onStart: () => void
   onStroke: (points: InkPoint[]) => void
   onErased: (left: Thing[]) => void
@@ -25,8 +22,7 @@ type Props = {
  * fingers go through to whatever they touch.
  */
 export function Canvas(props: Props) {
-  const { things, eraser, circling, onCircle, onStart, onStroke, onErased, children } = props
-  const style = circling ? CIRCLE : props.style
+  const { things, style, eraser, onStart, onStroke, onErased, children } = props
   const livePoints = useRef<InkPoint[]>([])
   const livePath = useRef<SVGPathElement>(null)
   const ring = useRef<SVGCircleElement>(null)
@@ -75,8 +71,7 @@ export function Canvas(props: Props) {
         livePath.current?.setAttribute('d', '')
         const points = livePoints.current
         livePoints.current = []
-        if (circling) onCircle(points)
-        else onStroke(points)
+        onStroke(points)
         return
       }
       const left = rubbed.current
@@ -89,7 +84,7 @@ export function Canvas(props: Props) {
   })
 
   return (
-    <div ref={layer} className={circling ? 'canvas circling' : 'canvas'} {...events}>
+    <div ref={layer} className="canvas" {...events}>
       {children(shownWhileRubbing ?? things)}
       <svg className="live-ink" aria-hidden="true">
         <path ref={livePath} fill={style.color} />

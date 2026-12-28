@@ -14,7 +14,11 @@ export type Slide = {
   starts: boolean // always true for the first slide
   links?: Record<string, string> // from parts that were already on it, by the part's name
 }
-export type Site = { slides: Slide[]; things: Thing[] }
+export type Site = {
+  slides: Slide[]
+  things: Thing[]
+  logo?: string // where the floating logo goes, once you link it
+}
 
 export const MOST_SLIDES = 24
 export const SLIDE_HEIGHT = 720 // about one iPad screen
@@ -74,7 +78,7 @@ export function copySlide(site: Site, id: string): { site: Site; id: string } {
   const copy = { ...original, id: `slide-${nextNumber(site.slides)}`, name: `${original.name} copy`, starts: false }
   const things = site.things.filter((t) => t.slide === id).map((t) => copyThing(t, copy.id))
   return {
-    site: { slides: site.slides.toSpliced(at + 1, 0, copy), things: [...site.things, ...things] },
+    site: { ...site, slides: site.slides.toSpliced(at + 1, 0, copy), things: [...site.things, ...things] },
     id: copy.id,
   }
 }
@@ -88,10 +92,13 @@ function takeOut(slides: Slide[], id: string): Slide[] {
 }
 
 /** Takes away a slide, what you drew on it, and every link that went there. */
-export function removeSlide({ slides, things }: Site, id: string): Site {
+export function removeSlide(site: Site, id: string): Site {
+  const { slides, things, logo } = site
   const without = (links: Record<string, string>) =>
     Object.fromEntries(Object.entries(links).filter(([, goesTo]) => goesTo !== id))
   return {
+    ...site,
+    logo: logo === id ? undefined : logo,
     slides: takeOut(slides, id).map((s) => (s.links ? { ...s, links: without(s.links) } : s)),
     things: things
       .filter((t) => t.slide !== id)

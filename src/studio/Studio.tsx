@@ -5,7 +5,7 @@ import { newHistory, record, redo, undo } from '../draw/history'
 import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { PageFrame } from '../page/PageFrame'
 import { SlideGround } from '../page/SlideGround'
-import { sizeOf } from '../shape/geometry'
+import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
 import { isUpright } from './dock'
 import { PlayIcon } from './icons'
@@ -13,6 +13,7 @@ import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
 import { pickCircled } from './circle'
 import { LinkCard } from './LinkCard'
+import { LinkTo } from './LinkTo'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
 import { useSettings, type Tool } from './settings'
@@ -31,10 +32,11 @@ import {
 } from './site'
 import { SiteMenu } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
+import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, kindOf, KINDS, placeOf, thingAt, type Thing } from './things'
+import { addStroke, kindOf, KINDS, thingAt, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Website } from './Website'
 
@@ -164,13 +166,11 @@ export function Studio({ opened }: { opened: Opened }) {
     if (on) choose(null)
   }
 
-  /** Finds what was circled, among what you drew and what was already on the slide. */
-  function finishCircle(points: InkPoint[]) {
+  /** Finds what was circled: something you drew, a part of the slide, or the logo. */
+  function finishCircle(circled: Point[]) {
     setDrawing(false)
-    const found = pickCircled(
-      points.map(([x, y]) => [x, y]),
-      [...partsOn(slide.id), ...things.map((t) => ({ from: { thing: t.id } as LinkFrom, box: placeOf(t) }))],
-    )
+    if (circled.length === 0) return
+    const found = pickCircled(circled, whatYouSee(slide.id))
     setMissed(!found)
     if (!found) return
     setCircling(false)
@@ -202,60 +202,101 @@ export function Studio({ opened }: { opened: Opened }) {
 
   return (
     <div className={trying ? 'studio trying' : 'studio'}>
-      <main ref={scroller} className="page-scroll">
-        {trying ? (
-          <Website key={shown} slides={page} things={site.things} onGo={goTo} />
-        ) : (
-          <>
-            <PageFrame key={slide.id}>
-              <Canvas
-                things={things}
-                style={style}
-                eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
-                circling={circling}
-                onCircle={finishCircle}
-                onStart={startDrawing}
-                onStroke={finishStroke}
-                onErased={(left) => {
-                  stopDrawing()
-                  setThings(left)
-                }}
-              >
-                {(shown) => (
-                  <>
-                    <SlideGround
-                      ground={slide.ground}
-                      height={slide.height}
-                      links={slide.links}
-                      onTap={chooseNothing}
-                    />
-                    {shown.map((thing) => (
-                      <ThingView
-                        key={thing.id}
-                        thing={thing}
-                        chosen={thing.id === chosenId && tool === 'pencil' && !circling}
-                        drawing={thing.id === chosenId && drawing}
-                        trying={false}
-                        onChoose={choose}
-                        onChange={changeThing}
-                        linkName={linkName(site, thing.goesTo)}
-                        onGo={goTo}
-                        onPull={setPull}
+      <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
+        <main ref={scroller} className="page-scroll">
+          {trying ? (
+            <Website key={shown} slides={page} things={site.things} onGo={goTo} />
+          ) : (
+            <>
+              <PageFrame key={slide.id}>
+                <Canvas
+                  things={things}
+                  style={style}
+                  eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
+                  onStart={startDrawing}
+                  onStroke={finishStroke}
+                  onErased={(left) => {
+                    stopDrawing()
+                    setThings(left)
+                  }}
+                >
+                  {(shown) => (
+                    <>
+                      <SlideGround
+                        ground={slide.ground}
+                        height={slide.height}
+                        links={slide.links}
+                        onTap={chooseNothing}
                       />
-                    ))}
-                  </>
-                )}
-              </Canvas>
-            </PageFrame>
-            <StretchHandle
-              height={slide.height}
-              onStretch={(height, gesture) =>
-                update((all) => stretchSlide(all, slide.id, height), gesture)
-              }
-            />
-          </>
+                      {shown.map((thing) => (
+                        <ThingView
+                          key={thing.id}
+                          thing={thing}
+                          chosen={thing.id === chosenId && tool === 'pencil' && !circling}
+                          drawing={thing.id === chosenId && drawing}
+                          trying={false}
+                          onChoose={choose}
+                          onChange={changeThing}
+                          linkName={linkName(site, thing.goesTo)}
+                          onGo={goTo}
+                          onPull={setPull}
+                        />
+                      ))}
+                    </>
+                  )}
+                </Canvas>
+              </PageFrame>
+              <StretchHandle
+                height={slide.height}
+                onStretch={(height, gesture) =>
+                  update((all) => stretchSlide(all, slide.id, height), gesture)
+                }
+              />
+            </>
+          )}
+        </main>
+
+        {!trying && (
+          <button
+            type="button"
+            className="brand glass"
+            aria-label="Your website"
+            data-linked={site.logo ? '' : undefined}
+            onClick={(event) => setSiteMenu(event.currentTarget.getBoundingClientRect())}
+          >
+            <img src={logo} alt="" />
+            {!saving && <span className="unsaved">Not saved</span>}
+          </button>
         )}
-      </main>
+        {!trying && (
+            <SlideStrip
+              site={site}
+              current={slide.id}
+              onOpen={open}
+              onAdd={() => addAnd((all) => addSlide(all, slide.id))}
+              onCopy={(id) => addAnd((all) => copySlide(all, id))}
+              onDelete={(id) => {
+                const left = removeSlide(site, id)
+                open(slideToShow(site, { ...left, things: site.things }, id))
+                update(() => left)
+              }}
+              onMove={(id, to) => update((all) => moveSlide(all, id, to))}
+              onChange={(id, part, gesture) => update((all) => changeSlide(all, id, part), gesture)}
+            />
+        )}
+      </Stage>
+
+      {/* The same logo in the finished website. It floats over every page, and goes where you linked it. */}
+      {trying &&
+        (site.logo ? (
+          <LinkTo className="brand glass" goesTo={site.logo} onGo={goTo}>
+            <img src={logo} alt="doodle2code" />
+          </LinkTo>
+        ) : (
+          <div className="brand glass">
+            <img src={logo} alt="doodle2code" />
+          </div>
+        ))}
 
       <button type="button" className="try glass" onClick={() => {
           choose(null)
@@ -290,15 +331,6 @@ export function Studio({ opened }: { opened: Opened }) {
 
       {!trying && (
         <>
-          <button
-            type="button"
-            className="brand glass"
-            aria-label="Your website"
-            onClick={(event) => setSiteMenu(event.currentTarget.getBoundingClientRect())}
-          >
-            <img src={logo} alt="" />
-            {!saving && <span className="unsaved">Not saved</span>}
-          </button>
           {siteMenu && (
             <SiteMenu
               anchor={siteMenu}
@@ -308,20 +340,6 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeSiteMenu}
             />
           )}
-          <SlideStrip
-            site={site}
-            current={slide.id}
-            onOpen={open}
-            onAdd={() => addAnd((all) => addSlide(all, slide.id))}
-            onCopy={(id) => addAnd((all) => copySlide(all, id))}
-            onDelete={(id) => {
-              const left = removeSlide(site, id)
-              open(slideToShow(site, { ...left, things: site.things }, id))
-              update(() => left)
-            }}
-            onMove={(id, to) => update((all) => moveSlide(all, id, to))}
-            onChange={(id, part, gesture) => update((all) => changeSlide(all, id, part), gesture)}
-          />
           {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && (
             <p
               className={`hint welcome at-${settings.spot}`}
@@ -371,7 +389,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <LinkLayer
               pull={pull}
               site={site}
-              current={slide.id}
+              current={'logo' in pull.from ? null : slide.id}
               goesTo={linkOf(site, pull.from)}
               onLink={(place) => linkTo(pull.from, place)}
               onWeb={() => {
@@ -426,6 +444,7 @@ export function Studio({ opened }: { opened: Opened }) {
 type Linking = { from: LinkFrom; anchor: DOMRect; typing: boolean }
 
 function describe(site: Site, from: LinkFrom): string {
+  if ('logo' in from) return 'Floating logo'
   if (!('thing' in from)) return from.name
   const thing = site.things.find((t) => t.id === from.thing)
   if (!thing) return 'Link'
@@ -441,32 +460,33 @@ function onScreen(element: Element): DOMRect {
   return range.getBoundingClientRect()
 }
 
-/** Everything on the open slide that was there before you drew, in page units. */
-function partsOn(slide: string) {
-  const canvas = document.querySelector<HTMLElement>('.canvas')!
-  const page = canvas.getBoundingClientRect()
-  const zoom = page.width / canvas.offsetWidth
-  return [...canvas.querySelectorAll<HTMLElement>('[data-part]')].map((element) => {
-    const { left, top, width, height } = onScreen(element)
-    const from: LinkFrom = { slide, part: element.dataset.part!, name: element.dataset.name! }
-    return {
-      from,
-      box: {
-        left: (left - page.left) / zoom,
-        top: (top - page.top) / zoom,
-        width: width / zoom,
-        height: height / zoom,
-      },
-    }
-  })
+/** Everything you can circle, and where it is on the screen. What lies on top comes last. */
+function whatYouSee(slide: string): { from: LinkFrom; box: DOMRect }[] {
+  const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
+  return [
+    ...all('.canvas [data-part]').map((e) => ({
+      from: { slide, part: e.dataset.part!, name: e.dataset.name! },
+      box: onScreen(e),
+    })),
+    ...all('.canvas [data-thing]').map((e) => ({
+      from: { thing: Number(e.dataset.thing) },
+      box: e.getBoundingClientRect(),
+    })),
+    ...all('.stage .brand').map((e) => ({ from: { logo: true } as const, box: e.getBoundingClientRect() })),
+  ]
 }
 
 const CARD = 330 // px of height that the link card needs
 
 /** Points the link card at a thing or, when that is too big to sit next to, at its middle. */
 function anchorFor(from: LinkFrom): DOMRect {
-  const selector = 'thing' in from ? `[data-thing="${from.thing}"]` : `[data-part="${from.part}"]`
-  const element = document.querySelector(`.canvas ${selector}`)
+  const element = document.querySelector(
+    'logo' in from
+      ? '.stage .brand'
+      : 'thing' in from
+        ? `.canvas [data-thing="${from.thing}"]`
+        : `.canvas [data-part="${from.part}"]`,
+  )
   if (!element) return new DOMRect(innerWidth / 2, innerHeight / 3, 0, 0)
   const box = onScreen(element)
   const fits = box.top > innerHeight / 2 ? box.top > CARD : innerHeight - box.bottom > CARD

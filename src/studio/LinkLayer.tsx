@@ -12,7 +12,7 @@ export type Pull = { from: LinkFrom; x: number; y: number; pointerId: number | n
 type Props = {
   pull: Pull
   site: Site
-  current: string
+  current: string | null // leaves this slide out, because you are already there
   goesTo: string | null
   onLink: (place: string | null) => void
   onLinkNew: () => void

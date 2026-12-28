@@ -37,6 +37,15 @@ describe('linking', () => {
     expect(linkOf(site, { ...logo, slide: id })).toBe('slide-3')
   })
 
+  it('links the floating logo, also after other changes to the website', () => {
+    const linked = setLink(SAMPLE_SITE, { logo: true }, 'slide-3')
+    expect(linkOf(linked, { logo: true })).toBe('slide-3')
+    expect(linkOf(copySlide(linked, 'slide-1').site, { logo: true })).toBe('slide-3')
+    expect(linkOf(removeSlide(linked, 'slide-4'), { logo: true })).toBe('slide-3')
+    expect(linkOf(removeSlide(linked, 'slide-3'), { logo: true })).toBeNull()
+    expect(linkOf(setLink(linked, { logo: true }, null), { logo: true })).toBeNull()
+  })
+
   it('names links to the web', () => {
     const thing = createThing([], 'smooth')
     const site = setLink({ ...SAMPLE_SITE, things: [thing] }, { thing: thing.id }, 'https://www.example.com/')

@@ -4,7 +4,8 @@ import { toPagePoint } from './pagePoint'
 import type { InkPoint } from './stroke'
 
 type Handlers = {
-  width: number // how many units across the element is, whatever its size on screen
+  on?: boolean // off: leaves every touch alone
+  width?: number // how many units across the element is; without it, as many as on screen
   onStart?: () => void
   onPoints: (points: InkPoint[]) => void // a few at a time, in the element's own units
   onEnd: () => void
@@ -15,7 +16,7 @@ type Handlers = {
  * Pencil goes; whoever uses it decides whether that draws, erases or something else.
  * Spread `events` onto the element and give it `layer` as its ref.
  */
-export function usePencil({ width, onStart, onPoints, onEnd }: Handlers) {
+export function usePencil({ on = true, width, onStart, onPoints, onEnd }: Handlers) {
   // Refs hold values that change many times a second. Unlike state, changing
   // one doesn't make React redraw, which keeps the ink close to the Pencil.
   const rulesRef = useRef<ReturnType<typeof createInputRules> | null>(null)
@@ -28,6 +29,7 @@ export function usePencil({ width, onStart, onPoints, onEnd }: Handlers) {
   // React can't do this through onTouchMove: it listens in "passive" mode, where
   // cancelling is not allowed. See https://mikepk.com/2020/10/iOS-safari-scribble-bug/
   useEffect(() => {
+    if (!on) return
     const element = layer.current
     const claim = (event: TouchEvent) => {
       const block = getRules().blocksScroll(event.touches, performance.now())
@@ -35,7 +37,7 @@ export function usePencil({ width, onStart, onPoints, onEnd }: Handlers) {
     }
     element?.addEventListener('touchmove', claim, { passive: false })
     return () => element?.removeEventListener('touchmove', claim)
-  }, [])
+  }, [on])
 
   function getRules() {
     rulesRef.current ??= createInputRules()
@@ -52,7 +54,7 @@ export function usePencil({ width, onStart, onPoints, onEnd }: Handlers) {
     // Report where the Pencil is on the pad, not on the screen, so ink stays on its
     // spot after turning the iPad.
     const shown = event.currentTarget.getBoundingClientRect()
-    onPoints(samples.map((s): InkPoint => [...toPagePoint(s, shown, width), s.pressure]))
+    onPoints(samples.map((s): InkPoint => [...toPagePoint(s, shown, width ?? shown.width), s.pressure]))
   }
 
   function end() {
