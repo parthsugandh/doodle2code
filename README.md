@@ -2,7 +2,9 @@
 
 # Doodle2Code
 
-Draw a web element with Apple Pencil and it lands on a live page as real HTML, CSS and SVG, keeping the shape you drew.
+A website that makes websites. Draw with Apple Pencil, and everything you draw becomes part of a real website: buttons, icons, sections, links, pages, motion and effects. It keeps the shapes you drew, as real HTML, CSS and SVG.
+
+Start from scratch or open a website you already have, then publish it. (Starting empty, opening your own and publishing are still to be built.)
 
 Live site: https://doodle2code.vercel.app
 
@@ -34,7 +36,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Suggested scheme | Proposes matching colors from the ones you've used, with a contrast check for text. |
 | Edit basics | Select, move, resize, delete, undo and redo, and a simple layer list. |
 | Save and export | Autosave on the device, download a ZIP with `index.html` and `styles.css`, or copy the code. |
-| Open an AI-made page | Import a single HTML file as the page you draw on. |
+| Start from scratch | Begin with an empty website instead of the sample one. |
+| Open an existing website | Import a single HTML file, such as an AI-made page, and draw on it. |
 
 The core loop needs no AI: geometry turns strokes into SVG paths, and a small generator writes the HTML and CSS. That keeps it fast, free to run and predictable.
 

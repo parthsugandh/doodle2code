@@ -215,7 +215,7 @@ export function Studio() {
           )}
           {things.length === 0 && !drawing && (
             <p className={`hint at-${settings.spot}`}>
-              Draw a button anywhere on this page
+              Draw anything. It becomes your website.
             </p>
           )}
           {chosen && !drawing && !pull && tool === 'pencil' && (
