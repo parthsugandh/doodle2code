@@ -112,8 +112,20 @@ nav a:not(.cta) {
   text-decoration: none;
 }
 @media (max-width: 640px) {
-  nav div a:not(.cta) {
+  nav div a:not(.cta, .log-in) {
     display: none;
+  }
+  nav,
+  nav div {
+    gap: 14px;
+  }
+  .top nav .cta {
+    padding: 0 16px;
+    font-size: 16px;
+  }
+  .top nav .log-in {
+    font-size: 16px;
+    white-space: nowrap;
   }
 }
 
@@ -191,6 +203,11 @@ h2 {
 .top img {
   color: var(--blue);
   width: 150px;
+}
+@media (max-width: 420px) {
+  .top img {
+    width: 112px;
+  }
 }
 .head {
   display: grid;

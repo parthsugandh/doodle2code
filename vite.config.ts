@@ -4,11 +4,14 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // The home site at /, the drawing app at /draw/, and the legal pages.
+  // The home site at /, the drawing app at /draw/, the account pages and the legal pages.
   appType: 'mpa',
   input: {
     home: resolve(import.meta.dirname, 'index.html'),
     draw: resolve(import.meta.dirname, 'draw/index.html'),
+    login: resolve(import.meta.dirname, 'login/index.html'),
+    signup: resolve(import.meta.dirname, 'signup/index.html'),
+    forgot: resolve(import.meta.dirname, 'forgot/index.html'),
     privacy: resolve(import.meta.dirname, 'privacy/index.html'),
     cookies: resolve(import.meta.dirname, 'cookies/index.html'),
     terms: resolve(import.meta.dirname, 'terms/index.html'),

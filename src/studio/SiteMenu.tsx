@@ -60,6 +60,9 @@ export function SiteMenu(props: Props) {
       </div>
       <p className="note">This replaces your website. Undo brings it back until you leave.</p>
       <div className="menu-rows">
+        <a className="menu-row" href="/login/">
+          Log in or sign up
+        </a>
         <a className="menu-row" href="/">
           About Doodle2Code
         </a>
