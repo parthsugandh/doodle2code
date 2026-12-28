@@ -25,6 +25,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Shape kept, not snapped | Strokes are cleaned and smoothed into curves. An oval stays an oval. A smoothness slider sets how much. |
 | Perfect shapes, if you ask | Any shape can switch to an exact circle, oval, square, rectangle, triangle or line. Off by default. |
 | Line thickness | One slider for the Pencil and for the outlines of finished shapes. |
+| Drawing page | Fountain, ball and brush pens, an eraser, saved colors, undo and redo, and white, off-white or black paper with dots or a grid. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |
@@ -96,6 +97,17 @@ Only a pen draws, so a mouse leaves no ink.
 - [ ] 20 shapes drawn with the Pencil keep their character
 - [ ] The Smoothness and Thickness sliders work with a finger and with the Pencil
 - [ ] Perfect picks the shape you meant
+
+**The drawing page, part 1, is built** and waiting for its iPad test. Tap **Draw** in the top bar. It works like
+GoodNotes: tap a tool, size or color to choose it, and tap it again to change it.
+
+- [ ] The three pens feel right, and thickness goes from 0.1 to 2.0 mm
+- [ ] The eraser rubs out only the part it touches
+- [ ] Undo and redo work for drawing, erasing and clearing
+- [ ] Colors and paper are still there after closing Safari
+
+Next: part 2, snapping shapes and the lasso (this replaces the Shapes screen), then part 3, pictures. Drawings
+are not saved between visits yet; that comes with autosave in step 6.
 
 ## Later (v2)
 

@@ -11,7 +11,8 @@ export function sizeOf(points: Point[]) {
   return Math.hypot(right - left, bottom - top)
 }
 
-export function boundsOf(points: Point[]) {
+/** Works for ink points too: anything that starts with an x and a y. */
+export function boundsOf(points: [x: number, y: number, ...rest: number[]][]) {
   let left = Infinity
   let top = Infinity
   let right = -Infinity

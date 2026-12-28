@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { emptyHistory, record, redo, undo } from './history'
+
+describe('history', () => {
+  const two = record(record(emptyHistory<string>(), ['a']), ['a', 'b'])
+
+  it('goes back and forward', () => {
+    expect(undo(two).present).toEqual(['a'])
+    expect(undo(undo(two)).present).toEqual([])
+    expect(redo(undo(two)).present).toEqual(['a', 'b'])
+  })
+
+  it('does nothing at either end', () => {
+    const empty = emptyHistory<string>()
+    expect(undo(empty)).toBe(empty)
+    expect(redo(two)).toBe(two)
+  })
+
+  it('forgets the undone steps once you draw something new', () => {
+    const changed = record(undo(two), ['a', 'c'])
+    expect(redo(changed)).toBe(changed)
+    expect(changed.present).toEqual(['a', 'c'])
+  })
+
+  it('does not record a step that changed nothing', () => {
+    expect(record(two, two.present)).toBe(two)
+  })
+})

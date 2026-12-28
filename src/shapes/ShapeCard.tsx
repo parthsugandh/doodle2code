@@ -57,7 +57,7 @@ const MIN_HEIGHT = 160
 const MARGIN = 24 // room for the thickest line, and for a perfect shape poking out a little
 
 function viewBoxFor({ points }: DrawnShape) {
-  const { left, top, right, bottom } = boundsOf(points.map(([x, y]) => [x, y]))
+  const { left, top, right, bottom } = boundsOf(points)
   const width = Math.max(MIN_WIDTH, right - left + 2 * MARGIN)
   const height = Math.max(MIN_HEIGHT, bottom - top + 2 * MARGIN)
   return `${(left + right - width) / 2} ${(top + bottom - height) / 2} ${width} ${height}`

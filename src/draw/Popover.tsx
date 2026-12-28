@@ -1,0 +1,69 @@
+import { useEffect, type ReactNode } from 'react'
+
+type Props = {
+  title: string
+  x: number // middle of the button it belongs to
+  width: number
+  action?: ReactNode // a button in the top right corner
+  onClose: () => void
+  children: ReactNode
+}
+
+const EDGE = 8
+
+/** A small window that points at the button that opened it. Tap anywhere else to close it. */
+export function Popover({ title, x, width, action, onClose, children }: Props) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    addEventListener('keydown', closeOnEscape)
+    // Turning the iPad moves the buttons, so the window would point at the wrong one. The
+    // on-screen keyboard also resizes the window, but it never changes the width.
+    const startWidth = innerWidth
+    const closeOnTurn = () => innerWidth !== startWidth && onClose()
+    addEventListener('resize', closeOnTurn)
+    return () => {
+      removeEventListener('keydown', closeOnEscape)
+      removeEventListener('resize', closeOnTurn)
+    }
+  }, [onClose])
+
+  const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
+  return (
+    <>
+      <div className="popover-backdrop" onPointerDown={onClose} />
+      <div className="popover" role="dialog" aria-label={title} style={{ left, width }}>
+        <span className="popover-arrow" style={{ left: x - left }} />
+        <div className="popover-content">
+          <header>
+            <h2>{title}</h2>
+            {action}
+          </header>
+          {children}
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** A row of choices where exactly one is on. */
+export function Segments<T extends string>(props: {
+  label: string
+  options: Record<T, string>
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="segments" role="group" aria-label={props.label}>
+      {(Object.keys(props.options) as T[]).map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={key === props.value}
+          onClick={() => props.onChange(key)}
+        >
+          {props.options[key]}
+        </button>
+      ))}
+    </div>
+  )
+}
