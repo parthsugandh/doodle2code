@@ -1,5 +1,5 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
-import { cornerFor, edgeFor, isCorner, isUpright, spotAt, type Spot } from './dock'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
 import { EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
 import { SIZES, type Settings, type Tool } from './settings'
 
@@ -17,8 +17,23 @@ type Props = {
 }
 
 const SLOP = 6
-const THICK = 76
-const PILL = 148 // how long the tools are while you carry them along an edge
+const STEADY = 24 // move this far before the shape may change again, so it never flickers
+const CATCH_UP = 80 // ms; how gently the tools glide under your finger when picked up
+
+type Drag = {
+  pointerId: number
+  x: number // where the finger is now
+  y: number
+  startX: number
+  startY: number
+  gapX: number // from the finger to the middle of the tools, when picked up
+  gapY: number
+  pickedUp: number
+  turnedX: number // where the shape last changed
+  turnedY: number
+  to: Spot | null // null until it has really moved
+  frame: number
+}
 
 /**
  * The floating tools. Pick them up and they melt into a small pill under your finger,
@@ -27,149 +42,209 @@ const PILL = 148 // how long the tools are while you carry them along an edge
 export function Palette(props: Props) {
   const { tool, settings, tucked, onTool, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
-  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null)
-  const [carried, setCarried] = useState<{ x: number; y: number; to: Spot } | null>(null)
+  const mover = useRef<HTMLDivElement>(null)
+  const drag = useRef<Drag | null>(null)
+  const [carriedTo, setCarriedTo] = useState<Spot | null>(null)
+  const screen = useScreen()
 
-  const shown = carried?.to ?? (tucked ? cornerFor(spot) : spot)
+  const shown = carriedTo ?? (tucked ? cornerFor(spot) : spot)
   const small = isCorner(shown)
-  const closed = small || carried !== null
+  const closed = small || carriedTo !== null
+  const [restX, restY] = restingPlace(shown, screen)
+
+  // At rest, CSS glides the tools to their place. While you carry them, `follow` below
+  // moves them instead, without React and without CSS, so nothing sits between them and
+  // your finger.
+  useLayoutEffect(() => {
+    if (carriedTo === null) place(restX, restY)
+  }, [carriedTo, restX, restY])
+
+  useEffect(() => () => cancelAnimationFrame(drag.current?.frame ?? 0), [])
+
+  function place(x: number, y: number) {
+    if (mover.current) mover.current.style.transform = `translate3d(${x}px, ${y}px, 0)`
+  }
+
+  /** Runs once per screen refresh while you carry the tools. */
+  function follow(now: number) {
+    const d = drag.current
+    if (!d) return
+    // You pick the tools up anywhere along the bar. That gap to the middle melts away
+    // smoothly; what is left is exactly where your finger is.
+    const left = Math.exp(-(now - d.pickedUp) / CATCH_UP)
+    place(d.x + d.gapX * left, d.y + d.gapY * left)
+    d.frame = requestAnimationFrame(follow)
+  }
 
   function down(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current) return // a second finger changes nothing
     // Sliders and buttons keep their own touches; everything else is a handle.
     if (!small && (event.target as Element).closest('button, input')) return
-    start.current = { x: event.clientX, y: event.clientY, moved: false }
+    const { clientX: x, clientY: y, pointerId } = event
+    drag.current = {
+      pointerId,
+      ...{ x, y, startX: x, startY: y, turnedX: x, turnedY: y },
+      ...{ gapX: 0, gapY: 0, pickedUp: 0, to: null, frame: 0 },
+    }
     // Keep getting this finger's moves, even when a quick flick leaves the palette behind.
-    event.currentTarget.setPointerCapture(event.pointerId)
+    event.currentTarget.setPointerCapture(pointerId)
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
-    if (!start.current) return
-    const { clientX: x, clientY: y } = event
-    if (Math.hypot(x - start.current.x, y - start.current.y) > SLOP) start.current.moved = true
-    if (start.current.moved) setCarried({ x, y, to: spotAt(x, y, innerWidth, innerHeight) })
+    const d = drag.current
+    if (!d || d.pointerId !== event.pointerId) return
+    d.x = event.clientX
+    d.y = event.clientY
+    const to = spotAt(d.x, d.y, screen.width, screen.height)
+
+    if (d.to === null) {
+      if (Math.hypot(d.x - d.startX, d.y - d.startY) <= SLOP) return
+      // Start from where the tools are right now, even if they were still gliding.
+      const box = event.currentTarget.getBoundingClientRect()
+      d.gapX = box.left + box.width / 2 - d.x
+      d.gapY = box.top + box.height / 2 - d.y
+      d.pickedUp = performance.now()
+      if (mover.current) mover.current.style.transition = 'none'
+      follow(d.pickedUp)
+    } else if (to === d.to || Math.hypot(d.x - d.turnedX, d.y - d.turnedY) < STEADY) {
+      return
+    }
+    // Only a new shape needs React. That happens a few times per drag, not on every move.
+    Object.assign(d, { to, turnedX: d.x, turnedY: d.y })
+    setCarriedTo(to)
   }
 
   function up(event: PointerEvent<HTMLDivElement>) {
-    if (carried) onChange({ spot: carried.to })
-    else if (start.current && small && event.type === 'pointerup') onChange({ spot: edgeFor(spot) })
-    start.current = null
-    setCarried(null)
-  }
-
-  function carriedStyle() {
-    if (!carried) return undefined
-    const width = small || isUpright(shown) ? THICK : PILL
-    const height = isUpright(shown) ? PILL : THICK
-    return { width, height, left: carried.x - width / 2, top: carried.y - height / 2 }
+    const d = drag.current
+    if (!d || d.pointerId !== event.pointerId) return
+    cancelAnimationFrame(d.frame)
+    drag.current = null
+    if (mover.current) mover.current.style.transition = ''
+    if (d.to) onChange({ spot: d.to })
+    else if (small && event.type === 'pointerup') onChange({ spot: edgeFor(spot) })
+    setCarriedTo(null)
   }
 
   const [min, max] = SIZES[tool]
   const size = tool === 'pencil' ? settings.size : settings.eraser
 
   return (
-    <div
-      className={`palette glass at-${shown}${closed ? ' closed' : ''}${carried ? ' carried' : ''}`}
-      style={carriedStyle()}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-    >
-      <button
-        type="button"
-        className="palette-held"
-        aria-label="Open the tools"
-        inert={!closed}
-        // Taps are handled above, with the dragging. This is for a keyboard or VoiceOver.
-        onClick={(event) => event.detail === 0 && onChange({ spot: edgeFor(spot) })}
+    <div ref={mover} className="mover">
+      <div
+        className={`palette glass at-${shown}${closed ? ' closed' : ''}${carriedTo ? ' carried' : ''}`}
+        style={sizeAt(shown, screen, carriedTo !== null)}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
       >
-        <span className="held-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
-        {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
-      </button>
+        <button
+          type="button"
+          className="palette-held"
+          aria-label="Open the tools"
+          inert={!closed}
+          // Taps are handled above, with the dragging. This is for a keyboard or VoiceOver.
+          onClick={(event) => event.detail === 0 && onChange({ spot: edgeFor(spot) })}
+        >
+          <span className="held-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
+          {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
+        </button>
 
-      <div className={isUpright(carried?.to ?? spot) ? 'palette-tools upright' : 'palette-tools'}
-        role="toolbar"
-        aria-label="Tools"
-        inert={closed}
-      >
-        <span className="grabber" />
-        <div className="pair">
-          <PlainButton label="Undo" disabled={!props.canUndo} onClick={props.onUndo}>
-            <UndoIcon />
-          </PlainButton>
-          <PlainButton label="Redo" disabled={!props.canRedo} onClick={props.onRedo}>
-            <RedoIcon />
-          </PlainButton>
-        </div>
+        <div className={isUpright(carriedTo ?? spot) ? 'palette-tools upright' : 'palette-tools'}
+          role="toolbar"
+          aria-label="Tools"
+          inert={closed}
+        >
+          <span className="grabber" />
+          <div className="pair">
+            <PlainButton label="Undo" disabled={!props.canUndo} onClick={props.onUndo}>
+              <UndoIcon />
+            </PlainButton>
+            <PlainButton label="Redo" disabled={!props.canRedo} onClick={props.onRedo}>
+              <RedoIcon />
+            </PlainButton>
+          </div>
 
-        <div className="stand">
-          <button
-            type="button"
-            aria-label="Pencil"
-            aria-pressed={tool === 'pencil'}
-            onClick={() => onTool('pencil')}
-          >
-            <PencilTool color={color} />
-          </button>
-          <button
-            type="button"
-            aria-label="Eraser"
-            aria-pressed={tool === 'eraser'}
-            onClick={() => onTool('eraser')}
-          >
-            <EraserTool />
-          </button>
-        </div>
-
-        <span className="wedge-room">
-          <input
-            type="range"
-            className="wedge"
-            aria-label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
-            min={min}
-            max={max}
-            value={size}
-            onChange={(event) => {
-              const value = Number(event.target.value)
-              onChange(tool === 'pencil' ? { size: value } : { eraser: value })
-            }}
-          />
-        </span>
-
-        <div className="swatches">
-          {colors.map((swatch) => (
+          <div className="stand">
             <button
-              key={swatch}
               type="button"
-              className="swatch"
-              aria-label={`Color ${swatch}`}
-              aria-pressed={tool === 'pencil' && swatch === color}
-              style={{ color: swatch }}
-              onClick={() => {
-                onTool('pencil')
-                onChange({ color: swatch })
+              aria-label="Pencil"
+              aria-pressed={tool === 'pencil'}
+              onClick={() => onTool('pencil')}
+            >
+              <PencilTool color={color} />
+            </button>
+            <button
+              type="button"
+              aria-label="Eraser"
+              aria-pressed={tool === 'eraser'}
+              onClick={() => onTool('eraser')}
+            >
+              <EraserTool />
+            </button>
+          </div>
+
+          <span className="wedge-room">
+            <input
+              type="range"
+              className="wedge"
+              aria-label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
+              min={min}
+              max={max}
+              value={size}
+              onChange={(event) => {
+                const value = Number(event.target.value)
+                onChange(tool === 'pencil' ? { size: value } : { eraser: value })
               }}
             />
-          ))}
-          <button
-            type="button"
-            className="swatch more"
-            aria-label="More colors"
-            aria-pressed={tool === 'pencil' && !colors.includes(color)}
-            style={{ color }}
-            onClick={(event) => {
-              onTool('pencil')
-              onMoreColors(event.currentTarget.getBoundingClientRect())
-            }}
-          />
-        </div>
+          </span>
 
-        <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
-          <ShrinkIcon />
-        </PlainButton>
+          <div className="swatches">
+            {colors.map((swatch) => (
+              <button
+                key={swatch}
+                type="button"
+                className="swatch"
+                aria-label={`Color ${swatch}`}
+                aria-pressed={tool === 'pencil' && swatch === color}
+                style={{ color: swatch }}
+                onClick={() => {
+                  onTool('pencil')
+                  onChange({ color: swatch })
+                }}
+              />
+            ))}
+            <button
+              type="button"
+              className="swatch more"
+              aria-label="More colors"
+              aria-pressed={tool === 'pencil' && !colors.includes(color)}
+              style={{ color }}
+              onClick={(event) => {
+                onTool('pencil')
+                onMoreColors(event.currentTarget.getBoundingClientRect())
+              }}
+            />
+          </div>
+
+          <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
+            <ShrinkIcon />
+          </PlainButton>
+        </div>
       </div>
     </div>
   )
+}
+
+/** The size of the window, kept up to date when the iPad turns. */
+function useScreen() {
+  const [screen, setScreen] = useState({ width: innerWidth, height: innerHeight })
+  useEffect(() => {
+    const measure = () => setScreen({ width: innerWidth, height: innerHeight })
+    addEventListener('resize', measure)
+    return () => removeEventListener('resize', measure)
+  }, [])
+  return screen
 }
 
 export function PlainButton(props: {

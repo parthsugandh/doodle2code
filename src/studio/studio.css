@@ -145,67 +145,38 @@
   display: none;
 }
 
-/* The tools */
-.palette {
-  --long: min(660px, 100vw - 24px);
-  --tall: min(600px, 100dvh - 108px);
+/* The tools. The mover is a point that says where their middle is; the palette grows and
+   shrinks around it. So changing shape never pulls the tools away from your finger. */
+.mover {
+  --glide: cubic-bezier(0.22, 1, 0.36, 1); /* sets off at once, then settles softly */
   position: absolute;
+  top: 0;
+  left: 0;
   z-index: 6;
-  top: calc(100dvh - 96px);
-  left: calc(50% - var(--long) / 2);
-  width: var(--long);
-  height: 76px;
+  width: 0;
+  height: 0;
+  transition: transform 0.7s var(--glide);
+  will-change: transform;
+}
+
+.palette {
+  position: absolute;
   overflow: hidden;
   border-radius: 38px;
   touch-action: none; /* dragging it never scrolls the page */
+  translate: -50% -50%;
   transition:
-    top 0.55s var(--spring),
-    left 0.55s var(--spring),
-    width 0.55s var(--spring),
-    height 0.55s var(--spring),
-    scale 0.4s var(--spring);
+    width 0.6s var(--glide),
+    height 0.6s var(--glide),
+    scale 0.4s var(--glide);
 }
 
-.palette.at-top,
-.palette.at-top-left,
-.palette.at-top-right {
-  top: 76px;
-}
-
-.palette.at-left,
-.palette.at-right {
-  top: calc(84px + (100dvh - 108px - var(--tall)) / 2);
-  left: 20px;
-  width: 76px;
-  height: var(--tall);
-}
-
-.palette.at-right {
-  left: calc(100% - 96px);
-}
-
-.palette.at-top-left,
-.palette.at-top-right,
-.palette.at-bottom-left,
-.palette.at-bottom-right {
-  left: 20px;
-  width: 76px;
-}
-
-.palette.at-top-right,
-.palette.at-bottom-right {
-  left: calc(100% - 96px);
-}
-
-/* Under your finger it trails by a hair, which hides the jump when you pick it up. */
+/* Blurring the page behind something that moves is heavy work, so skip it while carried. */
 .palette.carried {
-  scale: 1.08;
-  transition:
-    top 0.14s ease-out,
-    left 0.14s ease-out,
-    width 0.4s var(--spring),
-    height 0.4s var(--spring),
-    scale 0.4s var(--spring);
+  background: #f7f9fff5;
+  scale: 1.04;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .palette-held,
@@ -233,7 +204,7 @@
   gap: 16px;
   align-items: center;
   justify-content: space-between;
-  width: var(--long);
+  width: min(660px, 100vw - 24px);
   padding: 0 20px;
   translate: -50%;
 }
@@ -244,7 +215,7 @@
   flex-direction: column;
   gap: 8px;
   width: 76px;
-  height: var(--tall);
+  height: min(600px, 100dvh - 108px);
   padding: 18px 0 14px;
   translate: 0 -50%;
 }
@@ -290,7 +261,7 @@
   left: calc(50% - 16px);
   width: 32px;
   filter: drop-shadow(0 4px 5px #14161c40);
-  transition: rotate 0.5s var(--spring);
+  transition: rotate 0.6s var(--glide);
 }
 
 /* The tool points at the page, wherever the palette stands. */
@@ -630,6 +601,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mover,
   .palette,
   .tool-art {
     transition: none;

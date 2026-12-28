@@ -38,3 +38,29 @@ export function edgeFor(spot: Spot): Edge {
   if (!isCorner(spot)) return spot
   return spot.startsWith('top') ? 'top' : 'bottom'
 }
+
+const THICK = 76
+const PILL = 148 // how long the tools are while you carry them along an edge
+const GAP = 20 // between the tools and the edge of the screen
+const HEADER = 76 // the logo and "Try it" are above this
+
+type Size = { width: number; height: number }
+
+/** How big the tools are. Carried, they are a small pill that shows how they will land. */
+export function sizeAt(spot: Spot, screen: Size, carried: boolean): Size {
+  if (isCorner(spot)) return { width: THICK, height: THICK }
+  if (isUpright(spot)) {
+    return { width: THICK, height: carried ? PILL : Math.min(600, screen.height - HEADER - 32) }
+  }
+  return { width: carried ? PILL : Math.min(660, screen.width - 24), height: THICK }
+}
+
+/** Where the middle of the tools rests. */
+export function restingPlace(spot: Spot, screen: Size): [x: number, y: number] {
+  const near = GAP + THICK / 2
+  let x = screen.width / 2
+  if (spot.endsWith('left')) x = near
+  if (spot.endsWith('right')) x = screen.width - near
+  if (isUpright(spot)) return [x, (HEADER + screen.height - 12) / 2]
+  return [x, spot.startsWith('top') ? HEADER + THICK / 2 : screen.height - near]
+}
