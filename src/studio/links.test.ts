@@ -25,7 +25,7 @@ describe('linking', () => {
   it('links something that was already on the slide, and takes it off again', () => {
     const linked = setLink(SAMPLE_SITE, logo, 'slide-3')
     expect(linkOf(linked, logo)).toBe('slide-3')
-    expect(linkName(linked, linkOf(linked, logo))).toBe('How we work')
+    expect(linkName(linked, linkOf(linked, logo))).toBe('About us')
     expect(linkOf(setLink(linked, logo, null), logo)).toBeNull()
   })
 

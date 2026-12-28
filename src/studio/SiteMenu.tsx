@@ -55,7 +55,7 @@ export function SiteMenu(props: Props) {
           Start from empty
         </button>
         <button type="button" className="menu-row" onClick={onSample}>
-          Start from the pottery sample
+          Start from the sample
         </button>
       </div>
       <p className="note">This replaces your website. Undo brings it back until you leave.</p>

@@ -1,7 +1,7 @@
 import { get, set } from 'idb-keyval'
 import { useEffect, useRef, useState } from 'react'
 import { tidyPictures } from './pictures'
-import { picturesIn, SAMPLE_SITE, type Site } from './site'
+import { picturesIn, renewNames, SAMPLE_SITE, type Site } from './site'
 import { idsAfter } from './things'
 
 const KEY = 'doodle2code.site'
@@ -23,7 +23,7 @@ export async function openSite(): Promise<Opened> {
     tidyPictures(picturesIn(saved.site)).catch(() => {}) // no hurry; it can wait for next time
     // Work saved before looks existed does not say which one it has.
     const things = saved.site.things.map((t) => ({ ...t, look: t.look ?? 'flat' }))
-    return { site: { ...saved.site, things }, safe: true }
+    return { site: renewNames({ ...saved.site, things }), safe: true }
   } catch {
     return { site: SAMPLE_SITE, safe: false } // storage is turned off, for example
   }

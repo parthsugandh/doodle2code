@@ -1,4 +1,4 @@
-import { PAGE_PARTS, type PagePart } from '../page/parts'
+import { OLD_NAMES, PAGE_PARTS, type PagePart } from '../page/parts'
 import { copyThing, placeOf, type Thing } from './things'
 
 /**
@@ -44,6 +44,15 @@ export const SAMPLE_SITE: Site = {
     starts: i === 0,
   })),
   things: [],
+}
+
+/** Slides that still have the name an older sample gave them get the new one. Yours stay. */
+export function renewNames(site: Site): Site {
+  const renew = (slide: Slide) =>
+    slide.ground !== 'empty' && slide.name === OLD_NAMES[slide.ground]
+      ? { ...slide, name: PAGE_PARTS[slide.ground] }
+      : slide
+  return { ...site, slides: site.slides.map(renew) }
 }
 
 export const EMPTY_SITE: Site = {
