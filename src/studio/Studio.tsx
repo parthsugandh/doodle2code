@@ -12,13 +12,14 @@ import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
 import { isUpright } from './dock'
 import { PictureIcon, PlayIcon, WordsIcon } from './icons'
+import { openOwnFonts } from './ownFonts'
 import { addPicture } from './pictures'
 import { Popover } from '../draw/Popover'
 import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
 import { pickCircled } from './circle'
-import { fontReady, fontStyle, type FontName } from './fonts'
+import { fontReady, fontStyle, widestWords, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
 import { LinkTo } from './LinkTo'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
@@ -43,7 +44,7 @@ import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, createContent, kindOf, KINDS, thingAt, type Content, type Thing } from './things'
+import { addStroke, createContent, kindOf, KINDS, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
 import { Website } from './Website'
@@ -328,7 +329,7 @@ export function Studio({ opened }: { opened: Opened }) {
   function write(thing: Thing, part: Partial<Words>, gesture?: string) {
     if (thing.content?.type !== 'text') return
     const content = { ...thing.content, ...part }
-    changeThing({ ...thing, content: { ...content, ...sizeOfText(content) } }, gesture)
+    changeThing(refit(thing, { ...content, ...sizeOfText(content) }), gesture)
   }
 
   /** Gives words the room their letters need, once the font is there. */
@@ -341,15 +342,24 @@ export function Studio({ opened }: { opened: Opened }) {
         const size = sizeOfText(content)
         const same = size.width === content.width && size.height === content.height
         if (same && Object.keys(part).length === 0) return all
-        return { ...all, things: all.things.map((t) => (t === thing ? { ...t, content: { ...content, ...size } } : t)) }
+        // A size you choose is the real one, so it replaces how far the words were stretched.
+        const fitted = refit(thing, { ...content, ...size }, part.size ? 1 : thing.scale)
+        return { ...all, things: all.things.map((t) => (t === thing ? fitted : t)) }
       }, gesture),
     [update],
   )
-  async function pickFont(thing: Thing, face: FontName) {
+  /** Changes how words look, once the font that takes is there. */
+  async function restyle(thing: Thing, part: Partial<WordStyle>) {
     if (thing.content?.type !== 'text') return
-    await fontReady({ ...thing.content, face })
-    fitWords(thing.id, { face })
+    // Tapping + a few times is one step to undo.
+    const gesture = part.size ? `size ${writing.current}` : undefined
+    await fontReady({ ...thing.content, ...part })
+    fitWords(thing.id, part, gesture)
   }
+
+  useEffect(() => {
+    openOwnFonts()
+  }, [])
 
   // Letters of another alphabet are a separate file, which only loads when you type the first one.
   const writtenId = written?.id
@@ -643,8 +653,9 @@ export function Studio({ opened }: { opened: Opened }) {
               palette={settings}
               onPresets={(presets) => change({ presets })}
               onWords={(text) => write(written, { text }, `write ${writing.current}`)}
-              onStyle={(part) => write(written, part, part.color && `color ${writing.current}`)}
-              onFont={(face) => pickFont(written, face)}
+              scale={written.scale}
+              onStyle={(part) => restyle(written, part)}
+              onColor={(color) => write(written, { color }, `color ${writing.current}`)}
               onDelete={() => {
                 removeThing(written.id)
                 setChanging(null)
@@ -779,10 +790,10 @@ function middleOfView(slideHeight: number): Point {
 type Words = Extract<Content, { type: 'text' }>
 
 /** How much room words take, measured with the real letters. */
-function sizeOfText({ text, font, face }: Pick<Words, 'text' | 'font' | 'face'>) {
+function sizeOfText({ text, ...look }: WordStyle & { text: string }) {
   const ruler = document.createElement('span')
-  ruler.className = `text text-${font} text-ruler`
-  Object.assign(ruler.style, fontStyle({ font, face }))
+  ruler.className = `text text-${look.font} text-ruler`
+  Object.assign(ruler.style, fontStyle(look), { maxWidth: `${widestWords(look)}px` })
   // A last empty line only counts when something is on it.
   ruler.textContent = text.endsWith('\n') || text === '' ? `${text}\u200b` : text
   document.querySelector('.studio')!.append(ruler)

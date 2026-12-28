@@ -14,6 +14,7 @@
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@fontsource-variable/cabin": "^6.0.1",
+    "@fontsource-variable/caveat": "^6.0.1",
     "@fontsource-variable/eb-garamond": "^6.0.1",
     "@fontsource-variable/fredoka": "^6.0.0",
     "@fontsource-variable/hanken-grotesk": "^6.0.1",

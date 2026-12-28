@@ -14,6 +14,7 @@ import {
   faceOf,
   kindOf,
   placeOf,
+  refit,
   resize,
   thingAt,
   wordsStyle,
@@ -198,5 +199,22 @@ describe('pictures and words', () => {
   it('can lie behind the rest', () => {
     const behind = { ...picture, content: { ...picture.content!, behind: true } } as Thing
     expect([kindOf(picture), kindOf(behind)]).toEqual(['icon', 'box'])
+  })
+})
+
+describe('words that change size', () => {
+  const words = { type: 'text' as const, text: 'Hi', font: 'heading' as const, color: '#000', width: 100, height: 60 }
+  const at = (x: number, align?: 'left' | 'center' | 'right') => createContent({ ...words, align }, 'slide-1', [x, 200])
+  const grow = (thing: Thing, width: number) => placeOf(refit(thing, { ...words, ...(thing.content as typeof words), width }))
+
+  it('stay put on the side they line up with', () => {
+    expect(grow(at(400), 200).left).toBe(350)
+    expect(grow(at(400, 'center'), 200).left).toBe(300)
+    expect(grow(at(400, 'right'), 200).left).toBe(250)
+  })
+
+  it('do not slide off the page, unless you put them there', () => {
+    expect(grow(at(950), 300).left).toBe(724)
+    expect(grow(at(1000), 300).left).toBe(950)
   })
 })

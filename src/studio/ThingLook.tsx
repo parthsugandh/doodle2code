@@ -13,9 +13,9 @@ export function ThingLook(props: LookProps) {
   const { content, scale } = props.thing
   if (!content) return <Drawing {...props} />
   if (content.type === 'picture') return <Photo file={content.file} about={content.about} />
-  const { text, font, face, color, width } = content
+  const { text, font, color, width } = content
   return (
-    <span className={`text text-${font}`} style={{ ...fontStyle({ font, face }), color, width, transform: `scale(${scale})` }}>
+    <span className={`text text-${font}`} style={{ ...fontStyle(content), color, width, transform: `scale(${scale})` }}>
       {text}
     </span>
   )

@@ -1,15 +1,27 @@
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/bodoni-moda'
+import '@fontsource-variable/bodoni-moda/wght-italic.css'
 import '@fontsource-variable/cabin'
+import '@fontsource-variable/cabin/wght-italic.css'
+import '@fontsource-variable/caveat'
 import '@fontsource-variable/eb-garamond'
+import '@fontsource-variable/eb-garamond/wght-italic.css'
 import '@fontsource-variable/fredoka'
+import '@fontsource-variable/hanken-grotesk/wght-italic.css'
 import '@fontsource-variable/inter'
+import '@fontsource-variable/inter/wght-italic.css'
 import '@fontsource-variable/jost'
+import '@fontsource-variable/jost/wght-italic.css'
 import '@fontsource-variable/libre-baskerville'
+import '@fontsource-variable/libre-baskerville/wght-italic.css'
 import '@fontsource-variable/lora'
+import '@fontsource-variable/lora/wght-italic.css'
 import '@fontsource-variable/nunito-sans'
+import '@fontsource-variable/nunito-sans/wght-italic.css'
 import '@fontsource-variable/playfair-display'
+import '@fontsource-variable/playfair-display/wght-italic.css'
 import '@fontsource-variable/rokkitt'
+import '@fontsource-variable/rokkitt/wght-italic.css'
 import '@fontsource-variable/space-grotesk'
 import '@fontsource-variable/syne'
 import '@fontsource/anton'
@@ -17,9 +29,13 @@ import '@fontsource/great-vibes'
 import '@fontsource/pacifico'
 import '@fontsource/patrick-hand'
 import '@fontsource/permanent-marker'
+import '@fontsource/poppins/400-italic.css'
 import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/600-italic.css'
 import '@fontsource/poppins/600.css'
+import '@fontsource/space-mono/400-italic.css'
 import '@fontsource/space-mono/400.css'
+import '@fontsource/space-mono/700-italic.css'
 import '@fontsource/space-mono/700.css'
 import '@fontsource/special-elite'
 
@@ -51,35 +67,95 @@ export const FONTS = {
   rokkitt: { name: 'Rokkitt', family: "'Rokkitt Variable', Rockwell, serif", heading: 700, body: 400 },
   fredoka: { name: 'Fredoka', family: "'Fredoka Variable', system-ui, sans-serif", heading: 600, body: 400 },
   patrick: { name: 'Patrick', family: "'Patrick Hand', cursive", heading: 400, body: 400 },
-  caveat: { name: 'Caveat', family: 'Caveat, cursive', heading: 600, body: 600 },
+  caveat: { name: 'Caveat', family: "'Caveat Variable', cursive", heading: 600, body: 600 },
   marker: { name: 'Marker', family: "'Permanent Marker', cursive", heading: 400, body: 400 },
   pacifico: { name: 'Pacifico', family: 'Pacifico, cursive', heading: 400, body: 400, tall: true },
   vibes: { name: 'Great Vibes', family: "'Great Vibes', cursive", heading: 400, body: 400, tall: true },
   typewriter: { name: 'Typewriter', family: "'Special Elite', monospace", heading: 400, body: 400 },
   mono: { name: 'Mono', family: "'Space Mono', monospace", heading: 700, body: 400 },
 } satisfies Record<string, Font>
-export type FontName = keyof typeof FONTS
+type AppFont = keyof typeof FONTS
+export type FontName = AppFont | `own:${string}` // one you added, by its name
 
-type Styled = { font: 'heading' | 'body'; face?: FontName }
+/** The name of a font you added, or undefined for one of the app. */
+export const ownName = (face: FontName) => (face.startsWith('own:') ? face.slice(4) : undefined)
 
-/** Until you pick a font, a heading and a text each have their own. */
-export function faceOfWords({ font, face }: Styled): FontName {
-  if (face && face in FONTS) return face
-  return font === 'heading' ? 'marcellus' : 'hanken'
+/** A name that is safe in CSS, whatever the font is called. */
+export const cssNameOf = (family: string) =>
+  `own-${[...family].map((c) => (/[a-z0-9]/i.test(c) ? c : `_${c.codePointAt(0)!.toString(36)}_`)).join('')}`
+
+/** How words look. Anything you did not choose is left out, and follows from the font. */
+export type WordStyle = {
+  font: 'heading' | 'body'
+  face?: FontName
+  size?: number // in page units
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+  align?: 'left' | 'center' | 'right'
 }
 
-export function fontStyle(words: Styled): CSSProperties {
-  const font: Font = FONTS[faceOfWords(words)]
+const REGULAR = 400
+const BOLD = 700
+const SIZES = { heading: 64, body: 22 } // the same as in studio.css
+export const SMALLEST_WORDS = 8
+export const BIGGEST_WORDS = 300
+const STEPS = [8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 200, 250, 300]
+
+/** Until you pick a font, a heading and a text each have their own. */
+export function faceOfWords({ font, face }: WordStyle): FontName {
+  if (face && (face in FONTS || ownName(face))) return face
+  return usualFace(font)
+}
+
+const usualFace = (font: WordStyle['font']): AppFont => (font === 'heading' ? 'marcellus' : 'hanken')
+
+function fontOf(words: WordStyle): Font {
+  const face = faceOfWords(words)
+  const own = ownName(face)
+  if (own === undefined) return FONTS[face as AppFont]
+  // If it is ever removed, the words look the way they would without it.
+  return { name: own, family: `${cssNameOf(own)}, ${FONTS[usualFace(words.font)].family}`, heading: 400, body: 400 }
+}
+
+/** Many headings are bold from the start, so the button has to show that too. */
+export function isBold(words: WordStyle): boolean {
+  return words.bold ?? fontOf(words)[words.font] > 500
+}
+
+export function sizeOfWords({ font, size }: WordStyle): number {
+  return size ?? SIZES[font]
+}
+
+/** How wide words get before they go on on a new line. Bigger words get more room, up to nearly the whole page. */
+export function widestWords(words: WordStyle): number {
+  return Math.min(960, Math.max(760, (760 * sizeOfWords(words)) / SIZES[words.font]))
+}
+
+/** The next size up or down in a list that grows with the size, as in other apps. */
+export function nextSize(size: number, up: boolean): number {
+  return (up ? STEPS.find((s) => s > size) : STEPS.findLast((s) => s < size)) ?? size
+}
+
+export function fontStyle(words: WordStyle): CSSProperties {
+  const font = fontOf(words)
+  const lines = [words.underline && 'underline', words.strike && 'line-through'].filter(Boolean).join(' ')
+  const weight = words.bold === undefined ? font[words.font] : words.bold ? Math.max(BOLD, font.heading) : REGULAR
   return {
     fontFamily: font.family,
-    fontWeight: font[words.font],
+    fontWeight: weight,
+    ...(words.italic && { fontStyle: 'italic' }),
+    ...(words.size && { fontSize: `${words.size}px` }),
+    ...(words.align && { textAlign: words.align }),
+    ...(lines && { textDecorationLine: lines }),
     ...(font.tall && words.font === 'heading' && { lineHeight: 1.4 }),
   }
 }
 
 /** Waits until the letters are there, because only then can they be measured. */
-export async function fontReady(words: Styled & { text: string }) {
-  const { fontFamily, fontWeight } = fontStyle(words)
+export async function fontReady(words: WordStyle & { text: string }) {
+  const { fontFamily, fontWeight, fontStyle: slant = 'normal' } = fontStyle(words)
   // Offline, it goes on with the font that the browser shows instead.
-  await document.fonts.load(`${fontWeight} 20px ${fontFamily}`, words.text || 'a').catch(() => {})
+  await document.fonts.load(`${slant} ${fontWeight} 20px ${fontFamily}`, words.text || 'a').catch(() => {})
 }

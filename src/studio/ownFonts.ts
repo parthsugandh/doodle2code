@@ -1,0 +1,170 @@
+import { createStore, delMany, set, values } from 'idb-keyval'
+import { useSyncExternalStore } from 'react'
+import { cssNameOf } from './fonts'
+import { unzip } from './unzip'
+
+/** Fonts you add yourself. Like your pictures, they stay on this device. */
+const store = () => (opened ??= createStore('doodle2code-fonts', 'fonts'))
+let opened: ReturnType<typeof createStore> | undefined
+
+const FONT_FILE = /\.(ttf|otf|woff2?)$/i
+const ZIP = /\.zip$/i
+export const FONT_FILES = '.ttf,.otf,.woff,.woff2,.zip'
+const LARGEST = 25_000_000 // bytes; fonts with thousands of Chinese letters come close
+
+type Cut = { family: string; weight: string; italic: boolean } // one font often comes as a file for each
+type Kept = Cut & { bytes: ArrayBuffer }
+
+const WEIGHTS: [RegExp, string][] = [
+  [/(extra|ultra)[ _-]?light$/i, '200'],
+  [/(semi|demi)[ _-]?bold$/i, '600'],
+  [/(extra|ultra)[ _-]?bold$/i, '800'],
+  [/(thin|hairline)$/i, '100'],
+  [/light$/i, '300'],
+  [/(regular|normal)$/i, '400'],
+  [/medium$/i, '500'],
+  [/bold$/i, '700'],
+  [/(black|heavy)$/i, '900'],
+]
+const ANY_WEIGHT = '100 900'
+
+/** "Open_Sans-BoldItalic.ttf" is the bold, slanted part of Open Sans. */
+export function readFileName(path: string): Cut {
+  const file = path.split('/').pop()!.replace(/\.\w+$/, '').replace(/ ?\(\d+\)$/, '')
+  const variable = /variable|\[.*\]|[_-]VF\b/i.test(file)
+  const plain = file.replace(/[ _-]*(variable(font)?.*|\[.*\]|VF)$/i, '')
+  // How it looks is said after a dash, a space, or a capital letter: BoldItalic, not Kobold.
+  const [, start, end = ''] = /^(.+?)[ _-]+((?:[a-z]+[ _-]?)+)$/i.exec(plain) ?? [undefined, plain]
+  let rest = start
+  let style = end
+  let italic = false
+  let weight = '400'
+  const slanted = style.replace(/[ _-]*(italic|oblique)$/i, '')
+  if (slanted !== style) {
+    italic = true
+    style = slanted
+  }
+  for (const [words, value] of WEIGHTS) {
+    const at = style.search(words)
+    if (at < 0 || !(at === 0 || /[ _-]/.test(style[at - 1]) || /[A-Z]/.test(style[at]))) continue
+    weight = value
+    style = style.slice(0, at)
+    break
+  }
+  if (style) rest += ` ${style}` // the rest was part of its name after all
+  const family = rest.replace(/["\\]/g, '').replace(/[ _-]+/g, ' ').trim()
+  return { family: family || 'My font', weight: variable ? ANY_WEIGHT : weight, italic }
+}
+
+/** A zip can hold dozens of weights. A variable font has them all; else regular and bold are what the buttons use. */
+export function worthKeeping<T extends Cut>(cuts: T[]): T[] {
+  const variable = cuts.filter((cut) => cut.weight === ANY_WEIGHT)
+  if (variable.length > 0) return variable
+  const usual = cuts.filter((cut) => cut.weight === '400' || cut.weight === '700')
+  return usual.length > 0 ? usual : cuts
+}
+
+let families: string[] = []
+const watchers = new Set<() => void>()
+const faces = new Map<string, FontFace>()
+
+const keyOf = ({ family, weight, italic }: Cut) => `${family}|${weight}|${italic ? 'italic' : 'normal'}`
+
+/** Fails if the browser cannot read it as a font. */
+async function show(font: Kept) {
+  const face = new FontFace(cssNameOf(font.family), font.bytes, {
+    weight: font.weight,
+    style: font.italic ? 'italic' : 'normal',
+  })
+  await face.load()
+  const old = faces.get(keyOf(font))
+  if (old) document.fonts.delete(old)
+  document.fonts.add(face)
+  faces.set(keyOf(font), face)
+  if (!families.includes(font.family)) families = [...families, font.family].sort((a, b) => a.localeCompare(b))
+}
+
+const tell = () => watchers.forEach((watcher) => watcher())
+
+let starting: Promise<void> | undefined
+/** Gets the fonts from last time ready. */
+export function openOwnFonts() {
+  return (starting ??= readKept().then(async (kept) => {
+    await Promise.allSettled(kept.map(show))
+    tell()
+  }))
+}
+
+// With storage turned off, even asking for it throws. That must not take the app down.
+async function readKept(): Promise<Kept[]> {
+  try {
+    return await values<Kept>(store())
+  } catch {
+    return []
+  }
+}
+
+async function keep(font: Kept): Promise<boolean> {
+  try {
+    await set(keyOf(font), font, store())
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function useOwnFonts() {
+  return useSyncExternalStore(
+    (watcher) => {
+      watchers.add(watcher)
+      return () => watchers.delete(watcher)
+    },
+    () => families,
+  )
+}
+
+async function fontsIn(file: File): Promise<Kept[]> {
+  if (file.size > LARGEST * 4) return []
+  const bytes = await file.arrayBuffer()
+  if (!ZIP.test(file.name)) return [{ ...readFileName(file.name), bytes }]
+  const inside = unzip(bytes)
+    .filter(({ name, size }) => FONT_FILE.test(name) && !/(^|\/)(__MACOSX|\.)/.test(name) && size <= LARGEST)
+    .map((entry) => ({ ...readFileName(entry.name), entry }))
+  return Promise.all(
+    worthKeeping(inside).map(async ({ entry, ...cut }) => ({ ...cut, bytes: await entry.read() })),
+  )
+}
+
+/** Adds font files, or zips with fonts in them. Says which fonts came out, and whether they will still be here next time. */
+export async function addFonts(files: File[]): Promise<{ added: string[]; saved: boolean }> {
+  const added = new Set<string>()
+  let saved = true
+  for (const file of files) {
+    for (const font of await fontsIn(file).catch(() => [])) {
+      try {
+        await show(font)
+      } catch {
+        continue // not a font after all
+      }
+      added.add(font.family)
+      saved = (await keep(font)) && saved
+    }
+  }
+  tell()
+  return { added: [...added], saved }
+}
+
+export async function removeFont(family: string) {
+  const keys = [...faces.keys()].filter((key) => key.startsWith(`${family}|`))
+  for (const key of keys) {
+    document.fonts.delete(faces.get(key)!)
+    faces.delete(key)
+  }
+  families = families.filter((name) => name !== family)
+  tell()
+  try {
+    await delMany(keys, store())
+  } catch {
+    // Nothing was kept, so there is nothing to take out.
+  }
+}

@@ -37,7 +37,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. The logo that floats over the website works the same way. |
-| Pictures and words | Add your own photos and text, in one of 24 fonts and any color. Tap the sample's words or pictures to replace them with yours. |
+| Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
@@ -145,6 +145,8 @@ Safari may clear a site's data if you have not opened it for a week.
 - [ ] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
 - [ ] Words can be added, and the sample's words and pictures can be changed
 - [x] Every font shows up in Safari, and the frame fits around the words
+- [ ] Size, bold, italic, underline, strikethrough and alignment work, also with the iPad keyboard open
+- [ ] Your own font can be added from Files, as a font or a zip, and is still there after closing Safari
 - [ ] Both can be deleted: with the bin, with the eraser, or with Remove while you write
 
 **The home site is built** and waiting for its iPad test. It is at `/`, and the drawing app is at `/draw/`:

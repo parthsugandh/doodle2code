@@ -2,7 +2,7 @@ import { readableOn } from '../draw/color'
 import { createStroke, strokeIdsAfter, type DrawnStroke, type StrokeStyle } from '../draw/drawing'
 import { erase } from '../draw/erase'
 import { addShape, outlineOf, type Finish } from '../draw/shapes'
-import type { FontName } from './fonts'
+import type { WordStyle } from './fonts'
 import type { InkPoint } from '../ink/stroke'
 import { areaOf, boundsOf, type Point } from '../shape/geometry'
 import { joinStrokes } from '../shape/joinStrokes'
@@ -28,7 +28,7 @@ export type Look = keyof typeof LOOKS
 /** Things you add instead of draw: a picture of your own, or words. Sizes are in page units. */
 export type Content = { width: number; height: number } & (
   | { type: 'picture'; file: string; about: string; behind: boolean }
-  | { type: 'text'; text: string; font: 'heading' | 'body'; face?: FontName; color: string }
+  | ({ type: 'text'; text: string; color: string } & WordStyle)
 )
 
 /**
@@ -296,4 +296,17 @@ export function resize(thing: Thing, wantedScale: number): Thing {
     x: thing.x + box.left * (thing.scale - scale),
     y: thing.y + box.top * (thing.scale - scale),
   }
+}
+
+const PAGE_WIDTH = 1024 // the same as in PageFrame
+
+/** Words that grow or shrink stay put on the side they line up with, and do not slide off the page. */
+export function refit(thing: Thing, content: Extract<Content, { type: 'text' }>, scale = thing.scale): Thing {
+  const before = placeOf(thing)
+  const grown = content.width * scale - before.width
+  const share = { left: 0, center: 0.5, right: 1 }[content.align ?? 'left']
+  const x = thing.x - grown * share
+  const wasOnPage = before.left >= 0 && before.left + before.width <= PAGE_WIDTH
+  const furthest = Math.max(0, PAGE_WIDTH - content.width * scale)
+  return { ...thing, content, scale, x: wasOnPage ? Math.min(Math.max(0, x), furthest) : x }
 }

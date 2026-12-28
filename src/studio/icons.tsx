@@ -23,6 +23,9 @@ export const IconIcon = () => (
 )
 export const BoxIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /></Icon>
 export const WordsIcon = () => <Icon><path d="M5 7V5h14v2M12 5v14M9.5 19h5" /></Icon>
+export const AlignLeftIcon = () => <Icon><path d="M4 6h16M4 12h10M4 18h13" /></Icon>
+export const AlignCenterIcon = () => <Icon><path d="M4 6h16M7 12h10M5.5 18h13" /></Icon>
+export const AlignRightIcon = () => <Icon><path d="M4 6h16M10 12h10M7 18h13" /></Icon>
 export const FinishIcon = () => <Icon><path d="M3 15c2.5-7 5-8.5 6.5-5.5S12 18 14.5 14 18 7 21 9" /></Icon>
 export const MotionIcon = () => (
   <Icon>
