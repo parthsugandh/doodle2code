@@ -13,7 +13,12 @@ export const SlidePicture = memo(
   function SlidePicture(props: Props) {
     return (
       <div className="miniature" inert>
-        <SlideGround ground={props.slide.ground} height={props.slide.height} />
+        <SlideGround
+          ground={props.slide.ground}
+          height={props.slide.height}
+          words={props.slide.words}
+          pictures={props.slide.pictures}
+        />
         {thingsOn(props).map((thing) => (
           <ThingCopy key={thing.id} thing={thing} />
         ))}

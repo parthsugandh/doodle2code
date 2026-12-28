@@ -8,8 +8,10 @@ import {
   DeleteIcon,
   FinishIcon,
   IconIcon,
+  LayersIcon,
   LookIcon,
   MotionIcon,
+  PictureIcon,
   WordsIcon,
 } from './icons'
 import { PlainButton } from './Palette'
@@ -29,20 +31,23 @@ type Props = {
   onSettings: (part: Partial<Settings>) => void
   /** Changes with the same `gesture` count as one step to undo. */
   onChange: (thing: Thing, gesture?: string) => void
+  onWrite: () => void // change the words of a text you added
   onDelete: () => void
 }
 
-type Panel = { name: 'words' | 'finish' | 'fill' | 'look' | 'motion'; anchor: DOMRect }
+type Panel = { name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about'; anchor: DOMRect }
 
 const GAP = 18
 const EDGE = 12
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
-export function ThingMenu({ thing, places, settings, onSettings, onChange, onDelete }: Props) {
+export function ThingMenu({ thing, places, settings, onSettings, onChange, onWrite, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const kind = kindOf(thing)
+  const { content } = thing
+  const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => !content || m !== 'draw')
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll
   // or drag, so set the position directly instead of drawing everything again.
@@ -94,37 +99,60 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
   return (
     <>
       <div ref={menu} className="thing-menu glass" role="toolbar" aria-label="What you drew">
-        <div className="kinds" role="group" aria-label="Kind">
-          {(Object.keys(KINDS) as Kind[]).map((key) => {
-            const Icon = KIND_ICONS[key]
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={key === kind}
-                onClick={() => onChange({ ...thing, kind: key })}
-              >
-                <Icon />
-                {KINDS[key]}
-              </button>
-            )
-          })}
-        </div>
-        <span className="hairline" />
-        {kind === 'button' && (
-          <PlainButton label="Words and link" {...opener('words')}>
+        {content?.type === 'text' && (
+          <PlainButton label="Change the words" onClick={onWrite}>
             <WordsIcon />
           </PlainButton>
         )}
-        <PlainButton label="Line style" {...opener('finish')}>
-          <FinishIcon />
-        </PlainButton>
-        <PlainButton label="Fill color" {...opener('fill')}>
-          <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
-        </PlainButton>
-        <PlainButton label="Look" {...opener('look')}>
-          <LookIcon />
-        </PlainButton>
+        {content?.type === 'picture' && (
+          <>
+            <PlainButton label="Describe the picture" {...opener('about')}>
+              <PictureIcon />
+            </PlainButton>
+            <PlainButton
+              label="Behind the words"
+              pressed={content.behind}
+              onClick={() => onChange({ ...thing, content: { ...content, behind: !content.behind } })}
+            >
+              <LayersIcon />
+            </PlainButton>
+          </>
+        )}
+        {!content && (
+          <>
+            <div className="kinds" role="group" aria-label="Kind">
+              {(Object.keys(KINDS) as Kind[]).map((key) => {
+                const Icon = KIND_ICONS[key]
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={key === kind}
+                    onClick={() => onChange({ ...thing, kind: key })}
+                  >
+                    <Icon />
+                    {KINDS[key]}
+                  </button>
+                )
+              })}
+            </div>
+            <span className="hairline" />
+            {kind === 'button' && (
+              <PlainButton label="Words and link" {...opener('words')}>
+                <WordsIcon />
+              </PlainButton>
+            )}
+            <PlainButton label="Line style" {...opener('finish')}>
+              <FinishIcon />
+            </PlainButton>
+            <PlainButton label="Fill color" {...opener('fill')}>
+              <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
+            </PlainButton>
+            <PlainButton label="Look" {...opener('look')}>
+              <LookIcon />
+            </PlainButton>
+          </>
+        )}
         <PlainButton label="Motion" {...opener('motion')}>
           <MotionIcon />
         </PlainButton>
@@ -160,6 +188,23 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
               ))}
             </select>
           </label>
+        </Popover>
+      )}
+
+      {panel?.name === 'about' && content?.type === 'picture' && (
+        <Popover title="Picture" anchor={panel.anchor} width={300} onClose={close}>
+          <label className="field">
+            What does it show?
+            <input
+              value={content.about}
+              maxLength={200}
+              placeholder="A blue vase on a table"
+              onChange={(event) =>
+                onChange({ ...thing, content: { ...content, about: event.target.value } }, `about ${thing.id}`)
+              }
+            />
+          </label>
+          <p className="note">Read aloud to visitors who cannot see it, and used by search engines.</p>
         </Popover>
       )}
 
@@ -217,7 +262,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onDel
       {panel?.name === 'motion' && (
         <Popover title="Motion" anchor={panel.anchor} width={240} onClose={close}>
           <div className="choices" role="group" aria-label="Motion">
-            {(Object.keys(MOTIONS) as Motion[]).map((motion) => (
+            {motions.map((motion) => (
               <button
                 key={motion}
                 type="button"

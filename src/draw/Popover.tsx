@@ -4,6 +4,7 @@ type Props = {
   title: string
   anchor: DOMRect // where the button it belongs to is on screen
   beside?: boolean // next to upright tools instead of above or below the button
+  corner?: { left?: number; right?: number } // up in a corner instead, clear of the keyboard
   width: number
   action?: ReactNode // a button in the top right corner
   onClose: () => void
@@ -12,10 +13,11 @@ type Props = {
 
 const EDGE = 8
 const GAP = 12
+const TOP = 84 // under the row of slides
 const SIDE = 96 // the room upright tools take up at the side of the screen
 
 /** A small window that points at the button that opened it. Tap anywhere else to close it. */
-export function Popover({ title, anchor, beside, width, action, onClose, children }: Props) {
+export function Popover({ title, anchor, beside, corner, width, action, onClose, children }: Props) {
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
     addEventListener('keydown', closeOnEscape)
@@ -34,7 +36,9 @@ export function Popover({ title, anchor, beside, width, action, onClose, childre
   const above = anchor.top > innerHeight / 2 // open towards the side with more room
   const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
   let place: CSSProperties
-  if (beside) {
+  if (corner) {
+    place = { top: TOP, ...corner, maxHeight: innerHeight - TOP - EDGE }
+  } else if (beside) {
     const room = SIDE + GAP
     place = { top: '50%', translate: '0 -50%', maxHeight: innerHeight - 2 * EDGE }
     if (x < innerWidth / 2) place.left = room
@@ -49,7 +53,7 @@ export function Popover({ title, anchor, beside, width, action, onClose, childre
     <>
       <div className="popover-backdrop" onPointerDown={onClose} />
       <div className="popover" role="dialog" aria-label={title} style={{ width, ...place }}>
-        {!beside && (
+        {!beside && !corner && (
           <span
             className={above ? 'popover-arrow below' : 'popover-arrow'}
             style={{ left: x - left }}

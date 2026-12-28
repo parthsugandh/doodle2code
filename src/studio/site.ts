@@ -13,12 +13,22 @@ export type Slide = {
   height: number // in page units; it can always be pulled taller
   starts: boolean // always true for the first slide
   links?: Record<string, string> // from parts that were already on it, by the part's name
+  words?: Record<string, string> // yours, instead of the ones that were already on it
+  pictures?: Record<string, string> // yours too; empty when you took the picture away
 }
 export type Site = {
   slides: Slide[]
   things: Thing[]
   logo?: string // where the floating logo goes, once you link it
   hidePageButtons?: boolean // when you draw your own way from page to page
+}
+
+/** Every picture of your own that the website shows. */
+export function picturesIn({ slides, things }: Site): Set<string> {
+  return new Set([
+    ...slides.flatMap((s) => Object.values(s.pictures ?? {})),
+    ...things.flatMap((t) => (t.content?.type === 'picture' ? [t.content.file] : [])),
+  ])
 }
 
 export const MOST_SLIDES = 24

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
-import { CircleIcon, EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
+import { AddIcon, CircleIcon, EraserTool, PencilTool, RedoIcon, ShrinkIcon, UndoIcon } from './icons'
 import { InkSlider } from './InkSlider'
 import { SIZES, type Settings, type Tool } from './settings'
 
@@ -14,6 +14,7 @@ type Props = {
   onTool: (tool: Tool) => void
   onCircling: (on: boolean) => void
   onChange: (part: Partial<Settings>) => void
+  onAdd: (anchor: DOMRect) => void // pictures and words
   onUndo: () => void
   onRedo: () => void
   onMoreColors: (anchor: DOMRect) => void
@@ -199,14 +200,22 @@ export function Palette(props: Props) {
               <EraserTool />
             </button>
           </div>
-          <PlainButton
-            label="Circle to link"
-            className="circle-tool"
-            pressed={circling}
-            onClick={() => onCircling(!circling)}
-          >
-            <CircleIcon />
-          </PlainButton>
+          <div className="pair">
+            <PlainButton
+              label="Circle to link"
+              className="circle-tool"
+              pressed={circling}
+              onClick={() => onCircling(!circling)}
+            >
+              <CircleIcon />
+            </PlainButton>
+            <PlainButton
+              label="Add a picture or words"
+              onClick={(event) => props.onAdd(event.currentTarget.getBoundingClientRect())}
+            >
+              <AddIcon />
+            </PlainButton>
+          </div>
 
           <InkSlider
             key={tool}

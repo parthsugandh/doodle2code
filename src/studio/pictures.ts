@@ -1,0 +1,97 @@
+import { createStore, del, get, keys, set } from 'idb-keyval'
+import { useEffect, useState } from 'react'
+
+/**
+ * Pictures are kept apart from the website, which only remembers their names. So saving
+ * after every stroke stays quick, however many photos there are.
+ */
+const store = () => (opened ??= createStore('doodle2code-pictures', 'pictures'))
+let opened: ReturnType<typeof createStore> | undefined
+
+const LARGEST = 2048 // px; sharp on any iPad, and still quick to load
+const LIGHT = 1_500_000 // bytes; a drawing or logo smaller than this is kept exactly as it is
+const DAY = 86_400_000
+
+const shown = new Map<string, Promise<string | null>>()
+
+/** The address of a picture, for as long as the app is open. */
+function open(name: string) {
+  const known = shown.get(name)
+  if (known) return known
+  const address = get<Blob>(name, store()).then(
+    (file) => (file ? URL.createObjectURL(file) : null),
+    () => null,
+  )
+  shown.set(name, address)
+  return address
+}
+
+/** undefined while it is opening, and null when it is gone. */
+export function usePicture(name: string): string | null | undefined {
+  const [found, setFound] = useState<{ name: string; address: string | null }>()
+  useEffect(() => {
+    let here = true
+    open(name).then((address) => here && setFound({ name, address }))
+    return () => {
+      here = false
+    }
+  }, [name])
+  return found?.name === name ? found.address : undefined
+}
+
+export type Added = { file: string; width: number; height: number; saved: boolean }
+
+/** Gets a picture ready for the web and keeps it on this device. Fails if it is not a picture. */
+export async function addPicture(file: Blob): Promise<Added> {
+  const original = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = original
+    await image.decode()
+    // Some drawings have no size of their own.
+    const [width, height] = [image.naturalWidth || 600, image.naturalHeight || 600]
+    const ready = keepsAsIs(file, width, height) ? file : await redraw(image, file.type, width, height)
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    shown.set(name, Promise.resolve(URL.createObjectURL(ready)))
+    const saved = await set(name, ready, store()).then(
+      () => true,
+      () => false,
+    )
+    return { file: name, width, height, saved }
+  } finally {
+    URL.revokeObjectURL(original)
+  }
+}
+
+/** Photos are always redrawn, because the original can hold the place where it was taken. */
+export function keepsAsIs({ type, size }: Blob, width: number, height: number) {
+  if (size > LIGHT) return false
+  if (type === 'image/svg+xml' || type === 'image/gif') return true
+  return type === 'image/png' && Math.max(width, height) <= LARGEST
+}
+
+function redraw(image: HTMLImageElement, type: string, width: number, height: number): Promise<Blob> {
+  const scale = Math.min(1, LARGEST / Math.max(width, height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * scale)
+  canvas.height = Math.round(height * scale)
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  // A photo has no see-through parts, so it can be a much smaller file.
+  const photo = /jpe?g|hei[cf]/.test(type)
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Could not redraw this picture'))),
+      photo ? 'image/jpeg' : 'image/png',
+      0.86,
+    ),
+  )
+}
+
+/** Throws out pictures nothing uses. Recent ones stay, for another tab that may still undo. */
+export async function tidyPictures(used: Set<string>) {
+  const names = (await keys<string>(store())).filter((name) => isStale(name, used, Date.now()))
+  await Promise.all(names.map((name) => del(name, store())))
+}
+
+export const isStale = (name: string, used: Set<string>, now: number) =>
+  !used.has(name) && now - Number(name.split('-')[0]) > DAY

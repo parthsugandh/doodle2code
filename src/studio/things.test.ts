@@ -6,6 +6,7 @@ import { handDrawn, lines } from '../shape/handDrawn'
 import {
   addStroke,
   bodyOf,
+  createContent,
   canLook,
   createThing,
   eraseThings,
@@ -153,5 +154,35 @@ describe('looks', () => {
     expect(words('puffy')).toBe('#ffffff')
     expect(words('metal')).toBe('#111111')
     expect(words('glass')).toBe(ink.color)
+  })
+})
+
+describe('pictures and words', () => {
+  const picture = createContent(
+    { type: 'picture', file: 'a', about: '', behind: false, width: 400, height: 300 },
+    'slide-1',
+    [500, 350],
+  )
+
+  it('sit around the spot where they were added, and can be resized', () => {
+    expect(placeOf(picture)).toEqual({ left: 300, top: 200, width: 400, height: 300 })
+    expect(placeOf(resize(picture, 0.5))).toEqual({ left: 300, top: 200, width: 200, height: 150 })
+    expect(thingAt([picture], [310, 210])).toBe(picture)
+  })
+
+  it('can be drawn on, without becoming part of the drawing', () => {
+    const { things } = addStroke([picture], picture.id, handDrawn(lines(box(400, 250, 100, 60))), ink, 'smooth')
+    expect(things).toHaveLength(2)
+    expect(things[0]).toBe(picture)
+  })
+
+  it('are never rubbed out', () => {
+    const things = [picture]
+    expect(eraseThings(things, [300, 300], [700, 300], 30)).toBe(things)
+  })
+
+  it('can lie behind the rest', () => {
+    const behind = { ...picture, content: { ...picture.content!, behind: true } } as Thing
+    expect([kindOf(picture), kindOf(behind)]).toEqual(['icon', 'box'])
   })
 })

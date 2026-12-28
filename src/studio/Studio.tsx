@@ -8,7 +8,10 @@ import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
 import { isUpright } from './dock'
-import { PlayIcon } from './icons'
+import { PictureIcon, PlayIcon, WordsIcon } from './icons'
+import { addPicture } from './pictures'
+import { Popover } from '../draw/Popover'
+import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
 import { pickCircled } from './circle'
@@ -36,7 +39,7 @@ import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, kindOf, KINDS, thingAt, type Thing } from './things'
+import { addStroke, createContent, kindOf, KINDS, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Website } from './Website'
 
@@ -57,6 +60,12 @@ export function Studio({ opened }: { opened: Opened }) {
   const [welcomed, setWelcomed] = useState(false) // the welcome shows once, for a few seconds
   // What you circled, or are giving a web address.
   const [linking, setLinking] = useState<Linking | null>(null)
+  const [adding, setAdding] = useState<DOMRect | null>(null)
+  const [changing, setChanging] = useState<Changing | null>(null)
+  const [notice, setNotice] = useState('')
+  const pictureInput = useRef<HTMLInputElement>(null)
+  const pictureFor = useRef<string | null>(null) // a picture on the slide to replace; null adds a new one
+  const lastTap = useRef(-Infinity)
   const [openSlide, setOpenSlide] = useState('')
   const [siteMenu, setSiteMenu] = useState<DOMRect | null>(null)
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
@@ -93,7 +102,8 @@ export function Studio({ opened }: { opened: Opened }) {
   const closePull = useCallback(() => setPull(null), [])
   const closeSiteMenu = useCallback(() => setSiteMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
-  const chooseNothing = useCallback(() => choose(null), [])
+  const closeAdding = useCallback(() => setAdding(null), [])
+  const closeChanging = useCallback(() => setChanging(null), [])
 
   const open = useCallback((id: string) => {
     choose(null)
@@ -124,6 +134,83 @@ export function Studio({ opened }: { opened: Opened }) {
     })
     return () => cancelAnimationFrame(frame)
   }, [shown, trying])
+
+  /** A tap on the slide lets go of what you chose or, if nothing was, changes what is there. */
+  const nothingChosen = !chosen
+  const tapSlide = useCallback(
+    (x: number, y: number) => {
+      choose(null)
+      // Safari sends a click after a tap with the Pencil, which was already handled.
+      const again = performance.now() - lastTap.current < 500
+      lastTap.current = performance.now()
+      const part = changeableAt(x, y)
+      if (!nothingChosen || again || !part) return
+      setDrawing(false)
+      setChanging({
+        part: part.dataset.change!,
+        kind: part.dataset.kind as 'words' | 'picture',
+        name: part.dataset.called!,
+        words: part.dataset.empty ? '' : (part.textContent ?? ''),
+        anchor: beside(onScreen(part), 250),
+      })
+    },
+    [nothingChosen],
+  )
+
+  /** Your own words or picture instead of the sample's. Without one, the sample's come back. */
+  function changePart(which: 'words' | 'pictures', part: string, to: string | undefined, gesture?: string) {
+    update((all) => {
+      const { [part]: _, ...others } = all.slides.find((s) => s.id === slide.id)?.[which] ?? {}
+      return changeSlide(all, slide.id, { [which]: to === undefined ? others : { ...others, [part]: to } })
+    }, gesture)
+  }
+
+  function addContent(content: Content) {
+    const thing = createContent(content, slide.id, middleOfView(slide.height))
+    update((all) => ({ ...all, things: [...all.things, thing] }))
+    setTool('pencil')
+    choose(thing.id)
+    return thing.id
+  }
+
+  function addWords() {
+    setAdding(null)
+    const words = { text: 'Your words', font: 'heading' as const }
+    const color = slide.ground === 'work' ? '#ffffff' : '#14161c'
+    const size = sizeOfText(words)
+    const [left, top] = toScreen(middleOfView(slide.height))
+    const { zoom } = canvasOnScreen()
+    const anchor = new DOMRect(left, top - (size.height * zoom) / 2, 0, size.height * zoom)
+    setChanging({ thing: addContent({ type: 'text', ...words, color, ...size }), anchor: beside(anchor, 310) })
+  }
+
+  /** The iPad asks where the picture comes from: your photos, the camera or a file. */
+  function askForPicture(part: string | null) {
+    setAdding(null)
+    setChanging(null)
+    pictureFor.current = part
+    pictureInput.current?.click()
+  }
+
+  async function takePicture(file: File) {
+    const part = pictureFor.current
+    try {
+      const { file: name, width, height, saved } = await addPicture(file)
+      setNotice(saved ? '' : 'This device has no room to save that picture. It will be gone when you leave.')
+      if (part) return changePart('pictures', part, name)
+      const scale = Math.min(1, 460 / Math.max(width, height))
+      addContent({
+        type: 'picture',
+        file: name,
+        about: '',
+        behind: false,
+        width: width * scale,
+        height: height * scale,
+      })
+    } catch {
+      setNotice('That file could not be opened as a picture.')
+    }
+  }
 
   /** Undo or redo, and show the slide where it happened. */
   function step(move: typeof undo) {
@@ -183,13 +270,21 @@ export function Studio({ opened }: { opened: Opened }) {
     setPull(null)
   }
 
+  const written = changing && 'thing' in changing ? things.find((t) => t.id === changing.thing) : undefined
+  function write(thing: Thing, part: Partial<{ text: string; font: 'heading' | 'body'; color: string }>, gesture?: string) {
+    if (thing.content?.type !== 'text') return
+    const content = { ...thing.content, ...part }
+    changeThing({ ...thing, content: { ...content, ...sizeOfText(content) } }, gesture)
+  }
+
   function finishStroke(points: InkPoint[]) {
     stopDrawing()
     const [x, y] = points[0]
     if (sizeOf(points.map((p) => [p[0], p[1]])) < TAP) {
       const tapped = thingAt(things, [x, y])
       // A tap chooses a thing. On the chosen thing it is a dot, such as an eye.
-      if (tapped?.id !== chosen?.id || !tapped) return choose(tapped?.id ?? null)
+      if (!tapped) return tapSlide(...toScreen([x, y]))
+      if (tapped.id !== chosen?.id || tapped.content) return choose(tapped.id)
     }
     const added = addStroke(things, chosen?.id ?? null, points, style, settings.finish, slide.id)
     setThings(added.things)
@@ -226,7 +321,9 @@ export function Studio({ opened }: { opened: Opened }) {
                         ground={slide.ground}
                         height={slide.height}
                         links={slide.links}
-                        onTap={chooseNothing}
+                        words={slide.words}
+                        pictures={slide.pictures}
+                        onTap={tapSlide}
                       />
                       {shown.map((thing) => (
                         <ThingView
@@ -357,7 +454,7 @@ export function Studio({ opened }: { opened: Opened }) {
                 : 'Circle anything to link it.'}
             </p>
           )}
-          {chosen && !drawing && !pull && !linking && !circling && tool === 'pencil' && (
+          {chosen && !drawing && !pull && !linking && !circling && !changing && tool === 'pencil' && (
             <ThingMenu
               key={chosen.id}
               thing={chosen}
@@ -365,6 +462,10 @@ export function Studio({ opened }: { opened: Opened }) {
               settings={settings}
               onSettings={change}
               onChange={changeThing}
+              onWrite={() => {
+                const element = document.querySelector(`.canvas [data-thing="${chosen.id}"]`)!
+                setChanging({ thing: chosen.id, anchor: beside(element.getBoundingClientRect(), 310) })
+              }}
               onDelete={() =>
                 update((all) => ({ ...all, things: all.things.filter((t) => t.id !== chosen.id) }))
               }
@@ -383,6 +484,10 @@ export function Studio({ opened }: { opened: Opened }) {
               setTool(next)
             }}
             onChange={change}
+            onAdd={(anchor) => {
+              circle(false)
+              setAdding(anchor)
+            }}
             onUndo={() => step(undo)}
             onRedo={() => step(redo)}
             onMoreColors={setColorAnchor}
@@ -424,6 +529,100 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeLinking}
             />
           )}
+          {adding && (
+            <Popover title="Add" beside={isUpright(settings.spot)} anchor={adding} width={250} onClose={closeAdding}>
+              <div className="menu-rows">
+                <button type="button" className="menu-row" onClick={() => askForPicture(null)}>
+                  <PictureIcon />
+                  Picture
+                </button>
+                <button type="button" className="menu-row" onClick={() => addWords()}>
+                  <WordsIcon />
+                  Words
+                </button>
+              </div>
+            </Popover>
+          )}
+          {changing && 'thing' in changing && written?.content?.type === 'text' && (
+            <WordsCard
+              spot={settings.spot}
+              title="Words"
+              anchor={changing.anchor}
+              words={written.content.text}
+              text={written.content}
+              colors={settings.colors}
+              onWords={(text) => write(written, { text }, `write ${written.id}`)}
+              onStyle={(part) => write(written, part)}
+              onClose={closeChanging}
+            />
+          )}
+          {changing && 'part' in changing && changing.kind === 'words' && (
+            <WordsCard
+              spot={settings.spot}
+              title={changing.name}
+              anchor={changing.anchor}
+              words={slide.words?.[changing.part] ?? changing.words}
+              onWords={(words) => changePart('words', changing.part, words, `words ${slide.id} ${changing.part}`)}
+              onOriginal={
+                slide.words?.[changing.part] === undefined
+                  ? undefined
+                  : () => {
+                      changePart('words', changing.part, undefined)
+                      setChanging(null)
+                    }
+              }
+              onClose={closeChanging}
+            />
+          )}
+          {changing && 'part' in changing && changing.kind === 'picture' && (
+            <Popover title="Picture" anchor={changing.anchor} width={250} onClose={closeChanging}>
+              <div className="menu-rows">
+                <button type="button" className="menu-row" onClick={() => askForPicture(changing.part)}>
+                  Use your own picture
+                </button>
+                {slide.pictures?.[changing.part] !== undefined && (
+                  <button
+                    type="button"
+                    className="menu-row"
+                    onClick={() => {
+                      changePart('pictures', changing.part, undefined)
+                      setChanging(null)
+                    }}
+                  >
+                    Put back the original
+                  </button>
+                )}
+                {slide.pictures?.[changing.part] !== '' && (
+                  <button
+                    type="button"
+                    className="menu-row danger-row"
+                    onClick={() => {
+                      changePart('pictures', changing.part, '')
+                      setChanging(null)
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </Popover>
+          )}
+          {notice && (
+            <p className={`hint at-${settings.spot}`} role="alert" onAnimationEnd={() => setNotice('')}>
+              {notice}
+            </p>
+          )}
+          <input
+            ref={pictureInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = '' // so that you can pick the same one again
+              if (file) takePicture(file)
+            }}
+          />
           {colorAnchor && (
             <ColorPicker
               title="Ink"
@@ -443,6 +642,52 @@ export function Studio({ opened }: { opened: Opened }) {
   )
 }
 
+/** What you are changing: words you added, or a part that was already on the slide. */
+type Changing = { anchor: DOMRect } & (
+  | { thing: number }
+  | { part: string; kind: 'words' | 'picture'; name: string; words: string }
+)
+
+/** The words or picture of the sample under a spot on the screen. */
+function changeableAt(x: number, y: number) {
+  const slack = 6 // px; a finger is not that precise
+  return [...document.querySelectorAll<HTMLElement>('.canvas [data-change]')].findLast((part) => {
+    const { left, right, top, bottom } = onScreen(part)
+    return x > left - slack && x < right + slack && y > top - slack && y < bottom + slack
+  })
+}
+
+function canvasOnScreen() {
+  const canvas = document.querySelector<HTMLElement>('.canvas')!
+  const { left, top, width } = canvas.getBoundingClientRect()
+  return { left, top, zoom: width / canvas.offsetWidth }
+}
+
+/** From a spot on the slide to a spot on the screen. */
+function toScreen([x, y]: Point): Point {
+  const { left, top, zoom } = canvasOnScreen()
+  return [left + x * zoom, top + y * zoom]
+}
+
+/** The middle of the part of the slide that you see now. */
+function middleOfView(slideHeight: number): Point {
+  const { top, zoom } = canvasOnScreen()
+  const y = (innerHeight / 2 - top) / zoom
+  return [512, Math.max(80, Math.min(y, slideHeight - 80))]
+}
+
+/** How much room words take, measured with the real letters. */
+function sizeOfText({ text, font }: { text: string; font: string }) {
+  const ruler = document.createElement('span')
+  ruler.className = `text text-${font} text-ruler`
+  // A last empty line only counts when something is on it.
+  ruler.textContent = text.endsWith('\n') || text === '' ? `${text}\u200b` : text
+  document.querySelector('.studio')!.append(ruler)
+  const { width, height } = ruler.getBoundingClientRect()
+  ruler.remove()
+  return { width: Math.max(24, Math.ceil(width) + 1), height: Math.ceil(height) }
+}
+
 type Linking = { from: LinkFrom; anchor: DOMRect; typing: boolean }
 
 function describe(site: Site, from: LinkFrom): string {
@@ -450,26 +695,36 @@ function describe(site: Site, from: LinkFrom): string {
   if (!('thing' in from)) return from.name
   const thing = site.things.find((t) => t.id === from.thing)
   if (!thing) return 'Link'
+  if (thing.content) return thing.content.type === 'picture' ? 'Picture' : 'Words'
   const kind = kindOf(thing)
   return kind === 'button' && thing.words ? thing.words : KINDS[kind]
 }
 
 /** Where something is on screen. Text counts as wide as its words, not as its whole line. */
 function onScreen(element: Element): DOMRect {
-  if (element.firstElementChild) return element.getBoundingClientRect()
+  if (element.firstElementChild || element instanceof HTMLElement && element.dataset.empty) return element.getBoundingClientRect()
   const range = document.createRange()
   range.selectNodeContents(element)
   return range.getBoundingClientRect()
 }
 
+/** Whether a picture hides (at least the middle of) something. */
+function isUnder(box: DOMRect, picture: DOMRect) {
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
+  return x > picture.left && x < picture.right && y > picture.top && y < picture.bottom
+}
+
 /** Everything you can circle, and where it is on the screen. What lies on top comes last. */
 function whatYouSee(slide: string): { from: LinkFrom; box: DOMRect }[] {
   const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
+  const inFront = all('.canvas .thing-icon:has(.photo)').map((e) => e.getBoundingClientRect())
   return [
-    ...all('.canvas [data-part]').map((e) => ({
-      from: { slide, part: e.dataset.part!, name: e.dataset.name! },
-      box: onScreen(e),
-    })),
+    ...all('.canvas [data-part]')
+      .map((e) => ({
+        from: { slide, part: e.dataset.part!, name: e.dataset.name! },
+        box: onScreen(e),
+      }))
+      .filter(({ box }) => !inFront.some((picture) => isUnder(box, picture))),
     ...all('.canvas [data-thing]').map((e) => ({
       from: { thing: Number(e.dataset.thing) },
       box: e.getBoundingClientRect(),
@@ -490,8 +745,12 @@ function anchorFor(from: LinkFrom): DOMRect {
         : `.canvas [data-part="${from.part}"]`,
   )
   if (!element) return new DOMRect(innerWidth / 2, innerHeight / 3, 0, 0)
-  const box = onScreen(element)
-  const fits = box.top > innerHeight / 2 ? box.top > CARD : innerHeight - box.bottom > CARD
+  return beside(onScreen(element))
+}
+
+/** Something this big has no room next to it, so point at its middle instead. */
+function beside(box: DOMRect, need = CARD): DOMRect {
+  const fits = box.top > innerHeight / 2 ? box.top > need : innerHeight - box.bottom > need
   if (fits) return box
   const middle = Math.max(80, Math.min(box.top + box.height / 2, innerHeight - 80))
   return new DOMRect(box.left + box.width / 2, middle, 0, 0)

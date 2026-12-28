@@ -24,6 +24,12 @@ export type Motion = keyof typeof MOTIONS
 export const LOOKS = { flat: 'Flat', glass: 'Glass', soft: 'Soft', puffy: '3D', metal: 'Metal', neon: 'Neon' }
 export type Look = keyof typeof LOOKS
 
+/** Things you add instead of draw: a picture of your own, or words. Sizes are in page units. */
+export type Content = { width: number; height: number } & (
+  | { type: 'picture'; file: string; about: string; behind: boolean }
+  | { type: 'text'; text: string; font: 'heading' | 'body'; color: string }
+)
+
 /**
  * Something you drew, living on the page. Its strokes keep the numbers they were drawn
  * with; x, y and scale say how far it has been moved and resized since.
@@ -31,6 +37,7 @@ export type Look = keyof typeof LOOKS
 export type Thing = {
   id: number
   strokes: DrawnStroke[]
+  content?: Content // when it was added instead of drawn; then it has no strokes
   kind: Kind | null // null until you choose; then we go by its shape
   finish: Finish
   words: string
@@ -76,6 +83,12 @@ export function createThing(strokes: DrawnStroke[], finish: Finish, slide = 'sli
   }
 }
 
+/** A picture or words, with its middle at a spot on the slide. */
+export function createContent(content: Content, slide: string, [x, y]: Point): Thing {
+  const thing = createThing([], 'smooth', slide)
+  return { ...thing, content, x: x - content.width / 2, y: y - content.height / 2 }
+}
+
 /** The same drawing on another slide. */
 export function copyThing(thing: Thing, slide: string): Thing {
   lastId += 1
@@ -85,9 +98,15 @@ export function copyThing(thing: Thing, slide: string): Thing {
 type Box = { left: number; top: number; width: number; height: number }
 
 /** Where a thing is on the page now. */
-export function placeOf({ strokes, x, y, scale }: Thing): Box {
-  const { left, top, width, height } = frameOf(strokes)
+export function placeOf(thing: Thing): Box {
+  const { x, y, scale } = thing
+  const { left, top, width, height } = ownFrame(thing)
   return { left: x + left * scale, top: y + top * scale, width: width * scale, height: height * scale }
+}
+
+/** Its size before moving and resizing. */
+function ownFrame({ strokes, content }: Thing): Box {
+  return content ? { left: 0, top: 0, width: content.width, height: content.height } : frameOf(strokes)
 }
 
 function touches(a: Box, b: Box, gap = 0) {
@@ -107,7 +126,7 @@ export function thingAt(things: Thing[], [left, top]: Point) {
 /**
  * Adds a stroke to a slide, given the things on it. Drawn on or near the chosen thing, or
  * on top of another, it becomes part of that; anywhere else it starts a new one. Boxes are the exception: they
- * are there to hold other things, so drawing inside one starts something new.
+ * are there to hold other things, so drawing inside one starts something new. So are pictures.
  */
 export function addStroke(
   things: Thing[],
@@ -120,7 +139,7 @@ export function addStroke(
   const { left, top, right, bottom } = boundsOf(points)
   const drawn = { left, top, width: right - left, height: bottom - top }
   const near = (t: Thing) =>
-    t.kind !== 'box' && touches(placeOf(t), drawn, t.id === chosenId ? NEARBY : 0)
+    !t.content && t.kind !== 'box' && touches(placeOf(t), drawn, t.id === chosenId ? NEARBY : 0)
   // The last side of a shape may join up two sides that are far apart, so far seen as two things.
   const meets = things.filter((t) => near(t) || continues(t, points, style))
 
@@ -165,10 +184,11 @@ function continues(thing: Thing, points: InkPoint[], { color, size }: StrokeStyl
   )
 }
 
-/** Rubs out ink wherever it is on the page. Things with no ink left are gone. */
+/** Rubs out ink wherever it is on the page. Things with no ink left are gone. Pictures and words stay. */
 export function eraseThings(things: Thing[], from: Point, to: Point, radius: number): Thing[] {
   let changed = false
   const left = things.flatMap((thing) => {
+    if (thing.content) return [thing]
     const { x, y, scale } = thing
     const own = ([px, py]: Point): Point => [(px - x) / scale, (py - y) / scale]
     const strokes = erase(thing.strokes, own(from), own(to), radius / scale)
@@ -227,7 +247,9 @@ export function faceOf({ fill, look, strokes }: Pick<Thing, 'fill' | 'look' | 's
 const BUTTON_WIDTH = 1.5 // times its height, or wider
 
 /** What you chose or, until then, a guess: a wide closed shape is probably a button. */
-export function kindOf({ kind, strokes }: Pick<Thing, 'kind' | 'strokes'>): Kind {
+export function kindOf({ kind, strokes, content }: Pick<Thing, 'kind' | 'strokes' | 'content'>): Kind {
+  // A picture can lie behind everything, just like a box.
+  if (content) return content.type === 'picture' && content.behind ? 'box' : 'icon'
   if (kind) return kind
   const body = bodyOf(strokes)
   if (!body) return 'icon'
@@ -256,7 +278,7 @@ export function wordsStyle(thing: Pick<Thing, 'words' | 'fill' | 'look' | 'strok
 
 /** Resizes from the bottom right corner, so the top left corner stays where it is. */
 export function resize(thing: Thing, wantedScale: number): Thing {
-  const box = frameOf(thing.strokes)
+  const box = ownFrame(thing)
   const scale = Math.max(wantedScale, SMALLEST / Math.max(box.width, box.height))
   return {
     ...thing,

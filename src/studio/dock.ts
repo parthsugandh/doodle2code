@@ -52,7 +52,7 @@ export function sizeAt(spot: Spot, screen: Size, carried: boolean): Size {
   if (isUpright(spot)) {
     return { width: THICK, height: carried ? PILL : Math.min(600, screen.height - HEADER - 32) }
   }
-  return { width: carried ? PILL : Math.min(712, screen.width - 24), height: THICK }
+  return { width: carried ? PILL : Math.min(760, screen.width - 24), height: THICK }
 }
 
 /** Where the middle of the tools rests. */

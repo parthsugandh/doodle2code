@@ -2,13 +2,29 @@ import { useId, useMemo, type CSSProperties } from 'react'
 import { lighter } from '../draw/color'
 import { pointsAlong } from '../shape/flatten'
 import { Ink } from './Ink'
+import { Photo } from './Photo'
 import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, wordsStyle, type Thing } from './things'
 
+type LookProps = { thing: Thing; drawsItself?: boolean }
+
+/** How a thing looks, without anything you can press. */
+export function ThingLook(props: LookProps) {
+  const { content, scale } = props.thing
+  if (!content) return <Drawing {...props} />
+  if (content.type === 'picture') return <Photo file={content.file} about={content.about} />
+  const { text, font, color, width } = content
+  return (
+    <span className={`text text-${font}`} style={{ color, width, transform: `scale(${scale})` }}>
+      {text}
+    </span>
+  )
+}
+
 /**
- * How a thing looks, without anything you can press: its surface, its ink and its words.
+ * How a drawing looks, without anything you can press: its surface, its ink and its words.
  * Your ink is always drawn sharp. Light and shadow are extra layers, over it and under it.
  */
-export function ThingLook({ thing, drawsItself }: { thing: Thing; drawsItself?: boolean }) {
+function Drawing({ thing, drawsItself }: LookProps) {
   const { strokes } = thing
   const id = useId()
   const frame = frameOf(strokes)

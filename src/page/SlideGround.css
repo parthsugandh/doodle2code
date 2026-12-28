@@ -104,7 +104,9 @@
   list-style: none;
 }
 
-.sample-pieces svg {
+.sample-pieces svg,
+.sample-pieces .photo,
+.piece-picture[data-empty] {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -113,6 +115,11 @@
   padding: 28px 28px 18px;
   border-radius: 6px;
   background: linear-gradient(#f8faf9 78%, #d3dad7 78%, #e2e8e5);
+}
+
+.sample-pieces .photo {
+  padding: 0;
+  object-fit: cover;
 }
 
 .sample-pieces h3 {
@@ -145,4 +152,28 @@
   .part-link:hover {
     opacity: 0.75;
   }
+}
+
+.hero-pot .photo {
+  display: block;
+  width: 100%;
+  max-height: 600px;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+/* What you type may have lines of its own. */
+.ground [data-kind='words'] {
+  white-space: pre-line;
+}
+
+.ground [data-empty] {
+  min-height: 1em;
+  outline: 2px dashed #0f2ef166;
+  outline-offset: 4px;
+}
+
+.ground [data-empty]::before {
+  content: attr(data-empty);
+  opacity: 0.35;
 }

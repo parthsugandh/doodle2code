@@ -37,6 +37,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. The logo that floats over the website works the same way. |
+| Pictures and words | Add your own photos and text. Tap the sample's words or pictures to replace them with yours. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
@@ -109,20 +110,20 @@ Only a pen draws, so a mouse leaves no ink.
 - [x] A finger scrolls, and the ink stays on its spot
 - [x] Turning the iPad keeps all the ink, in the right place
 
-**Step 3, buttons on a live page, is built** and waiting for its iPad test. It includes step 2 (shapes) and parts of
+**Step 3, buttons on a live page, is built** and tested on an iPad. It includes step 2 (shapes) and parts of
 steps 4 and 5 (icons, boxes and color).
 
-- [ ] Drawing on the page feels smooth, also in several strokes
-- [ ] A drawn button can be named, colored, moved, resized and pressed
-- [ ] The tools shrink to a circle, move between corners and open again
-- [ ] Every motion runs smoothly
-- [ ] Turning the iPad keeps everything in place
+- [x] Drawing on the page feels smooth, also in several strokes
+- [x] A drawn button can be named, colored, moved, resized and pressed
+- [x] The tools shrink to a circle, move between corners and open again
+- [x] Every motion runs smoothly
+- [x] Turning the iPad keeps everything in place
 - [x] An arrow links a button to another slide and to a new page
 
-**Slides that save themselves are built** and waiting for their iPad test:
+**Slides that save themselves are built** and tested on an iPad:
 
-- [ ] Slides can be added, named, moved, copied, pulled taller and deleted
-- [ ] See website shows joined slides as one page, and the others as pages of their own
+- [x] Slides can be added, named, moved, copied, pulled taller and deleted
+- [x] See website shows joined slides as one page, and the others as pages of their own
 - [x] Closing Safari and coming back brings everything back
 
 Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
@@ -135,18 +136,22 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] The floating logo can be circled and linked, and stays on every page in See website
 - [x] The page buttons can be hidden, in the menu behind the logo
 
-**Looks and 3D motion are built** and waiting for their iPad test:
+**Looks and 3D motion are built** and tested on an iPad:
 
 - [x] Every look is sharp in Safari, and scrolling stays smooth with several of them on a slide
 
+**Your own pictures and words are built** and waiting for their iPad test:
+
+- [ ] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
+- [ ] Words can be added, and the sample's words and pictures can be changed
+
 What comes next, in order:
 
-1. Your own pictures, and words you can edit
-2. A layout for phones
-3. Publishing with a link
-4. More templates, Pencil gestures such as hover, and movement between slides: the same drawing on two slides
+1. A layout for phones
+2. Publishing with a link
+3. More templates, Pencil gestures such as hover, and movement between slides: the same drawing on two slides
    (copies already remember that they are the same) moves smoothly from one place to the other while you scroll
-5. Texture, colour schemes and real 3D models, then the back end
+4. Texture, colour schemes and real 3D models, then the back end
 
 ## Later (v2)
 

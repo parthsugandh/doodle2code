@@ -49,6 +49,18 @@ export const CircleIcon = () => (
     <circle className="pencil-dot" cx="18.4" cy="5.6" r="1.9" />
   </Icon>
 )
+export const AddIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>
+export const PictureIcon = () => (
+  <Icon>
+    <rect x="3.5" y="5" width="17" height="14" rx="3" />
+    <path d="M4 16.5l4.5-4.5 4 4 3-3 4.5 4.5M15 9.5h.01" />
+  </Icon>
+)
+export const LayersIcon = () => (
+  <Icon>
+    <path d="M12 4l8.5 4.5L12 13 3.5 8.5zM4 13l8 4.2 8-4.2" />
+  </Icon>
+)
 export const LinkArrowIcon = () => <Icon><path d="M4 17c1.5-6.5 6-9.5 14.5-9M14 3.8l5 4.2-4.2 5" /></Icon>
 export const DeleteIcon = () => (
   <Icon>
