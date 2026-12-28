@@ -6,7 +6,7 @@ A website that makes websites. Draw with Apple Pencil, and everything you draw b
 
 Start from scratch or open a website you already have, then publish it. (Opening your own and publishing are still to be built.)
 
-Live site: https://doodle2code.vercel.app
+Live site: https://www.doodle2code.app
 
 ## Where this is going
 
