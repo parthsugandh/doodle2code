@@ -66,7 +66,7 @@ export function SiteMenu(props: Props) {
       </button>
       <p className="note">
         {pageButtons
-          ? 'See website shows a button for each page at the top.'
+          ? 'See website shows a button for each page.'
           : 'Hidden. Visitors only reach other pages through your own links.'}
       </p>
       <button type="button" role="switch" className="switch-row" aria-checked={draws} onClick={() => onDraws(!draws)}>

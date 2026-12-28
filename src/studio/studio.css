@@ -2297,6 +2297,28 @@ a.menu-row {
 
 /* Phones. The same width as in hands.ts. */
 @media (max-width: 599px) {
+  /* Next to the logo there is no room for these. Down here your thumb can reach them. */
+  .web-pages {
+    top: auto;
+    right: 0;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 0;
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    height: 52px;
+    margin: 0 auto;
+    border-radius: 26px;
+  }
+
+  .web-pages button {
+    height: 44px;
+    border-radius: 22px;
+  }
+
+  .web-pages button:not([aria-current]) {
+    color: var(--ink);
+  }
+
   .studio:not(.trying) .brand {
     left: 12px;
     padding: 0 9px;
