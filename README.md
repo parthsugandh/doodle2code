@@ -140,18 +140,18 @@ Safari may clear a site's data if you have not opened it for a week.
 
 - [x] Every look is sharp in Safari, and scrolling stays smooth with several of them on a slide
 
-**Your own pictures and words are built** and waiting for their iPad test:
+**Your own pictures and words are built** and tested on an iPad:
 
-- [ ] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
-- [ ] Words can be added, and the sample's words and pictures can be changed
+- [x] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
+- [x] Words can be added, and the sample's words and pictures can be changed
 - [x] Every font shows up in Safari, and the frame fits around the words
 - [x] Size, bold, italic, underline, strikethrough and alignment work, also with the iPad keyboard open
 - [x] Your own font can be added from Files, as a font or a zip, and is still there after closing Safari
-- [ ] Both can be deleted: with the bin, with the eraser, or with Remove while you write
+- [x] Both can be deleted: with the bin, with the eraser, or with Remove while you write
 
 **The home site is built** and waiting for its iPad test. It is at `/`, and the drawing app is at `/draw/`:
 
-- [ ] The opening and every scene move smoothly on the iPad
+- [x] The opening and every scene move smoothly on the iPad
 - [ ] Drawing on the mosaic with the Pencil works, and a finger scrolls
 - [ ] A website that was saved before is still there in `/draw/`
 
