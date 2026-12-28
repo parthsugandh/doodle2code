@@ -652,6 +652,8 @@ export function Studio({ opened }: { opened: Opened }) {
             <SiteMenu
               anchor={siteMenu}
               saving={saving}
+              name={site.name ?? 'My website'}
+              onRename={(name) => update((all) => ({ ...all, name }))}
               draws={draws}
               onTemplate={() => {
                 setSiteMenu(null)
@@ -768,6 +770,8 @@ export function Studio({ opened }: { opened: Opened }) {
               anchor={shaping}
               beside={isUpright(settings.spot)}
               colors={[...(slide.design ? [paletteOf(slide.design).main] : []), settings.color]}
+              palette={settings}
+              onPresets={(presets) => change({ presets })}
               onPick={addShape}
               onClose={closeShaping}
             />

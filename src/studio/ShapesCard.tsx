@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { BRIGHT, COLOR } from '../mosaic/shapes'
 import { BUTTON_STYLES, createButton } from './buttonStyles'
@@ -21,49 +22,72 @@ type Props = {
   anchor: DOMRect
   beside: boolean
   colors: string[] // the first one is on
+  palette: { presets: string[]; recent: string[] }
+  onPresets: (presets: string[]) => void
   onPick: (make: (slide: string, spot: [number, number]) => Thing) => void
   onClose: () => void
 }
 
 /** Ready-made buttons in every style, and plain shapes. */
-export function ShapesCard({ anchor, beside, colors, onPick, onClose }: Props) {
+export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick, onClose }: Props) {
   const [use, setUse] = useState<ReadyUse>('button')
   const [color, setColor] = useState(colors[0])
+  const [picking, setPicking] = useState<DOMRect | null>(null)
   // One color more than fits in the row would start a second one.
-  const choices = [...new Set([...colors, ...BRIGHT, COLOR.ink])].slice(0, 7)
+  const row = [...new Set([...colors, ...BRIGHT, COLOR.ink])].slice(0, 6)
+  const choices = row.includes(color) ? row : [color, ...row.slice(0, 5)]
   return (
-    <Popover title="Shapes" anchor={anchor} beside={beside} width={350} onClose={onClose}>
-      <Segments label="What it is" options={USES} value={use} onChange={setUse} />
-      <Swatches label="Color" colors={choices} value={color} onPick={setColor} />
-      <div className="ready-shapes">
-        {use === 'button'
-          ? BUTTON_STYLES.map((style) => (
-              <button
-                key={style.name}
-                type="button"
-                aria-label={`${style.name} button`}
-                onClick={() => onPick((slide, spot) => createButton(style, color, slide, spot))}
-              >
-                <ButtonPicture thing={createButton(style, color, '', [0, 0])} />
-              </button>
-            ))
-          : (Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
-              const [width, height] = DRAWN[shape]
-              return (
+    <>
+      <Popover title="Shapes" anchor={anchor} beside={beside} width={350} onClose={onClose}>
+        <Segments label="What it is" options={USES} value={use} onChange={setUse} />
+        <Swatches label="Color" colors={choices} value={color} onPick={setColor} onMore={setPicking} />
+        <div className="ready-shapes">
+          {use === 'button'
+            ? BUTTON_STYLES.map((style) => (
                 <button
-                  key={shape}
+                  key={style.name}
                   type="button"
-                  onClick={() => onPick((slide, spot) => createReady(shape, 'icon', color, slide, spot))}
+                  aria-label={`${style.name} button`}
+                  onClick={() => onPick((slide, spot) => createButton(style, color, slide, spot))}
                 >
-                  <svg width="92" height="54" viewBox={`${width / 2 - 46} ${height / 2 - 27} 92 54`} aria-hidden="true">
-                    <path d={outlineFor(shape, width, height)} fill={color} />
-                  </svg>
-                  {READY_SHAPES[shape]}
+                  <ButtonPicture thing={createButton(style, color, '', [0, 0])} />
                 </button>
-              )
-            })}
-      </div>
-    </Popover>
+              ))
+            : (Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
+                const [width, height] = DRAWN[shape]
+                return (
+                  <button
+                    key={shape}
+                    type="button"
+                    onClick={() => onPick((slide, spot) => createReady(shape, 'icon', color, slide, spot))}
+                  >
+                    <svg
+                      width="92"
+                      height="54"
+                      viewBox={`${width / 2 - 46} ${height / 2 - 27} 92 54`}
+                      aria-hidden="true"
+                    >
+                      <path d={outlineFor(shape, width, height)} fill={color} />
+                    </svg>
+                    {READY_SHAPES[shape]}
+                  </button>
+                )
+              })}
+        </div>
+      </Popover>
+      {picking && (
+        <ColorPicker
+          title="Color"
+          anchor={picking}
+          color={color}
+          presets={palette.presets}
+          recent={palette.recent}
+          onPick={setColor}
+          onPresets={onPresets}
+          onClose={() => setPicking(null)}
+        />
+      )}
+    </>
   )
 }
 

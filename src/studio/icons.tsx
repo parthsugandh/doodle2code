@@ -74,6 +74,8 @@ export const PencilIcon = () => <Icon><path d="M4.5 19.5l1-4.4L15.8 4.8a1.9 1.9 
 export const TemplateIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M10 9.5v10" /></Icon>
 export const SampleIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M7 9h6M7 12h4M12.5 19.500l3.500-6 4.500 5" /></Icon>
 export const CheckIcon = () => <Icon><path d="M5 12.500l4.500 4.500L19 7.500" /></Icon>
+export const ChevronIcon = () => <Icon><path d="M9 6l6 6-6 6" /></Icon>
+export const PagesIcon = () => <Icon><rect x="3.5" y="7.500" width="14" height="12" rx="2.500" /><path d="M7 4.500h11a2.500 2.500 0 012.500 2.500v8.500" /></Icon>
 export const HideIcon = () => <Icon><path d="M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6zM12 9.500a2.5 2.5 0 100 5 2.5 2.5 0 000-5M4.5 4.500l15 15" /></Icon>
 export const ShowIcon = () => <Icon><path d="M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6zM12 9.500a2.5 2.5 0 100 5 2.5 2.5 0 000-5" /></Icon>
 export const LayersIcon = () => (

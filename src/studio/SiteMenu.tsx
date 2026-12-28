@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Popover } from '../draw/Popover'
-import { CheckIcon, LinkArrowIcon, SampleIcon, TemplateIcon } from './icons'
+import { CheckIcon, ChevronIcon, LinkArrowIcon, PagesIcon, TemplateIcon } from './icons'
+import { Websites } from './Websites'
 
 type Props = {
   anchor: DOMRect
   saving: boolean
+  name: string // of the website on screen
   draws: boolean
+  onRename: (name: string) => void
   onTemplate: () => void
   onLinkLogo: () => void // where you cannot circle it with a Pencil
   onEmpty: () => void
@@ -13,20 +16,39 @@ type Props = {
   onClose: () => void
 }
 
-/** Behind the logo: whether your work is safe, this website, and starting a new one. */
+type SectionName = 'Websites' | 'Design'
+
+/** Behind the logo: your websites and what they look like, each in a section that opens with a tap. */
 export function SiteMenu(props: Props) {
-  const { anchor, saving, draws, onTemplate, onLinkLogo, onEmpty, onSample, onClose } = props
+  const { anchor, saving, name, draws, onRename, onTemplate, onLinkLogo, onEmpty, onSample, onClose } = props
+  const [open, setOpen] = useState<SectionName | null>(null)
+  const section = (of: SectionName) => ({
+    name: of,
+    isOpen: open === of,
+    onToggle: () => setOpen(open === of ? null : of),
+  })
   return (
-    <Popover title="Your website" anchor={anchor} width={310} onClose={onClose}>
+    <Popover title="Your website" anchor={anchor} width={320} onClose={onClose}>
       {saving ? (
         <Saved>Saved on this device</Saved>
       ) : (
         <p className="note">This browser is not saving your work. Leaving or reloading will lose it.</p>
       )}
-      <ThisWebsite draws={draws} onTemplate={onTemplate} onLinkLogo={onLinkLogo} />
-      <NewWebsite onEmpty={onEmpty} onSample={onSample}>
-        <p className="note">Replaces this one. Undo brings it back.</p>
-      </NewWebsite>
+      <Section {...section('Websites')} icon={<PagesIcon />} value={name}>
+        <Websites
+          list={[{ id: 'here', name, note: 'Open now', isOpen: true }]}
+          onRename={(_, next) => {
+            onRename(next)
+            return Promise.resolve(true)
+          }}
+          onEmpty={onEmpty}
+          onSample={onSample}
+        />
+        <p className="note">A new one replaces this one. Undo brings it back.</p>
+      </Section>
+      <Section {...section('Design')} icon={<TemplateIcon />}>
+        <Design draws={draws} onTemplate={onTemplate} onLinkLogo={onLinkLogo} />
+      </Section>
     </Popover>
   )
 }
@@ -40,50 +62,44 @@ function Saved({ children }: { children: ReactNode }) {
   )
 }
 
-function Section({ name, children }: { name: string; children: ReactNode }) {
+type SectionProps = {
+  name: string
+  icon: ReactNode
+  value?: string // what it is set to now
+  isOpen: boolean
+  onToggle: () => void
+  children: ReactNode
+}
+
+function Section({ name, icon, value, isOpen, onToggle, children }: SectionProps) {
   return (
-    <section className="menu-section" aria-label={name}>
-      <h3>{name}</h3>
-      {children}
+    <section className="menu-section">
+      <h3>
+        <button type="button" aria-expanded={isOpen} onClick={onToggle}>
+          {icon}
+          {name}
+          <small>{!isOpen && value}</small>
+          <ChevronIcon />
+        </button>
+      </h3>
+      {isOpen && <div className="menu-inside">{children}</div>}
     </section>
   )
 }
 
-function ThisWebsite({ draws, onTemplate, onLinkLogo }: Pick<Props, 'draws' | 'onTemplate' | 'onLinkLogo'>) {
+function Design({ draws, onTemplate, onLinkLogo }: Pick<Props, 'draws' | 'onTemplate' | 'onLinkLogo'>) {
   return (
-    <Section name="This website">
-      <div className="menu-rows">
-        <button type="button" className="menu-row" onClick={onTemplate}>
-          <TemplateIcon />
-          Template and colors
+    <div className="menu-rows">
+      <button type="button" className="menu-row" onClick={onTemplate}>
+        <TemplateIcon />
+        Template and colors
+      </button>
+      {!draws && (
+        <button type="button" className="menu-row" onClick={onLinkLogo}>
+          <LinkArrowIcon />
+          Link the floating logo
         </button>
-        {!draws && (
-          <button type="button" className="menu-row" onClick={onLinkLogo}>
-            <LinkArrowIcon />
-            Link the floating logo
-          </button>
-        )}
-      </div>
-    </Section>
-  )
-}
-
-type NewProps = Pick<Props, 'onEmpty' | 'onSample'> & { children?: ReactNode }
-
-function NewWebsite({ onEmpty, onSample, children }: NewProps) {
-  return (
-    <Section name="Start a new one">
-      <div className="menu-tiles">
-        <button type="button" onClick={onEmpty}>
-          <TemplateIcon />
-          From a template
-        </button>
-        <button type="button" onClick={onSample}>
-          <SampleIcon />
-          From the sample
-        </button>
-      </div>
-      {children}
-    </Section>
+      )}
+    </div>
   )
 }
