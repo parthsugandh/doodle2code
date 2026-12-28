@@ -150,12 +150,13 @@ Safari may clear a site's data if you have not opened it for a week.
 - [x] Your own font can be added from Files, as a font or a zip, and is still there after closing Safari
 - [x] Both can be deleted: with the bin, with the eraser, or with Remove while you write
 
-**Phones and laptops, without a Pencil, are built.** Still to test on real ones:
+**Phones and laptops, without a Pencil, are built** and tested on a real phone and laptop:
 
-- [ ] A phone and a laptop open without drawing tools, and an iPad opens with them
-- [ ] Tapping the sample's words and pictures changes them, also with the phone's keyboard open
-- [ ] Shapes can be added, stretched, colored, linked and turned into buttons
-- [ ] Everything is easy to touch on a phone
+- [x] A phone and a laptop open without drawing tools
+- [ ] An iPad still opens with them, and drawing feels the same
+- [x] Tapping the sample's words and pictures changes them, also with the phone's keyboard open
+- [x] Shapes can be added, stretched, colored, linked and turned into buttons
+- [x] Everything is easy to touch on a phone
 
 **The home site is built** and tested on an iPad. It is at `/`, and the drawing app is at `/draw/`:
 
