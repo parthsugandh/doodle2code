@@ -123,7 +123,7 @@ steps 4 and 5 (icons, boxes and color).
 
 - [ ] Slides can be added, named, moved, copied, pulled taller and deleted
 - [ ] See website shows joined slides as one page, and the others as pages of their own
-- [ ] Closing Safari and coming back brings everything back
+- [x] Closing Safari and coming back brings everything back
 
 Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
 Safari may clear a site's data if you have not opened it for a week.
@@ -137,7 +137,7 @@ Safari may clear a site's data if you have not opened it for a week.
 
 **Looks and 3D motion are built** and waiting for their iPad test:
 
-- [ ] Every look is sharp in Safari, and scrolling stays smooth with several of them on a slide
+- [x] Every look is sharp in Safari, and scrolling stays smooth with several of them on a slide
 
 What comes next, in order:
 
