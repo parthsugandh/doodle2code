@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import logo from '../assets/logo.svg'
 import { AccountWall } from './AccountWall'
-import { arrival, cloud } from './cloud'
+import { arrival, cloud, hasGoogle } from './cloud'
 import { emailProblem, passwordProblem, SHORTEST_PASSWORD } from './check'
 import { explain } from './explain'
 import { Field } from './Field'
@@ -57,8 +57,11 @@ export function Account() {
   }, [title])
 
   useEffect(() => {
-    if (location.hash.includes('error')) history.replaceState(null, '', location.pathname)
-    const { data } = cloud.auth.onAuthStateChange((_, now) => setSession(now))
+    if (arrival.has('error')) history.replaceState(null, '', location.pathname)
+    const { data } = cloud.auth.onAuthStateChange((_, now) => {
+      if (now && FROM_GOOGLE) location.replace('/')
+      else setSession(now)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -110,6 +113,21 @@ export function Account() {
     return error && bad(explain(error))
   }
 
+  async function askGoogle() {
+    setAnswer(null)
+    try {
+      if (!(await hasGoogle())) return setAnswer(good('Google is the next step', 'For now, use your email address.'))
+      const { error } = await cloud.auth.signInWithOAuth({
+        provider: 'google',
+        // It asks which account every time, so you can switch.
+        options: { redirectTo: `${location.origin}/login/`, queryParams: { prompt: 'select_account' } },
+      })
+      if (error) setAnswer(bad(explain(error)))
+    } catch {
+      setAnswer(bad(explain({ status: 0 })))
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -136,7 +154,9 @@ export function Account() {
         </header>
         <div className="sheet" key={view}>
           <p className="preview">Preview: only you can see this page for now.</p>
-          {session && wantsEmail && !busy ? (
+          {FROM_GOOGLE && session === undefined ? (
+            <h1>One moment…</h1>
+          ) : session && wantsEmail && !busy ? (
             <LoggedIn session={session} isNew={arrival.get('type') === 'signup'} />
           ) : view === '/reset/' && session === null ? (
             <>
@@ -153,11 +173,7 @@ export function Account() {
 
               {wantsPassword && wantsEmail && (
                 <>
-                  <button
-                    type="button"
-                    className="google"
-                    onClick={() => setAnswer(good('Google is the next step', 'For now, use your email address.'))}
-                  >
+                  <button type="button" className="google" onClick={() => void askGoogle()}>
                     <GoogleMark />
                     Continue with Google
                   </button>
@@ -204,9 +220,9 @@ export function Account() {
                 )}
               </div>
 
-              {isNew && (
+              {wantsPassword && wantsEmail && (
                 <p className="small">
-                  By signing up you agree to the <a href="/terms/">terms</a> and the{' '}
+                  By going on you agree to the <a href="/terms/">terms</a> and the{' '}
                   <a href="/privacy/">privacy policy</a>.
                 </p>
               )}
@@ -229,13 +245,16 @@ export function Account() {
   )
 }
 
+// Links from emails say what they are for; Google brings only that you are logged in.
+const FROM_GOOGLE = arrival.has('access_token') && !arrival.has('type')
+
 type Answer = { good: boolean; title?: string; text: string }
 const good = (title: string, text: string): Answer => ({ good: true, title, text })
 const bad = (text: string): Answer => ({ good: false, text })
 
-/** A link from an email that is no longer valid brings you here with a reason. */
+/** A link from an email that is no longer valid, or Google, brings you here with a reason. */
 function answerToLink(): Answer | null {
-  const code = arrival.get('error_code')
+  const code = arrival.get('error_code') ?? arrival.get('error')
   return code ? bad(explain({ code })) : null
 }
 
