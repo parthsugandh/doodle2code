@@ -640,9 +640,10 @@ export function Studio({ opened }: { opened: Opened }) {
               anchor={changing.anchor}
               words={written.content.text}
               text={written.content}
-              colors={settings.colors}
+              palette={settings}
+              onPresets={(presets) => change({ presets })}
               onWords={(text) => write(written, { text }, `write ${writing.current}`)}
-              onStyle={(part) => write(written, part)}
+              onStyle={(part) => write(written, part, part.color && `color ${writing.current}`)}
               onFont={(face) => pickFont(written, face)}
               onDelete={() => {
                 removeThing(written.id)

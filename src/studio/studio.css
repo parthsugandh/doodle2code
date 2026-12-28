@@ -728,7 +728,7 @@ a.brand:active {
 }
 
 /* In the tools, every color is a shape from the mosaic instead of a dot. */
-.swatches .swatch::after {
+:is(.swatches .swatch, .swatch:has(.rainbow))::after {
   display: none;
 }
 
@@ -2006,9 +2006,9 @@ a.menu-row {
   display: grid;
   justify-items: center;
   align-content: space-between;
-  min-width: 70px;
+  width: 78px;
   height: 66px;
-  padding: 6px 10px 7px;
+  padding: 6px 4px 7px;
   border-radius: 16px;
   background: #eceef4;
   color: var(--ink);
