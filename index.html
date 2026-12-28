@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/src/assets/icon.svg" />
     <link rel="apple-touch-icon" href="/src/assets/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // You log in first. This only picks the page; what someone can reach is decided by the server.
+      const logInFirst = () => {
+        try {
+          if (!localStorage.getItem('doodle2code.account')) location.replace('/login/' + location.hash)
+        } catch {} // storage is turned off, so nobody could stay logged in
+      }
+      logInFirst()
+      addEventListener('pageshow', logInFirst) // also when you come back with the back button
+    </script>
     <title>Doodle2Code: draw your own website</title>
     <meta
       name="description"
@@ -18,8 +28,10 @@
     <meta name="theme-color" content="#f0f0ee" />
     <link rel="stylesheet" href="/src/home/home.css" />
     <script>
-      // The opening plays when you arrive, not when you come back from the drawing app.
-      if (document.referrer.startsWith(location.origin + "/")) document.documentElement.classList.add("no-opening");
+      // The opening plays when you arrive or log in, not when you come back from the drawing app.
+      const from = document.referrer;
+      if (from.startsWith(location.origin + "/") && !/\/(login|signup|reset)\//.test(from))
+        document.documentElement.classList.add("no-opening");
     </script>
     <noscript
       ><style>
@@ -46,7 +58,6 @@
             <a href="#features">Features</a>
             <a href="#plan">What’s next</a>
             <a href="#questions">Questions</a>
-            <a class="log-in" href="/login/">Log in</a>
             <a class="cta" href="/draw/">Start drawing</a>
           </div>
         </nav>
@@ -523,7 +534,7 @@
           <p id="arc" aria-label="From your hand to the web"></p>
           <div id="end-card">
             <h2>Pick up your Pencil</h2>
-            <span class="hand">no sign-up, just draw</span>
+            <span class="hand">go on, draw something</span>
             <a class="cta" href="/draw/">Start drawing</a>
           </div>
         </div>

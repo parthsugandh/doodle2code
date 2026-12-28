@@ -157,21 +157,16 @@ function Section({ name, icon, value, isOpen, onToggle, children }: SectionProps
 
 function Account({ email, onLogOut }: Pick<AccountView, 'email' | 'onLogOut'>) {
   const [leaving, setLeaving] = useState(false) // the last changes go to your account first
-  const leave = async (then?: () => void) => {
+  const leave = async () => {
     setLeaving(true)
     await onLogOut()
-    then?.()
+    location.assign('/login/')
   }
   return (
     <>
       <p className="account-email">{email}</p>
       <div className="menu-rows">
-        <button
-          type="button"
-          className="menu-row"
-          disabled={leaving}
-          onClick={() => void leave(() => location.assign('/login/'))}
-        >
+        <button type="button" className="menu-row" disabled={leaving} onClick={() => void leave()}>
           <SwitchIcon />
           Switch account
         </button>

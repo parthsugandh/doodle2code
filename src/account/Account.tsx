@@ -1,7 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import logo from '../assets/logo.svg'
-import { swallowInto } from '../mosaic/curtain'
 import { AccountWall } from './AccountWall'
 import { arrival, cloud } from './cloud'
 import { emailProblem, passwordProblem, SHORTEST_PASSWORD } from './check'
@@ -10,7 +9,7 @@ import { Field } from './Field'
 import { GoogleMark } from './GoogleMark'
 
 const VIEWS = {
-  '/login/': { title: 'Log in', lead: 'Your websites, on all your devices.', action: 'Log in' },
+  '/login/': { title: 'Log in', lead: 'Draw your own website, and open it on all your devices.', action: 'Log in' },
   '/signup/': { title: 'Sign up', lead: 'Start on one device, carry on with another.', action: 'Sign up' },
   '/forgot/': {
     title: 'Reset your password',
@@ -82,7 +81,7 @@ export function Account() {
     </a>
   )
 
-  /** Does what the button of this page says. Gives null when you go on to your websites. */
+  /** Does what the button of this page says. Gives null when you can go on to the home page. */
   async function ask(): Promise<Answer | null> {
     const address = email.trim()
     if (view === '/login/') {
@@ -120,7 +119,7 @@ export function Account() {
     if (wrong) return form.current?.querySelector<HTMLInputElement>(`[name="${wrong}"]`)?.focus()
     setBusy(true)
     const said = await ask().catch(() => bad(explain({})))
-    if (!said) return location.assign('/draw/')
+    if (!said) return location.replace('/')
     setBusy(false)
     setAnswer(said)
     if (!said.good) return
@@ -133,9 +132,7 @@ export function Account() {
     <div className="account">
       <main>
         <header>
-          <a href="/" aria-label="doodle2code home">
-            <img src={logo} width="150" height="31" alt="" />
-          </a>
+          <img src={logo} width="150" height="31" alt="doodle2code" />
         </header>
         <div className="sheet" key={view}>
           <p className="preview">Preview: only you can see this page for now.</p>
@@ -221,7 +218,11 @@ export function Account() {
             </>
           )}
         </div>
-        <footer>{!session && <DrawLink>Try it without an account</DrawLink>}</footer>
+        <footer>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+          <a href="mailto:hello@doodle2code.app">Contact</a>
+        </footer>
       </main>
       <AccountWall filled={typed} />
     </div>
@@ -245,22 +246,14 @@ function LoggedIn({ session, isNew }: { session: Session; isNew: boolean }) {
       <p className="lead">
         {isNew && 'Your email address is confirmed. '}You use {session.user.email}.
       </p>
-      <DrawLink className="go">Open the drawing page</DrawLink>
+      <a className="go" href="/">
+        Continue
+      </a>
       <p className="switch-view">
         <button type="button" className="plain" onClick={() => cloud.auth.signOut({ scope: 'local' })}>
           Log out
         </button>
       </p>
     </>
-  )
-}
-
-function DrawLink({ children, className }: { children: ReactNode; className?: string }) {
-  const link = useRef<HTMLAnchorElement>(null)
-  useEffect(() => swallowInto(link.current!), [])
-  return (
-    <a ref={link} className={className} href="/draw/">
-      {children}
-    </a>
   )
 }

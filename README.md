@@ -189,7 +189,9 @@ The home site comes with a privacy policy, a cookie policy, terms and the licens
 
 **Logging in is a preview**, on its own branch, at `/login/`, `/signup/`, `/forgot/` and `/reset/`. It uses Supabase, on
 the free plan, with everything kept in Mumbai. The rules for who can reach what are in `supabase/migrations`. The address
-and key in `src/account/cloud.ts` are meant to be public; a secret key never belongs in this project. Before it goes live:
+and key in `src/account/cloud.ts` are meant to be public; a secret key never belongs in this project. The login page comes
+first: the home page and the drawing page send you there until you are logged in (the small script at the top of both).
+Before it goes live:
 
 - [x] The look is approved
 - [x] There is a place online where people can only reach their own websites, photos and fonts
@@ -199,6 +201,7 @@ and key in `src/account/cloud.ts` are meant to be public; a secret key never bel
 - [ ] The privacy policy, cookie policy, terms and questions on the home site say what is saved online, with a contact
       address
 - [ ] The preview notice and `noindex` are removed
+- [ ] Google has a page about the app that people can read without logging in, as its login asks for
 
 What comes next, in order:
 

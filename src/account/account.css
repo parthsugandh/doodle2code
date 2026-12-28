@@ -68,7 +68,11 @@ h1:focus {
   padding: 26px clamp(20px, 4vw, 56px);
 }
 
-.account header a,
+.account footer {
+  display: flex;
+  gap: 24px;
+}
+
 .account footer a {
   display: inline-flex;
   align-items: center;

@@ -112,7 +112,7 @@ nav a:not(.cta) {
   text-decoration: none;
 }
 @media (max-width: 640px) {
-  nav div a:not(.cta, .log-in) {
+  nav div a:not(.cta) {
     display: none;
   }
   nav,
@@ -122,10 +122,6 @@ nav a:not(.cta) {
   .top nav .cta {
     padding: 0 16px;
     font-size: 16px;
-  }
-  .top nav .log-in {
-    font-size: 16px;
-    white-space: nowrap;
   }
 }
 
