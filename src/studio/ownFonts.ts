@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { cssNameOf } from './fonts'
 import { unzip } from './unzip'
 
-/** Fonts you add yourself. Like your pictures, they stay on this device. */
+/** Fonts you add yourself. Like your pictures, they stay on this device, and go to your account if you have one. */
 const store = () => (opened ??= createStore('doodle2code-fonts', 'fonts'))
 let opened: ReturnType<typeof createStore> | undefined
 
@@ -13,7 +13,7 @@ export const FONT_FILES = '.ttf,.otf,.woff,.woff2,.zip'
 const LARGEST = 25_000_000 // bytes; fonts with thousands of Chinese letters come close
 
 type Cut = { family: string; weight: string; italic: boolean } // one font often comes as a file for each
-type Kept = Cut & { bytes: ArrayBuffer }
+export type Kept = Cut & { bytes: ArrayBuffer }
 
 const WEIGHTS: [RegExp, string][] = [
   [/(extra|ultra)[ _-]?light$/i, '200'],
@@ -104,6 +104,40 @@ async function readKept(): Promise<Kept[]> {
   }
 }
 
+/** Every file of your fonts that is stored here. */
+export const keptFonts = async () => (await readKept()).map((font) => ({ ...font, key: keyOf(font) }))
+
+/** One that comes from another device. */
+export async function keepFont(font: Kept): Promise<boolean> {
+  try {
+    await show(font)
+  } catch {
+    return false
+  }
+  tell()
+  return keep(font)
+}
+
+/** One that you took away on another device. */
+export async function dropFont(key: string) {
+  const [family] = key.split('|')
+  const face = faces.get(key)
+  if (face) document.fonts.delete(face)
+  faces.delete(key)
+  if (![...faces.keys()].some((other) => other.startsWith(`${family}|`))) {
+    families = families.filter((name) => name !== family)
+  }
+  tell()
+  await delMany([key], store()).catch(() => {})
+}
+
+/** Tells when you added or took away a font here. */
+export function onFontsChange(watcher: () => void) {
+  changes.add(watcher)
+  return () => void changes.delete(watcher)
+}
+const changes = new Set<() => void>()
+
 async function keep(font: Kept): Promise<boolean> {
   try {
     await set(keyOf(font), font, store())
@@ -151,6 +185,7 @@ export async function addFonts(files: File[]): Promise<{ added: string[]; saved:
     }
   }
   tell()
+  changes.forEach((watcher) => watcher())
   return { added: [...added], saved }
 }
 
@@ -167,4 +202,5 @@ export async function removeFont(family: string) {
   } catch {
     // Nothing was kept, so there is nothing to take out.
   }
+  changes.forEach((watcher) => watcher())
 }

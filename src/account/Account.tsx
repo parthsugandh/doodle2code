@@ -138,7 +138,7 @@ export function Account() {
           </a>
         </header>
         <div className="sheet" key={view}>
-          <p className="preview">Preview: logging in works, but your websites are not saved to your account yet.</p>
+          <p className="preview">Preview: only you can see this page for now.</p>
           {session && wantsEmail && !busy ? (
             <LoggedIn session={session} isNew={arrival.get('type') === 'signup'} />
           ) : view === '/reset/' && session === null ? (

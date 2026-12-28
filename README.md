@@ -185,7 +185,7 @@ and key in `src/account/cloud.ts` are meant to be public; a secret key never bel
 - [x] The look is approved
 - [x] There is a place online where people can only reach their own websites, photos and fonts
 - [ ] Logging in, signing up and resetting a password really work, with email and with Google
-- [ ] Websites, photos and fonts are saved to the account, and work already on a device can be added to it
+- [x] Websites, photos and fonts are saved to the account, and work already on a device is added to it
 - [ ] People can download and delete their account and everything in it
 - [ ] The privacy policy, cookie policy, terms and questions on the home site say what is saved online, with a contact
       address

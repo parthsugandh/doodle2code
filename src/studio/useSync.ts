@@ -1,0 +1,68 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Connected } from '../account/connect'
+import type { Opened } from './save'
+import type { Site } from './site'
+import type { News, Row, Status } from './sync'
+
+/** Your account, as the menu shows it. */
+export type AccountView = {
+  email: string
+  status: Status
+  rows: Row[]
+  open: string | undefined // the website on screen
+  onOpen: (id: string) => Promise<boolean>
+  onBegin: (site: Site) => Promise<boolean>
+  onRemove: (id: string) => Promise<boolean>
+  onLogOut: () => Promise<void>
+}
+
+type Watch = { busy: boolean; onReplace: (site: Site) => void; onNews: (news: News) => void }
+
+/** Keeps the website on screen and the one in your account the same. null while nobody is logged in. */
+export function useSync({ account, site: given }: Opened, site: Site, watch: Watch): AccountView | null {
+  const [connected, setConnected] = useState<Connected | null>(null)
+  const [, redraw] = useState(0)
+  const latest = useRef({ site, ...watch })
+  useEffect(() => {
+    latest.current = { site, ...watch }
+  })
+
+  useEffect(() => {
+    let here = true
+    account?.connected.then((now) => {
+      if (!here || account.isOver()) return
+      const { sync } = now
+      sync.busy = () => latest.current.busy
+      sync.onReplace = (next) => latest.current.onReplace(next)
+      sync.onNews = (news) => latest.current.onNews(news)
+      sync.onChange = () => redraw((count) => count + 1)
+      if (latest.current.site !== given) sync.changed(latest.current.site)
+      else if (sync.site !== given) latest.current.onReplace(sync.site)
+      setConnected(now)
+      void sync.run()
+    })
+    const stop = account?.onLoggedOut(() => setConnected(null))
+    return () => {
+      here = false
+      stop?.()
+    }
+  }, [account, given])
+
+  useEffect(() => connected?.sync.changed(site), [connected, site])
+
+  const onOpen = useCallback((id: string) => connected!.sync.open(id), [connected])
+  const onBegin = useCallback((next: Site) => connected!.sync.begin(next), [connected])
+  const onRemove = useCallback((id: string) => connected!.sync.remove(id), [connected])
+  if (!connected) return null
+  const { sync, email, logOut } = connected
+  return {
+    email,
+    status: sync.status,
+    rows: sync.rows,
+    open: sync.link?.id,
+    onOpen,
+    onBegin,
+    onRemove,
+    onLogOut: logOut,
+  }
+}

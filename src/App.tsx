@@ -1,19 +1,60 @@
 import { useEffect, useState } from 'react'
+import { wasLoggedIn } from './account/loggedIn'
 import { openCurtain } from './mosaic/curtain'
-import { openSite, type Opened } from './studio/save'
+import { openSite, type OpenAccount, type Opened } from './studio/save'
+import type { Site } from './studio/site'
 import { Studio } from './studio/Studio'
+import { hasWork } from './studio/sync'
+
+const PATIENCE = 4000 // ms to wait for the website in your account
+
+let opening: Promise<Opened> | undefined
+
+/** Opens the website on this device. When there is nothing here yet, it first looks in your account. */
+async function openAll(): Promise<Opened> {
+  const opened = await openSite()
+  if (!opened.safe || !wasLoggedIn()) return opened
+  const account = openAccount(opened.site)
+  if (hasWork(opened.site)) return { ...opened, account }
+  const first = account.connected.then(async ({ sync }) => {
+    await sync.run()
+    return sync.site
+  })
+  const late = new Promise<Site>((resolve) => setTimeout(() => resolve(opened.site), PATIENCE))
+  const site = await Promise.race([first, late]).catch(() => opened.site)
+  return { ...opened, site, account }
+}
+
+function openAccount(site: Site): OpenAccount {
+  const watchers = new Set<() => void>()
+  let over = false
+  const connected = import('./account/connect').then(({ connect }) =>
+    connect(site, () => {
+      over = true
+      watchers.forEach((watcher) => watcher())
+    }),
+  )
+  return {
+    connected,
+    isOver: () => over,
+    onLoggedOut: (watcher) => {
+      watchers.add(watcher)
+      return () => void watchers.delete(watcher)
+    },
+  }
+}
 
 export default function App() {
   const [opened, setOpened] = useState<Opened | null>(null)
 
   useEffect(() => {
-    openSite().then(setOpened)
+    opening ??= openAll()
+    opening.then(setOpened)
   }, [])
 
   useEffect(() => {
     if (opened) openCurtain()
   }, [opened])
 
-  // Opening takes a moment too short to need a message.
   return opened && <Studio opened={opened} />
 }

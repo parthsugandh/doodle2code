@@ -1,0 +1,60 @@
+import { setPictureSource } from '../studio/pictures'
+import { here } from '../studio/save'
+import type { Site } from '../studio/site'
+import { Sync } from '../studio/sync'
+import { cloud } from './cloud'
+import { shareFonts } from './fontShelf'
+import { fetchPicture, shelfOf, tidyAccount } from './shelf'
+
+const LOOK = 15_000 // ms between looks at what your other devices did, while the app is on screen
+
+export type Connected = { sync: Sync; email: string; logOut: () => Promise<void> }
+
+/** Waits until we know who is logged in. Without internet that can take until you are back online. */
+export function connect(site: Site, onLoggedOut: () => void): Promise<Connected> {
+  return new Promise((resolve) => {
+    let user: string | undefined
+    let stop = () => {}
+    cloud.auth.onAuthStateChange((event, session) => {
+      if (user && (event === 'SIGNED_OUT' || (session && session.user.id !== user))) {
+        stop()
+        onLoggedOut()
+      }
+      if (user || !session) return
+      user = session.user.id
+      const sync = new Sync(site, user, here, shelfOf(user))
+      const { email = 'your account' } = session.user
+      // The login code has to finish before it can answer again.
+      setTimeout(() => {
+        stop = keepLooking(sync, session.user.id)
+        resolve({ sync, email, logOut: () => logOut(sync) })
+      })
+    })
+  })
+}
+
+function keepLooking(sync: Sync, user: string): () => void {
+  setPictureSource((name) => fetchPicture(user, name))
+  const stopFonts = shareFonts(user)
+  tidyAccount().catch(() => {}) // next time, then
+  const look = () => void (document.visibilityState === 'visible' && sync.run())
+  // Leaving the app can be the last chance to send something, and coming back the first to get it.
+  const turn = () => void ((document.visibilityState === 'visible' || sync.unsent) && sync.run())
+  const timer = setInterval(look, LOOK)
+  document.addEventListener('visibilitychange', turn)
+  addEventListener('online', look)
+  return () => {
+    sync.stop()
+    stopFonts()
+    setPictureSource(null)
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', turn)
+    removeEventListener('online', look)
+  }
+}
+
+/** Only on this device; your other ones stay logged in. */
+async function logOut(sync: Sync) {
+  await Promise.race([sync.run(), new Promise((done) => setTimeout(done, 4000))])
+  await cloud.auth.signOut({ scope: 'local' })
+}

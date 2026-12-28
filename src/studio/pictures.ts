@@ -18,22 +18,40 @@ const shown = new Map<string, Promise<string | null>>()
 function open(name: string) {
   const known = shown.get(name)
   if (known) return known
-  const address = get<Blob>(name, store()).then(
-    (file) => (file ? URL.createObjectURL(file) : null),
-    () => null,
-  )
+  const address = getPicture(name)
+    .then((file) => file ?? source?.(name) ?? null)
+    .then(
+      (file) => (file ? URL.createObjectURL(file) : null),
+      () => null,
+    )
   shown.set(name, address)
+  // It may still come, from your account.
+  void address.then((found) => found === null && shown.delete(name))
   return address
 }
+
+/** Where pictures from your other devices come from, while you are logged in. */
+let source: ((name: string) => Promise<Blob | null>) | null = null
+export const setPictureSource = (next: typeof source) => {
+  source = next
+  if (next) watchers.forEach((watcher) => watcher())
+}
+const watchers = new Set<() => void>()
+
+export const getPicture = (name: string) => get<Blob>(name, store()).catch(() => undefined)
+export const keepPicture = (name: string, file: Blob) => set(name, file, store()).catch(() => {})
 
 /** undefined while it is opening, and null when it is gone. */
 export function usePicture(name: string): string | null | undefined {
   const [found, setFound] = useState<{ name: string; address: string | null }>()
   useEffect(() => {
     let here = true
-    open(name).then((address) => here && setFound({ name, address }))
+    const look = () => void open(name).then((address) => here && setFound({ name, address }))
+    look()
+    watchers.add(look)
     return () => {
       here = false
+      watchers.delete(look)
     }
   }, [name])
   return found?.name === name ? found.address : undefined

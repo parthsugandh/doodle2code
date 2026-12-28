@@ -28,6 +28,7 @@ import { LinkCard } from './LinkCard'
 import { LinkTo } from './LinkTo'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
+import { useSync } from './useSync'
 import { useSettings, type Tool } from './settings'
 import {
   addSlide,
@@ -47,6 +48,7 @@ import { SlideStrip } from './SlideStrip'
 import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
+import type { News } from './sync'
 import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
@@ -56,6 +58,12 @@ import { Website } from './Website'
 const TAP = 8 // page units; a mark smaller than this is a tap
 const NUDGE = 48 // page units
 const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
+
+const NEWS: Record<News, string> = {
+  updated: 'Updated from your other device.',
+  both: 'Your other device changed this too, so both are kept. Tap the logo to switch.',
+  added: 'This website is now in your account, next to your others. Tap the logo to switch.',
+}
 
 /** The whole app: the slide you are drawing, with the tools floating over it. */
 export function Studio({ opened }: { opened: Opened }) {
@@ -93,6 +101,17 @@ export function Studio({ opened }: { opened: Opened }) {
 
   const site = work.present
   const saving = useSaving(opened, site)
+  const account = useSync(opened, site, {
+    busy: drawing || !!changing || !!pull || !!linking,
+    onReplace: (next) => {
+      choose(null)
+      setChanging(null)
+      setPull(null)
+      setLinking(null)
+      setWork(newHistory(next)) // steps from the other one would make no sense here
+    },
+    onNews: (news) => setNotice(NEWS[news]),
+  })
   // Undo can take away the slide you are on, or the thing you chose.
   const slide = site.slides.find((s) => s.id === openSlide) ?? site.slides[0]
   const things = useMemo(
@@ -327,7 +346,14 @@ export function Studio({ opened }: { opened: Opened }) {
     open(added.id)
   }
 
+  /** Opens or begins another website, once this one is safe in your account. */
+  async function switchTo(change: Promise<boolean>) {
+    setSiteMenu(null)
+    if (!(await change)) setNotice('Your account can’t be reached, so nothing changed. Try again when you’re online.')
+  }
+
   function startOver(fresh: Site) {
+    if (account) return void switchTo(account.onBegin(fresh))
     setSiteMenu(null)
     update(() => fresh)
     open(fresh.slides[0].id)
@@ -592,6 +618,8 @@ export function Studio({ opened }: { opened: Opened }) {
             <SiteMenu
               anchor={siteMenu}
               saving={saving}
+              account={account}
+              onOpen={(id) => void switchTo(account!.onOpen(id))}
               pageButtons={!site.hidePageButtons}
               onPageButtons={(shown) => update((all) => ({ ...all, hidePageButtons: !shown }))}
               draws={draws}

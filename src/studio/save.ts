@@ -1,17 +1,25 @@
-import { get, set } from 'idb-keyval'
+import { del, get, set } from 'idb-keyval'
 import { useEffect, useRef, useState } from 'react'
+import type { Connected } from '../account/connect'
 import { tidyPictures } from './pictures'
+import { isSite, ready, VERSION, type Saved } from './saved'
 import { picturesIn, SAMPLE_SITE, type Site } from './site'
-import { idsAfter } from './things'
+import type { Aside, Here, Link } from './sync'
 
 const KEY = 'doodle2code.site'
-const VERSION = 1
+const LINK = 'doodle2code.link'
+const ASIDE = 'doodle2code.aside'
 const CALM = 500 // ms without changes before saving, so it never slows down the Pencil
 
-type Saved = { version: number; site: Site }
-
 /** `safe` is off when something is stored that we could not read, so we must not replace it. */
-export type Opened = { site: Site; safe: boolean }
+export type Opened = { site: Site; safe: boolean; account?: OpenAccount }
+
+/** Someone was logged in here. Who, we know once the account part has loaded. */
+export type OpenAccount = {
+  connected: Promise<Connected>
+  isOver: () => boolean
+  onLoggedOut: (watcher: () => void) => () => void
+}
 
 /** Opens the website you were working on, or the sample one the first time. */
 export async function openSite(): Promise<Opened> {
@@ -19,18 +27,30 @@ export async function openSite(): Promise<Opened> {
     const saved = await get<Saved>(KEY)
     if (!saved) return { site: SAMPLE_SITE, safe: true }
     if (!isSite(saved)) return { site: SAMPLE_SITE, safe: false }
-    idsAfter(saved.site.things)
-    tidyPictures(picturesIn(saved.site)).catch(() => {}) // no hurry; it can wait for next time
-    // Work saved before looks existed does not say which one it has.
-    const things = saved.site.things.map((t) => ({ ...t, look: t.look ?? 'flat' }))
-    return { site: { ...saved.site, things }, safe: true }
+    tidy(saved.site).catch(() => {}) // no hurry; it can wait for next time
+    return { site: ready(saved.site), safe: true }
   } catch {
     return { site: SAMPLE_SITE, safe: false } // storage is turned off, for example
   }
 }
 
-export function isSite(saved: Saved) {
-  return saved.version === VERSION && saved.site?.slides?.length > 0 && Array.isArray(saved.site.things)
+/** Work that waits for someone else to log in again keeps its pictures too. */
+async function tidy(site: Site) {
+  const aside = Object.values((await get<Record<string, Aside>>(ASIDE)) ?? {})
+  await tidyPictures(new Set([site, ...aside.map((work) => work.site)].flatMap((one) => [...picturesIn(one)])))
+}
+
+/** What the account part needs to keep on this device. */
+export const here: Here = {
+  keepSite: (site) => set(KEY, { version: VERSION, site } satisfies Saved),
+  readLink: () => get<Link>(LINK),
+  keepLink: (link) => (link ? set(LINK, link) : del(LINK)),
+  putAside: async (user, work) => set(ASIDE, { ...(await get(ASIDE)), [user]: work }),
+  readAside: async (user) => (await get<Record<string, Aside>>(ASIDE))?.[user],
+  dropAside: async (user) => {
+    const { [user]: _, ...others } = (await get<Record<string, Aside>>(ASIDE)) ?? {}
+    await set(ASIDE, others)
+  },
 }
 
 /** Saves the website on this device whenever it changes. Tells whether that works. */

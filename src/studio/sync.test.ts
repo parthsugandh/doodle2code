@@ -1,0 +1,290 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Saved } from './saved'
+import { addSlide, EMPTY_SITE, SAMPLE_SITE, type Site } from './site'
+import { freeName, hasWork, printOf, Refused, Sync, type Aside, type Here, type Link, type Row, type Shelf } from './sync'
+
+/** An account in memory, like the real one: it gives back copies, with the parts in another order. */
+class Account implements Shelf {
+  sites = new Map<string, { name: string; revision: number; saved: Saved; at: number }>()
+  online = true
+  loseAnswer = false // it arrives, but we never hear so
+  clock = 0
+  private check() {
+    if (!this.online) throw new Error('no internet')
+  }
+  private answer<T>(value: T): T {
+    if (!this.loseAnswer) return value
+    this.loseAnswer = false
+    throw new Error('lost')
+  }
+  async list(): Promise<Row[]> {
+    this.check()
+    return [...this.sites]
+      .sort(([, a], [, b]) => b.at - a.at)
+      .map(([id, { name, at }]) => ({ id, name, updated: String(at) }))
+  }
+  async read(id: string) {
+    this.check()
+    const row = this.sites.get(id)
+    return row ? { revision: row.revision, saved: shuffled(row.saved) } : null
+  }
+  async revision(id: string) {
+    this.check()
+    return this.sites.get(id)?.revision ?? null
+  }
+  async add(id: string, name: string, saved: Saved) {
+    this.check()
+    if (this.sites.has(id)) return false
+    this.sites.set(id, { name, revision: 1, saved: structuredClone(saved), at: ++this.clock })
+    return this.answer(true)
+  }
+  async change(id: string, revision: number, saved: Saved) {
+    this.check()
+    const row = this.sites.get(id)
+    if (row?.revision !== revision) return null
+    this.sites.set(id, { ...row, revision: revision + 1, saved: structuredClone(saved), at: ++this.clock })
+    return this.answer(revision + 1)
+  }
+  async remove(id: string) {
+    this.check()
+    this.sites.delete(id)
+  }
+  async bring() {
+    this.check()
+    return true
+  }
+}
+
+const shuffled = <T>(value: T): T =>
+  JSON.parse(JSON.stringify(value), (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part) ? Object.fromEntries(Object.entries(part).reverse()) : part,
+  )
+
+/** An iPad, a phone or a laptop. What it stored survives closing the page. */
+class Device implements Here {
+  site: Site = SAMPLE_SITE
+  link: Link | undefined
+  aside: Record<string, Aside> = {}
+  keepSite = async (site: Site) => void (this.site = site)
+  readLink = async () => this.link
+  keepLink = async (link: Link | undefined) => void (this.link = link)
+  putAside = async (user: string, work: Aside) => void (this.aside[user] = work)
+  readAside = async (user: string) => this.aside[user]
+  dropAside = async (user: string) => void delete this.aside[user]
+  open(shelf: Shelf, user = 'jo') {
+    const sync = new Sync(this.site, user, this, shelf)
+    const news: string[] = []
+    sync.onNews = (what) => news.push(what)
+    return Object.assign(sync, { news })
+  }
+}
+
+const named = (site: Site, name: string): Site => ({
+  ...site,
+  slides: site.slides.map((s, i) => (i === 0 ? { ...s, name } : s)),
+})
+const nameOf = (site: Site) => site.slides[0].name
+const names = (account: Account) => [...account.sites.values()].map(({ saved }) => nameOf(saved.site)).sort()
+
+let account: Account
+let phone: Device
+let ipad: Device
+beforeEach(() => {
+  vi.useFakeTimers()
+  account = new Account()
+  phone = new Device()
+  ipad = new Device()
+})
+
+describe('one website on two devices', () => {
+  it('shows on the iPad what you made on the phone, and back again', async () => {
+    const onPhone = phone.open(account)
+    await onPhone.run()
+    expect(account.sites.size).toBe(0) // the untouched sample is not worth saving
+    onPhone.changed(named(SAMPLE_SITE, 'Phone'))
+    await vi.advanceTimersByTimeAsync(3100)
+    await vi.waitFor(() => expect(onPhone.status).toBe('saved'))
+
+    const onIpad = ipad.open(account)
+    await onIpad.run()
+    expect(nameOf(onIpad.site)).toBe('Phone')
+    onIpad.changed(named(onIpad.site, 'iPad'))
+    await onIpad.run()
+    await onPhone.run()
+    expect(nameOf(onPhone.site)).toBe('iPad')
+    expect(onPhone.news).toEqual(['updated'])
+    expect(account.sites.size).toBe(1)
+    expect(nameOf(phone.site)).toBe('iPad')
+  })
+
+  it('keeps both when both changed it', async () => {
+    phone.site = named(SAMPLE_SITE, 'Start')
+    const onPhone = phone.open(account)
+    await onPhone.run()
+    const onIpad = ipad.open(account)
+    await onIpad.run()
+    onPhone.changed(named(onPhone.site, 'Phone'))
+    onIpad.changed(named(onIpad.site, 'iPad'))
+    await onPhone.run()
+    await onIpad.run()
+    expect(names(account)).toEqual(['Phone', 'iPad'])
+    expect(nameOf(onIpad.site)).toBe('iPad') // nothing jumps away under your hand
+    expect(onIpad.news).toEqual(['both'])
+    expect(onIpad.status).toBe('saved')
+  })
+
+  it('never swaps the website while you are drawing', async () => {
+    phone.site = named(SAMPLE_SITE, 'Start')
+    const onPhone = phone.open(account)
+    await onPhone.run()
+    const onIpad = ipad.open(account)
+    await onIpad.run()
+    onPhone.changed(named(onPhone.site, 'Phone'))
+    await onPhone.run()
+    onIpad.busy = () => true
+    await onIpad.run()
+    expect(nameOf(onIpad.site)).toBe('Start')
+    onIpad.busy = () => false
+    await onIpad.run()
+    expect(nameOf(onIpad.site)).toBe('Phone')
+  })
+
+  it('follows when you delete it on another device', async () => {
+    phone.site = named(SAMPLE_SITE, 'Gone')
+    const onPhone = phone.open(account)
+    await onPhone.run()
+    account.sites.clear()
+    await onPhone.run()
+    expect(onPhone.site).toBe(SAMPLE_SITE)
+    expect(account.sites.size).toBe(0)
+  })
+})
+
+describe('a bad connection', () => {
+  it('sends your work once you are back online, also after closing the app', async () => {
+    account.online = false
+    const first = phone.open(account)
+    first.changed(named(SAMPLE_SITE, 'Train'))
+    await first.run()
+    expect(first.status).toBe('offline')
+    await phone.keepSite(first.site) // the app always saves here by itself
+    account.online = true
+    const second = phone.open(account)
+    await second.run()
+    expect(names(account)).toEqual(['Train'])
+  })
+
+  it('is not fooled when only the answer gets lost', async () => {
+    phone.site = named(SAMPLE_SITE, 'One')
+    const sync = phone.open(account)
+    account.loseAnswer = true
+    await sync.run()
+    expect(sync.status).toBe('offline')
+    await sync.run()
+    expect(sync.status).toBe('saved')
+
+    account.loseAnswer = true
+    sync.changed(named(sync.site, 'Two'))
+    await sync.run()
+    sync.changed(named(sync.site, 'Three'))
+    await sync.run()
+    expect(names(account)).toEqual(['Three'])
+    expect(sync.news).toEqual([])
+  })
+
+  it('does not send the same website again when your account refuses it', async () => {
+    phone.site = named(SAMPLE_SITE, 'Huge')
+    const sync = phone.open(account)
+    const add = vi.spyOn(account, 'add').mockRejectedValue(new Refused('big'))
+    await sync.run()
+    await sync.run()
+    expect(sync.status).toBe('big')
+    expect(add).toHaveBeenCalledTimes(1)
+    add.mockRestore()
+    sync.changed(named(sync.site, 'Smaller'))
+    await sync.run()
+    expect(sync.status).toBe('saved')
+  })
+})
+
+describe('work that was already here', () => {
+  it('goes to your account next to what is there', async () => {
+    phone.site = named(SAMPLE_SITE, 'Phone')
+    await phone.open(account).run()
+    ipad.site = named(SAMPLE_SITE, 'iPad')
+    const onIpad = ipad.open(account)
+    await onIpad.run()
+    expect(names(account)).toEqual(['Phone', 'iPad'])
+    expect(onIpad.news).toEqual(['added'])
+    expect(onIpad.rows.map((row) => row.name)).toEqual(['My website 2', 'My website'])
+  })
+
+  it('goes on where you were after logging out and in', async () => {
+    phone.site = named(SAMPLE_SITE, 'Before')
+    const first = phone.open(account)
+    await first.run()
+    first.stop()
+    await phone.keepSite(named(phone.site, 'After'))
+    await phone.open(account).run()
+    expect(names(account)).toEqual(['After'])
+  })
+
+  it('never ends up in the account of someone else', async () => {
+    phone.site = named(SAMPLE_SITE, 'Jo')
+    await phone.open(account).run()
+    await phone.keepSite(named(phone.site, 'Jo, not sent'))
+    const others = new Account()
+    const sam = phone.open(others, 'sam')
+    await sam.run()
+    expect(sam.site).toBe(SAMPLE_SITE)
+    expect(others.sites.size).toBe(0)
+    sam.changed(named(SAMPLE_SITE, 'Sam'))
+    await sam.run()
+    const jo = phone.open(account)
+    await jo.run()
+    expect(nameOf(jo.site)).toBe('Jo, not sent')
+    expect(names(account)).toEqual(['Jo, not sent'])
+    expect(names(others)).toEqual(['Sam'])
+  })
+})
+
+describe('more websites', () => {
+  it('begins a new one, and opens the old one again', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    const { id } = sync.link!
+    expect(await sync.begin(EMPTY_SITE)).toBe(true)
+    await sync.run()
+    expect(account.sites.size).toBe(1)
+    sync.changed(addSlide(sync.site).site)
+    await sync.run()
+    expect(account.sites.size).toBe(2)
+    expect(await sync.open(id)).toBe(true)
+    expect(nameOf(sync.site)).toBe('First')
+    expect(await sync.remove(sync.rows.find((row) => row.id !== id)!.id)).toBe(true)
+    expect(names(account)).toEqual(['First'])
+  })
+
+  it('stays put when what is here could not be saved', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    account.online = false
+    sync.changed(named(sync.site, 'Changed'))
+    expect(await sync.begin(EMPTY_SITE)).toBe(false)
+    expect(nameOf(sync.site)).toBe('Changed')
+  })
+
+  it('names them apart', () => {
+    expect(freeName([])).toBe('My website')
+    expect(freeName([{ name: 'My website' }, { name: 'My website 3' }])).toBe('My website 2')
+  })
+})
+
+it('knows your work from an untouched website, in any order', async () => {
+  expect(hasWork(SAMPLE_SITE)).toBe(false)
+  expect(hasWork(shuffled(EMPTY_SITE))).toBe(false)
+  expect(hasWork(named(EMPTY_SITE, 'Mine'))).toBe(true)
+  expect(await printOf(shuffled(SAMPLE_SITE))).toBe(await printOf(SAMPLE_SITE))
+})
