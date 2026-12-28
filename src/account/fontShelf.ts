@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval'
+import { del, get, keys, set } from 'idb-keyval'
 import { dropFont, keepFont, keptFonts, onFontsChange, openOwnFonts, type Kept } from '../studio/ownFonts'
 import { cloud } from './cloud'
 import { isFull, isThere, namesIn } from './shelf'
@@ -25,27 +25,43 @@ export function compareFonts(here: Set<string>, there: Set<string>, known: Set<s
   }
 }
 
+const KNOWN = 'doodle2code.fonts.' // and then whose
+
+/**
+ * Fonts of someone else who was logged in here must not end up in your account. They are safe
+ * in theirs, so they leave this device, and come back when that person logs in again.
+ */
+async function clearOthers(mine: string) {
+  const known = new Set(await get<string[]>(mine))
+  for (const list of await keys<string>()) {
+    if (typeof list !== 'string' || !list.startsWith(KNOWN) || list === mine) continue
+    for (const key of (await get<string[]>(list)) ?? []) if (!known.has(key)) await dropFont(key)
+    await del(list)
+  }
+}
+
 /** Keeps your own fonts the same in your account and on this device. Gives a way to stop. */
 export function shareFonts(user: string): () => void {
   const files = cloud.storage.from('files')
   const folder = `${user}/fonts`
-  const KNOWN = `doodle2code.fonts.${user}`
+  const mine = KNOWN + user
   let running: Promise<void> | undefined
   let again = false
   let stopped = false
 
   async function compare() {
     await openOwnFonts()
+    await clearOthers(mine)
     const kept = new Map((await keptFonts()).map((font) => [font.key, font]))
     const there = new Set([...(await namesIn(folder))].map(keyOfFile))
-    const known = new Set(await get<string[]>(KNOWN))
+    const known = new Set(await get<string[]>(mine))
     const todo = compareFonts(new Set(kept.keys()), there, known)
     const remember = (key: string, both: boolean) => {
       if (both) known.add(key)
       else known.delete(key)
-      return set(KNOWN, [...known])
+      return set(mine, [...known])
     }
-    for (const key of there) if (kept.has(key)) known.add(key)
+    for (const key of there) if (kept.has(key) && !known.has(key)) await remember(key, true)
     for (const key of todo.send) {
       const { error } = await files.upload(`${folder}/${fileOf(key)}`, new Blob([kept.get(key)!.bytes]), {
         contentType: 'application/octet-stream',
