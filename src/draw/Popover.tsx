@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
 type Props = {
   title: string
@@ -11,6 +11,7 @@ type Props = {
   children: ReactNode
 }
 
+const SLOP = 10 // px a finger may slip and still be tapping
 const EDGE = 8
 const GAP = 12
 const TOP = 84 // under the row of slides
@@ -32,6 +33,10 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
     }
   }, [onClose])
 
+  // Closing waits for the end of the tap. Any sooner, and the same tap would also land on
+  // what is under the window, and let go of what you had chosen there.
+  const down = useRef<[x: number, y: number]>([0, 0])
+
   const x = anchor.left + anchor.width / 2
   const above = anchor.top > innerHeight / 2 // open towards the side with more room
   const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
@@ -51,7 +56,16 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
 
   return (
     <>
-      <div className="popover-backdrop" onPointerDown={onClose} />
+      <div
+        className="popover-backdrop"
+        onClick={onClose}
+        onPointerDown={(event) => (down.current = [event.clientX, event.clientY])}
+        // A swipe or a stroke never becomes a click.
+        onPointerUp={(event) => {
+          if (Math.hypot(event.clientX - down.current[0], event.clientY - down.current[1]) > SLOP) onClose()
+        }}
+        onPointerCancel={onClose}
+      />
       <div className="popover" role="dialog" aria-label={title} style={{ width, ...place }}>
         {!beside && !corner && (
           <span

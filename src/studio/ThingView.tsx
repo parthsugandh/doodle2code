@@ -10,7 +10,7 @@ type Props = {
   chosen: boolean
   drawing: boolean // the Pencil is busy, so nothing may get in its way
   trying: boolean // a visitor's view: buttons work, and nothing can be moved
-  onChoose: (id: number) => void
+  onChoose: (id: number, byPencil?: boolean) => void
   /** `gesture` is the same for one whole drag, so that it is one step to undo. */
   onChange: (thing: Thing, gesture: string) => void
   linkName: string | null // where it goes, in words
@@ -26,6 +26,7 @@ export const ThingView = memo(function ThingView(props: Props) {
   const { thing, chosen, drawing, trying, onChoose, onChange, linkName, onGo, onPull } = props
   const drag = useRef<{ x: number; y: number; from: Thing; zoom: number; name: string } | null>(null)
   const dragged = useRef(false)
+  const byPencil = useRef(false)
   // A new key makes React build the element again, which plays its animation again.
   const [plays, setPlays] = useState(0)
 
@@ -35,12 +36,13 @@ export const ThingView = memo(function ThingView(props: Props) {
   function tap() {
     if (dragged.current) return
     setPlays((n) => n + 1)
-    if (!trying) onChoose(thing.id)
+    if (!trying) onChoose(thing.id, byPencil.current)
   }
 
   // The Pencil always draws, so only a finger or a mouse can move things.
   function startDrag(event: PointerEvent<HTMLElement>) {
     dragged.current = false
+    byPencil.current = event.pointerType === 'pen'
     if (trying || !chosen || event.pointerType === 'pen') return
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)

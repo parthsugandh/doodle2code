@@ -3,7 +3,7 @@ import type { StrokeStyle } from '../draw/drawing'
 import { strokeToPath, type InkPoint } from '../ink/stroke'
 import { usePencil } from '../ink/usePencil'
 import type { Point } from '../shape/geometry'
-import { eraseThings, type Thing } from './things'
+import { eraseAdded, eraseThings, type Thing } from './things'
 
 const PAGE_WIDTH = 1024 // the same as in PageFrame
 
@@ -30,10 +30,17 @@ export function Canvas(props: Props) {
 
   // While rubbing, this holds what is left. It only counts once the Pencil lifts.
   const rubbed = useRef<Thing[] | null>(null)
+  const firstSpot = useRef<Point | null>(null)
   const lastSpot = useRef<Point | null>(null)
   const [shownWhileRubbing, showWhileRubbing] = useState<Thing[] | null>(null)
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  /** Ink goes first. A picture or words only go if the whole rub touched no ink. */
+  function whatIsLeft() {
+    const left = rubbed.current
+    return left === things && firstSpot.current ? eraseAdded(things, firstSpot.current, eraser ?? 0) : left
+  }
 
   // However many events arrive, draw at most once per screen refresh.
   function drawSoon(draw: () => void) {
@@ -53,6 +60,7 @@ export function Canvas(props: Props) {
         return
       }
       for (const [x, y] of points) {
+        firstSpot.current ??= [x, y]
         const from = lastSpot.current ?? [x, y]
         rubbed.current = eraseThings(rubbed.current ?? things, from, [x, y], eraser)
         lastSpot.current = [x, y]
@@ -62,7 +70,7 @@ export function Canvas(props: Props) {
         ring.current?.setAttribute('cx', String(x))
         ring.current?.setAttribute('cy', String(y))
         ring.current?.setAttribute('visibility', 'visible')
-        showWhileRubbing(rubbed.current)
+        showWhileRubbing(whatIsLeft())
       })
     },
     onEnd() {
@@ -74,8 +82,9 @@ export function Canvas(props: Props) {
         onStroke(points)
         return
       }
-      const left = rubbed.current
+      const left = whatIsLeft()
       rubbed.current = null
+      firstSpot.current = null
       lastSpot.current = null
       ring.current?.setAttribute('visibility', 'hidden')
       showWhileRubbing(null)

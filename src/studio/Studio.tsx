@@ -67,6 +67,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [adding, setAdding] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
   const [notice, setNotice] = useState('')
+  const writing = useRef(0) // goes up when you finish writing, so that undo never goes back further
   const pictureInput = useRef<HTMLInputElement>(null)
   const pictureFor = useRef<string | null>(null) // a picture on the slide to replace; null adds a new one
   const lastTap = useRef(-Infinity)
@@ -109,7 +110,25 @@ export function Studio({ opened }: { opened: Opened }) {
   const closeSiteMenu = useCallback(() => setSiteMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
-  const closeChanging = useCallback(() => setChanging(null), [])
+  const removeThing = useCallback(
+    (id: number, gesture?: string) =>
+      update((all) => ({ ...all, things: all.things.filter((t) => t.id !== id) }), gesture),
+    [update],
+  )
+  const closeChanging = useCallback(() => {
+    setChanging(null)
+    const gesture = `write ${writing.current}`
+    writing.current += 1
+    if (!changing || !('thing' in changing)) return
+    // Without letters there is nothing left to see or to tap, so the words go too.
+    const { content } = site.things.find((t) => t.id === changing.thing) ?? {}
+    if (content?.type === 'text' && !content.text.trim()) removeThing(changing.thing, gesture)
+  }, [changing, site.things, removeThing])
+  /** Something you tap with a finger shows what you can do with it, whatever tool you held. */
+  const chooseThing = useCallback((id: number, byPencil = false) => {
+    choose(id)
+    if (!byPencil) setTool('pencil')
+  }, [])
 
   const open = useCallback(
     (id: string) => {
@@ -146,6 +165,20 @@ export function Studio({ opened }: { opened: Opened }) {
     })
     return () => cancelAnimationFrame(frame)
   }, [shown, trying])
+
+  // With a keyboard, Backspace does the same as the bin.
+  const canDelete = chosen && !changing && !linking && !pull && !trying ? chosen.id : null
+  useEffect(() => {
+    if (canDelete === null) return
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== 'Backspace' && event.key !== 'Delete') return
+      if ((event.target as Element).closest('input, textarea, select, .popover')) return
+      event.preventDefault()
+      removeThing(canDelete)
+    }
+    addEventListener('keydown', press)
+    return () => removeEventListener('keydown', press)
+  }, [canDelete, removeThing])
 
   /** A tap on the slide lets go of what you chose or, if nothing was, changes what is there. */
   const nothingChosen = !chosen
@@ -356,7 +389,7 @@ export function Studio({ opened }: { opened: Opened }) {
                           chosen={thing.id === chosenId && tool === 'pencil' && !circling}
                           drawing={thing.id === chosenId && drawing}
                           trying={false}
-                          onChoose={choose}
+                          onChoose={chooseThing}
                           onChange={changeThing}
                           linkName={linkName(site, thing.goesTo)}
                           onGo={goTo}
@@ -491,9 +524,7 @@ export function Studio({ opened }: { opened: Opened }) {
                 const element = document.querySelector(`.canvas [data-thing="${chosen.id}"]`)!
                 setChanging({ thing: chosen.id, anchor: beside(element.getBoundingClientRect(), 310) })
               }}
-              onDelete={() =>
-                update((all) => ({ ...all, things: all.things.filter((t) => t.id !== chosen.id) }))
-              }
+              onDelete={() => removeThing(chosen.id)}
             />
           )}
           <Palette
@@ -576,8 +607,12 @@ export function Studio({ opened }: { opened: Opened }) {
               words={written.content.text}
               text={written.content}
               colors={settings.colors}
-              onWords={(text) => write(written, { text }, `write ${written.id}`)}
+              onWords={(text) => write(written, { text }, `write ${writing.current}`)}
               onStyle={(part) => write(written, part)}
+              onDelete={() => {
+                removeThing(written.id)
+                setChanging(null)
+              }}
               onClose={closeChanging}
             />
           )}
@@ -596,6 +631,10 @@ export function Studio({ opened }: { opened: Opened }) {
                       setChanging(null)
                     }
               }
+              onDelete={() => {
+                changePart('words', changing.part, '')
+                setChanging(null)
+              }}
               onClose={closeChanging}
             />
           )}

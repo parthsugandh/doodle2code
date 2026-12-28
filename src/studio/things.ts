@@ -199,6 +199,15 @@ export function eraseThings(things: Thing[], from: Point, to: Point, radius: num
   return changed ? left : things
 }
 
+/**
+ * Removes the picture or words that the eraser started on. Ink on top of them, or a picture
+ * behind everything, keeps them safe. Returns the same list if there was nothing to remove.
+ */
+export function eraseAdded(things: Thing[], [left, top]: Point, radius: number): Thing[] {
+  const hit = things.findLast((t) => touches(placeOf(t), { left, top, width: 0, height: 0 }, radius))
+  return hit?.content && kindOf(hit) !== 'box' ? things.filter((t) => t !== hit) : things
+}
+
 /** The box around all the ink, including the thickness of the lines. */
 export function frameOf(strokes: DrawnStroke[]) {
   const boxes = strokes.map(({ points, size }) => {

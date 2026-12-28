@@ -9,6 +9,7 @@ import {
   createContent,
   canLook,
   createThing,
+  eraseAdded,
   eraseThings,
   faceOf,
   kindOf,
@@ -176,9 +177,22 @@ describe('pictures and words', () => {
     expect(things[0]).toBe(picture)
   })
 
-  it('are never rubbed out', () => {
-    const things = [picture]
-    expect(eraseThings(things, [300, 300], [700, 300], 30)).toBe(things)
+  it('are rubbed out when the eraser starts on them', () => {
+    expect(eraseAdded([picture], [310, 210], 10)).toEqual([])
+    expect(eraseAdded([picture], [292, 210], 10)).toEqual([])
+    const missed = [picture]
+    expect(eraseAdded(missed, [100, 100], 10)).toBe(missed)
+  })
+
+  it('stay when the eraser is there for the ink on top', () => {
+    const { things } = addStroke([picture], null, handDrawn(lines(box(400, 250, 100, 60))), ink, 'smooth')
+    expect(eraseAdded(things, [450, 280], 10)).toBe(things)
+    expect(eraseThings(things, [390, 280], [410, 280], 10)).toContain(picture)
+  })
+
+  it('stay when they lie behind the rest, where the eraser often passes', () => {
+    const things = [{ ...picture, content: { ...picture.content!, behind: true } } as Thing]
+    expect(eraseAdded(things, [310, 210], 10)).toBe(things)
   })
 
   it('can lie behind the rest', () => {

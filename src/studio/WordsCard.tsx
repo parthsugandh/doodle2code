@@ -15,6 +15,7 @@ type Props = {
   colors?: string[]
   onStyle?: (part: Partial<Pick<Text, 'font' | 'color'>>) => void
   onOriginal?: () => void
+  onDelete?: () => void
   onClose: () => void
 }
 
@@ -23,7 +24,7 @@ const FONTS = { heading: 'Heading', body: 'Text' }
 
 /** Type, and the words on the slide change as you go. */
 export function WordsCard(props: Props) {
-  const { title, anchor, spot, words, text, colors, onWords, onStyle, onOriginal, onClose } = props
+  const { title, anchor, spot, words, text, colors, onWords, onStyle, onOriginal, onDelete, onClose } = props
   // With room to spare, stay out of the way: up in the corner that the words are not in.
   const side = anchor.left + anchor.width / 2 > innerWidth / 2 + 1 ? 'left' : 'right'
   const corner = innerWidth >= ROOMY ? { [side]: spot === side ? 108 : 16 } : undefined
@@ -66,6 +67,11 @@ export function WordsCard(props: Props) {
       {onOriginal && (
         <button type="button" className="menu-row" onClick={onOriginal}>
           Put back the original
+        </button>
+      )}
+      {onDelete && (
+        <button type="button" className="menu-row danger-row" onClick={onDelete}>
+          Remove
         </button>
       )}
     </Popover>
