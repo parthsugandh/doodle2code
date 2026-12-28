@@ -4,7 +4,8 @@ import { restingEdge, valueAt, wave, type Box } from './thickness'
 
 const RAIL = wave(128, 40)
 const SAMPLE = wave(76, 40, true) // the same curve, but equally thick all along
-const GRAB = 22 // touch this close to the bead and it stays put under your finger
+const GRAB = 26 // a touch this close to the bead, in screen pixels, is on it
+const DECIDE = 5 // after moving this far, it is clear what you want. Less than SLOP in Palette.
 const PAGE_WIDTH = 1024 // the same as in PageFrame
 
 type Props = {
@@ -15,17 +16,20 @@ type Props = {
   color: string | null // null for the eraser
   upright: boolean
   onChange: (value: number) => void
+  onSlide: () => void // this touch is for the slider, not for moving the tools
 }
+
+type Touch = { x: number; y: number; gap: number; onBead: boolean; box: Box }
 
 /**
  * Sets the thickness on a line of ink that swells from thin to thick. While you drag, a
  * bubble shows the line at its real size.
  */
-export function InkSlider({ label, min, max, value, color, upright, onChange }: Props) {
+export function InkSlider({ label, min, max, value, color, upright, onChange, onSlide }: Props) {
   // While you drag, the new value stays in here. The rest of the app only hears about it
   // when you let go, so nothing else has to be drawn again in the meantime.
   const [held, setHeld] = useState<{ value: number; box: Box } | null>(null)
-  const gap = useRef(0)
+  const touch = useRef<Touch | null>(null)
 
   const now = held?.value ?? value
   const share = (now - min) / (max - min)
@@ -38,18 +42,37 @@ export function InkSlider({ label, min, max, value, color, upright, onChange }: 
   function down(event: PointerEvent<HTMLDivElement>) {
     if (held) return
     const box = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.setPointerCapture(event.pointerId)
-    const off = share - along(event, box)
-    gap.current = Math.abs(off) * (upright ? box.height : box.width) < GRAB ? off : 0
-    setHeld({ value: valueAt(along(event, box) + gap.current, min, max), box })
+    const gap = share - along(event, box)
+    const onBead = Math.abs(gap) * (upright ? box.height : box.width) < GRAB
+    touch.current = { x: event.clientX, y: event.clientY, gap, onBead, box }
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
-    if (held) setHeld({ ...held, value: valueAt(along(event, held.box) + gap.current, min, max) })
+    const t = touch.current
+    if (!t) return
+    if (!held) {
+      const dx = Math.abs(event.clientX - t.x)
+      const dy = Math.abs(event.clientY - t.y)
+      if (Math.hypot(dx, dy) < DECIDE) return
+      // Pushing the bead along the line slides it. Anything else is picking up the tools.
+      if (!t.onBead || (upright ? dx > dy : dy > dx)) {
+        touch.current = null
+        return
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      onSlide()
+    }
+    setHeld({ value: valueAt(along(event, t.box) + t.gap, min, max), box: t.box })
   }
 
-  function up() {
+  function up(event: PointerEvent<HTMLDivElement>) {
+    const t = touch.current
+    touch.current = null
     if (held) onChange(held.value)
+    // A tap on the line sends the bead there.
+    else if (t && !t.onBead && event.type === 'pointerup') {
+      onChange(valueAt(along(event, t.box), min, max))
+    }
     setHeld(null)
   }
 

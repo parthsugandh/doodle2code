@@ -45,6 +45,7 @@ export function Palette(props: Props) {
   const { spot, color, colors } = settings
   const mover = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
+  const dragged = useRef(false)
   const [carriedTo, setCarriedTo] = useState<Spot | null>(null)
   const screen = useScreen()
 
@@ -80,28 +81,33 @@ export function Palette(props: Props) {
   }
 
   function down(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current) return // a second finger changes nothing
-    // Sliders and buttons keep their own touches; everything else is a handle.
-    if (!small && (event.target as Element).closest('button, [role=slider]')) return
     const { clientX: x, clientY: y, pointerId } = event
+    if (drag.current && drag.current.pointerId !== pointerId) return // a second finger
+    dragged.current = false
     drag.current = {
       pointerId,
       ...{ x, y, startX: x, startY: y, turnedX: x, turnedY: y },
       ...{ gapX: 0, gapY: 0, pickedUp: 0, to: null, frame: 0 },
     }
-    // Keep getting this finger's moves, even when a quick flick leaves the palette behind.
-    event.currentTarget.setPointerCapture(pointerId)
+    // You can pick the tools up anywhere, even by a button. Until you move it is still a
+    // tap, so the button holds on to the touch; otherwise it would never be pressed.
+    const control = !small && (event.target as Element).closest('button, [role=slider]')
+    const holder = control || event.currentTarget
+    holder.setPointerCapture(pointerId)
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const d = drag.current
-    if (!d || d.pointerId !== event.pointerId) return
+    if (!d || d.pointerId !== event.pointerId || !event.buttons) return
     d.x = event.clientX
     d.y = event.clientY
     const to = spotAt(d.x, d.y, screen.width, screen.height)
 
     if (d.to === null) {
       if (Math.hypot(d.x - d.startX, d.y - d.startY) <= SLOP) return
+      // From here on, every move is ours, even when a quick flick leaves the tools behind.
+      event.currentTarget.setPointerCapture(event.pointerId)
+      dragged.current = true
       // Start from where the tools are right now, even if they were still gliding.
       const box = event.currentTarget.getBoundingClientRect()
       d.gapX = box.left + box.width / 2 - d.x
@@ -140,6 +146,10 @@ export function Palette(props: Props) {
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
+        onClickCapture={(event) => {
+          // Letting go after a drag must not also press the button you held it by.
+          if (dragged.current && event.detail > 0) event.stopPropagation()
+        }}
       >
         <button
           type="button"
@@ -196,6 +206,7 @@ export function Palette(props: Props) {
             value={size}
             color={tool === 'pencil' ? color : null}
             upright={isUpright(carriedTo ?? spot)}
+            onSlide={() => (drag.current = null)}
             onChange={(value) => onChange(tool === 'pencil' ? { size: value } : { eraser: value })}
           />
 
