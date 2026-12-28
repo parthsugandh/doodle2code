@@ -1986,6 +1986,50 @@ a.menu-row {
   max-width: 760px;
 }
 
+.fonts {
+  position: relative; /* so that the chosen font can be found in the row */
+  display: flex;
+  gap: 6px;
+  margin: 10px -16px 0; /* to the edges of the card, which shows that there is more */
+  padding: 3px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.fonts::-webkit-scrollbar {
+  display: none;
+}
+
+.studio .fonts button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  min-width: 70px;
+  height: 66px;
+  padding: 6px 10px 7px;
+  border-radius: 16px;
+  background: #eceef4;
+  color: var(--ink);
+  font-size: 12px;
+  transition: scale 0.3s var(--spring);
+}
+
+.fonts button:active {
+  scale: 0.94;
+}
+
+.studio .fonts [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.fonts span {
+  font-size: 25px;
+  line-height: 32px;
+}
+
 .word-colors .swatch[aria-label$='#ffffff']::after {
   box-shadow: 0 0 0 1px #14161c40;
 }

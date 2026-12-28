@@ -18,6 +18,7 @@ import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
 import { pickCircled } from './circle'
+import { fontReady, fontStyle, type FontName } from './fonts'
 import { LinkCard } from './LinkCard'
 import { LinkTo } from './LinkTo'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
@@ -324,11 +325,44 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   const written = changing && 'thing' in changing ? things.find((t) => t.id === changing.thing) : undefined
-  function write(thing: Thing, part: Partial<{ text: string; font: 'heading' | 'body'; color: string }>, gesture?: string) {
+  function write(thing: Thing, part: Partial<Words>, gesture?: string) {
     if (thing.content?.type !== 'text') return
     const content = { ...thing.content, ...part }
     changeThing({ ...thing, content: { ...content, ...sizeOfText(content) } }, gesture)
   }
+
+  /** Gives words the room their letters need, once the font is there. */
+  const fitWords = useCallback(
+    (id: number, part: Partial<Words>, gesture?: string) =>
+      update((all) => {
+        const thing = all.things.find((t) => t.id === id)
+        if (thing?.content?.type !== 'text') return all
+        const content = { ...thing.content, ...part }
+        const size = sizeOfText(content)
+        const same = size.width === content.width && size.height === content.height
+        if (same && Object.keys(part).length === 0) return all
+        return { ...all, things: all.things.map((t) => (t === thing ? { ...t, content: { ...content, ...size } } : t)) }
+      }, gesture),
+    [update],
+  )
+  async function pickFont(thing: Thing, face: FontName) {
+    if (thing.content?.type !== 'text') return
+    await fontReady({ ...thing.content, face })
+    fitWords(thing.id, { face })
+  }
+
+  // Letters of another alphabet are a separate file, which only loads when you type the first one.
+  const writtenId = written?.id
+  const writtenWords = written?.content?.type === 'text' ? written.content : undefined
+  useEffect(() => {
+    if (writtenId === undefined || !writtenWords) return
+    let current = true
+    const gesture = `write ${writing.current}`
+    fontReady(writtenWords).then(() => current && fitWords(writtenId, {}, gesture))
+    return () => {
+      current = false
+    }
+  }, [writtenId, writtenWords, fitWords])
 
   function finishStroke(points: InkPoint[]) {
     stopDrawing()
@@ -609,6 +643,7 @@ export function Studio({ opened }: { opened: Opened }) {
               colors={settings.colors}
               onWords={(text) => write(written, { text }, `write ${writing.current}`)}
               onStyle={(part) => write(written, part)}
+              onFont={(face) => pickFont(written, face)}
               onDelete={() => {
                 removeThing(written.id)
                 setChanging(null)
@@ -740,10 +775,13 @@ function middleOfView(slideHeight: number): Point {
   return [512, Math.max(80, Math.min(y, slideHeight - 80))]
 }
 
+type Words = Extract<Content, { type: 'text' }>
+
 /** How much room words take, measured with the real letters. */
-function sizeOfText({ text, font }: { text: string; font: string }) {
+function sizeOfText({ text, font, face }: Pick<Words, 'text' | 'font' | 'face'>) {
   const ruler = document.createElement('span')
   ruler.className = `text text-${font} text-ruler`
+  Object.assign(ruler.style, fontStyle({ font, face }))
   // A last empty line only counts when something is on it.
   ruler.textContent = text.endsWith('\n') || text === '' ? `${text}\u200b` : text
   document.querySelector('.studio')!.append(ruler)

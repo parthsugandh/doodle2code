@@ -2,6 +2,7 @@ import { readableOn } from '../draw/color'
 import { createStroke, strokeIdsAfter, type DrawnStroke, type StrokeStyle } from '../draw/drawing'
 import { erase } from '../draw/erase'
 import { addShape, outlineOf, type Finish } from '../draw/shapes'
+import type { FontName } from './fonts'
 import type { InkPoint } from '../ink/stroke'
 import { areaOf, boundsOf, type Point } from '../shape/geometry'
 import { joinStrokes } from '../shape/joinStrokes'
@@ -27,7 +28,7 @@ export type Look = keyof typeof LOOKS
 /** Things you add instead of draw: a picture of your own, or words. Sizes are in page units. */
 export type Content = { width: number; height: number } & (
   | { type: 'picture'; file: string; about: string; behind: boolean }
-  | { type: 'text'; text: string; font: 'heading' | 'body'; color: string }
+  | { type: 'text'; text: string; font: 'heading' | 'body'; face?: FontName; color: string }
 )
 
 /**
