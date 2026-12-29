@@ -6,19 +6,19 @@ import '@fontsource/caveat/600.css'
 import '@fontsource/marcellus'
 import '../index.css'
 import { Closed } from './Closed'
-import { keyIn, openShared } from './open'
+import { linkIn, openShared } from './open'
 import { Visit } from './Visit'
 
 const root = createRoot(document.getElementById('root')!)
 
-openShared(keyIn(location.search)).then(
+openShared(linkIn(location)).then(
   (shared) => {
     if (!shared) {
       document.title = 'Not shared: Doodle2Code'
       root.render(
         <Closed
           title="Nothing is shared here"
-          more="The link was turned off, or a part of it is missing. Ask whoever sent it to you."
+          more="The link was turned off or changed, or a part of it is missing. Ask whoever sent it to you."
         >
           <a href="/">Go to doodle2code</a>
         </Closed>,

@@ -3,6 +3,7 @@ import type { Saved } from '../studio/saved'
 import { Refused, type Shelf } from '../studio/sync'
 import { cloud } from './cloud'
 
+type Share = { key: string; is_on: boolean; short_name: string | null }
 type Problem = { code?: string; message: string; statusCode?: string }
 
 /** Your websites and pictures in your account. Who can reach what is decided in supabase/migrations. */
@@ -24,12 +25,13 @@ export function shelfOf(user: string): Shelf {
     async list() {
       const { data } = await cloud
         .from('websites')
-        .select('id, name, updated_at, shares(key, is_on)')
+        .select('id, name, updated_at, shares(key, is_on, short_name)')
         .order('updated_at', { ascending: false })
         .throwOnError()
       return data.map(({ id, name, updated_at, shares }) => {
-        const share = shares as unknown as { key: string; is_on: boolean } | null // each website has one at most
-        return { id, name, updated: updated_at, link: share?.is_on ? share.key : undefined }
+        const share = shares as unknown as Share | null // each website has one at most
+        const link = share?.is_on ? { link: share.key, short: share.short_name ?? undefined } : {}
+        return { id, name, updated: updated_at, ...link }
       })
     },
     async read(id) {
@@ -62,6 +64,12 @@ export function shelfOf(user: string): Shelf {
     },
     async share(id, on) {
       await cloud.from('shares').upsert({ website: id, is_on: on }).throwOnError()
+    },
+    async nameLink(id, name) {
+      const { error } = await cloud.from('shares').update({ short_name: name }).eq('website', id).select('website').single()
+      if (error?.code === '23505' || error?.code === '23514') return false // somebody has it, or it is one of ours
+      if (error) throw error
+      return true
     },
     async bring(pictures) {
       if (pictures.size === 0) return true

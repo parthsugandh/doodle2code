@@ -1,6 +1,19 @@
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Connect, type Plugin } from 'vite'
+
+/** A short name, such as /parth-bakery, opens the page for shared websites. vercel.json does the same online. */
+const shortNames: Connect.NextHandleFunction = (request, _, next) => {
+  const [, name] = request.url?.match(/^\/([a-z0-9-]{3,30})\/?(\?.*)?$/i) ?? []
+  if (name && !existsSync(resolve(import.meta.dirname, name))) request.url = '/s/index.html'
+  next()
+}
+const likeOnline: Plugin = {
+  name: 'short-names',
+  configureServer: (server) => void server.middlewares.use(shortNames),
+  configurePreviewServer: (server) => void server.middlewares.use(shortNames),
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -20,5 +33,5 @@ export default defineConfig({
     terms: resolve(import.meta.dirname, 'terms/index.html'),
     shared: resolve(import.meta.dirname, 's/index.html'),
   },
-  plugins: [react()],
+  plugins: [react(), likeOnline],
 })

@@ -1,17 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SAMPLE_SITE } from '../studio/site'
-import { keyIn, openShared } from './open'
+import { linkIn, openShared } from './open'
 
 const KEY = '0123456789abcdef01234567'
 
 describe('the link', () => {
+  const inKey = (search: string) => linkIn({ pathname: '/s/', search })
+  const inPath = (pathname: string, search = '') => linkIn({ pathname, search })
+
   it('says which website, whatever an app puts behind it', () => {
-    expect(keyIn(`?${KEY}`)).toBe(KEY)
-    expect(keyIn(`?${KEY}=`)).toBe(KEY)
-    expect(keyIn(`?${KEY}&utm_source=chat`)).toBe(KEY)
+    expect(inKey(`?${KEY}`)).toBe(KEY)
+    expect(inKey(`?${KEY}=`)).toBe(KEY)
+    expect(inKey(`?${KEY}&utm_source=chat`)).toBe(KEY)
+  })
+  it('can be a short name, in any case', () => {
+    expect(inPath('/parth-bakery')).toBe('parth-bakery')
+    expect(inPath('/Parth-Bakery/')).toBe('parth-bakery')
+    expect(inPath('/parth-bakery', '?utm_source=chat')).toBe('parth-bakery')
   })
   it('is nothing when a part is missing', () => {
-    for (const search of ['', '?', '?0123', `?x=${KEY}`, `?${KEY}00`, '?../../etc']) expect(keyIn(search)).toBe(null)
+    for (const search of ['', '?', '?0123', `?x=${KEY}`, `?${KEY}00`, '?../../etc']) expect(inKey(search)).toBe(null)
+    for (const path of ['/', '/ab', '/a/b', '/parth%20bakery']) expect(inPath(path)).toBe(null)
   })
 })
 

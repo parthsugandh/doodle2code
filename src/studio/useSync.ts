@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Connected } from '../account/connect'
 import type { Opened } from './save'
 import type { Site } from './site'
-import type { News, Row, Status } from './sync'
+import type { Named, News, Row, Status } from './sync'
 
 /** Your account, as the menu shows it. */
 export type AccountView = {
@@ -17,6 +17,7 @@ export type AccountView = {
   onRename: (id: string, name: string) => Promise<boolean> // one that is not on screen
   onRemove: (id: string) => Promise<boolean>
   onShare: (on: boolean) => Promise<boolean> // the one on screen
+  onNameLink: (name: string | null) => Promise<Named> // the one on screen
   onLeave: () => Promise<boolean> // sends the last changes, and tells whether your account has them all
   onLogOut: () => Promise<void>
   onDownload: () => Promise<Blob>
@@ -62,6 +63,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
   const onRename = useCallback((id: string, name: string) => connected!.sync.rename(id, name), [connected])
   const onRemove = useCallback((id: string) => connected!.sync.remove(id), [connected])
   const onShare = useCallback((on: boolean) => connected!.sync.share(on), [connected])
+  const onNameLink = useCallback((name: string | null) => connected!.sync.nameLink(name), [connected])
   if (!connected) return null
   const { sync, email, initial, settle, logOut, downloadAll, deleteAccount } = connected
   return {
@@ -76,6 +78,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
     onRename,
     onRemove,
     onShare,
+    onNameLink,
     onLeave: settle,
     onLogOut: logOut,
     onDownload: downloadAll,

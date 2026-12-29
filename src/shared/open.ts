@@ -11,8 +11,12 @@ const PATIENCE = 2500 // ms to wait for its own fonts; later ones still come in
 type Answer = { name: string; saved: Saved; folder: string; fonts: string[] } | null
 export type Shared = { name: string; site: Site }
 
-/** The part of the link that says which website. Some apps put more behind it. */
-export function keyIn(search: string): string | null {
+const NAME = /^\/([a-z0-9-]{3,30})\/?$/i // as in vercel.json
+
+/** The part of the link that says which website: a short name, or the key. Some apps put more behind it. */
+export function linkIn({ pathname, search }: Pick<Location, 'pathname' | 'search'>): string | null {
+  const [, name] = pathname.match(NAME) ?? []
+  if (name) return name.toLowerCase()
   const [key] = search.slice(1).split(/[&=]/)
   return KEY.test(key) ? key : null
 }
@@ -22,9 +26,9 @@ const ask = (path: string, more?: RequestInit) =>
   fetch(PROJECT + path, { ...more, headers: { apikey: PUBLIC_KEY, 'content-type': 'application/json' } })
 
 /** Gets the website behind a link. null when there is none, or not anymore. Fails without internet. */
-export async function openShared(key: string | null): Promise<Shared | null> {
-  if (!key) return null
-  const answer = await ask('/rest/v1/rpc/shared_website', { method: 'POST', body: JSON.stringify({ link: key }) })
+export async function openShared(link: string | null): Promise<Shared | null> {
+  if (!link) return null
+  const answer = await ask('/rest/v1/rpc/shared_website', { method: 'POST', body: JSON.stringify({ link }) })
   if (!answer.ok) throw new Error('Could not open this website')
   const found = (await answer.json()) as Answer
   if (!found) return null

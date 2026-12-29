@@ -37,7 +37,7 @@ export async function downloadAll(): Promise<Blob> {
   const { user } = data
   const { data: websites } = await cloud
     .from('websites')
-    .select('name, site, created_at, updated_at, shares(key, is_on, created_at)')
+    .select('name, site, created_at, updated_at, shares(key, short_name, is_on, created_at)')
     .order('created_at')
     .throwOnError()
   const text = (name: string, words: string): Entry => ({ name, bytes: new TextEncoder().encode(words) })

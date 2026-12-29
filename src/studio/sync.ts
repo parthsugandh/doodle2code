@@ -7,6 +7,7 @@ export type Row = {
   name: string
   updated: string
   link?: string // the end of the link that lets anyone look at it, while that is on
+  short?: string // the short name that opens it too, if you picked one
 }
 
 /** Your account. Everything here can fail when there is no internet. */
@@ -18,6 +19,7 @@ export interface Shelf {
   change(id: string, revision: number, name: string, saved: Saved): Promise<number | null> // null when another device was first
   remove(id: string): Promise<void>
   share(id: string, on: boolean): Promise<void> // lets anyone with its link look at it, or stops that
+  nameLink(id: string, name: string | null): Promise<boolean> // null takes it away. false when you cannot have it
   bring(pictures: Set<string>): Promise<boolean> // false when your account has no room for them
 }
 
@@ -46,6 +48,7 @@ export class Refused extends Error {
 }
 
 export type Status = 'saved' | 'saving' | 'offline' | 'full' | 'big' | 'many' | 'old'
+export type Named = 'done' | 'taken' | 'failed'
 export type News = 'updated' | 'both' | 'added'
 
 const CALM = 3000 // ms without changes before sending, so it never gets in the way of the Pencil
@@ -319,6 +322,18 @@ export class Sync {
       return true
     } catch {
       return false
+    }
+  }
+
+  /** Gives the link of the website that is open here a short name, or takes it away. */
+  async nameLink(name: string | null): Promise<Named> {
+    try {
+      if (!this.link) return 'failed'
+      if (!(await this.shelf.nameLink(this.link.id, name))) return 'taken'
+      await this.refresh()
+      return 'done'
+    } catch {
+      return 'failed'
     }
   }
 

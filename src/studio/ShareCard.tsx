@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Popover } from '../draw/Popover'
 import { PROBLEM } from './problem'
 import { CodeIcon } from './icons'
+import { LONGEST, asShortName, SHORTEST, suggestName } from './shortName'
 import type { AccountView } from './useSync'
 
 type Props = {
@@ -15,7 +16,9 @@ type Props = {
 export function ShareCard({ anchor, account, onCode, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const key = account?.rows.find((row) => row.id === account.open)?.link
+  const [naming, setNaming] = useState(false)
+  const row = account?.rows.find(({ id }) => id === account.open)
+  const key = row?.link
 
   async function turn(on: boolean) {
     setBusy(true)
@@ -23,6 +26,18 @@ export function ShareCard({ anchor, account, onCode, onClose }: Props) {
     setFailed(!(await account!.onShare(on)))
     setBusy(false)
   }
+
+  if (naming && row && key !== undefined)
+    return (
+      <Popover title="Short name" anchor={anchor} width={336} onClose={onClose}>
+        <NameForm
+          now={row.short}
+          start={row.short ?? suggestName(row.name)}
+          onName={account!.onNameLink}
+          onDone={() => setNaming(false)}
+        />
+      </Popover>
+    )
 
   return (
     <Popover title="Share" anchor={anchor} width={336} onClose={onClose}>
@@ -44,7 +59,14 @@ export function ShareCard({ anchor, account, onCode, onClose }: Props) {
           Log in to share this website
         </a>
       )}
-      {key !== undefined && <ShareLink link={`${location.origin}/s/?${key}`} />}
+      {row && key !== undefined && (
+        <>
+          <ShareLink key={row.short} link={`${location.origin}/${row.short ?? `s/?${key}`}`} />
+          <button type="button" className="menu-row name-row" onClick={() => setNaming(true)}>
+            {row.short ? 'Change the name' : 'Pick a short name'}
+          </button>
+        </>
+      )}
       {failed && (
         <p className="note wrong" role="alert">
           {(account?.status !== 'offline' && account && PROBLEM[account.status]) ||
@@ -101,5 +123,87 @@ function ShareLink({ link }: { link: string }) {
         )}
       </div>
     </>
+  )
+}
+
+type NameProps = {
+  now: string | undefined
+  start: string
+  onName: AccountView['onNameLink']
+  onDone: () => void
+}
+
+/** A short name for the link, instead of the long key. */
+function NameForm({ now, start, onName, onDone }: NameProps) {
+  const [typed, setTyped] = useState(start)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const name = typed.replace(/-$/, '')
+
+  async function save(next: string | null) {
+    setBusy(true)
+    setProblem('')
+    const named = await onName(next)
+    setBusy(false)
+    if (named === 'done') onDone()
+    else setProblem(named === 'taken' ? 'That name is taken. Try another one.' : 'That did not work. Check your internet and try again.')
+  }
+
+  return (
+    <form
+      className="name-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (name === now) onDone()
+        else if (name.length < SHORTEST) setProblem(`Use at least ${SHORTEST} letters or numbers.`)
+        else void save(name)
+      }}
+    >
+      <label className="field">
+        The address of your website
+        <span className="name-box">
+          <span aria-hidden="true">doodle2code.app/</span>
+          <input
+            autoFocus
+            value={typed}
+            placeholder="your-name"
+            maxLength={LONGEST}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-invalid={problem !== ''}
+            onChange={(event) => {
+              setTyped(asShortName(event.target.value))
+              setProblem('')
+            }}
+          />
+        </span>
+      </label>
+      {problem && (
+        <p className="note wrong" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="share-ways">
+        <button type="button" onClick={onDone}>
+          Cancel
+        </button>
+        <button type="submit" className="share-copy" aria-busy={busy} disabled={busy}>
+          Save name
+        </button>
+      </div>
+      <p className="note">
+        {now
+          ? 'With another name, the old one stops working. The long link keeps working.'
+          : 'Anyone can guess a short name, so pick one only for a website that everybody may see.'}
+      </p>
+      {now && (
+        <button type="button" className="menu-row name-row" disabled={busy} onClick={() => void save(null)}>
+          Only use the long link
+        </button>
+      )}
+    </form>
   )
 }

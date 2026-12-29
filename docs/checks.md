@@ -126,6 +126,13 @@ website, slide by slide: every template, look, motion and 3D shape, on a laptop,
 - [ ] Buttons, links between pages and 3D work in it
 - [ ] On an iPad the ZIP arrives in Files
 
+**Short names are built**, and are waiting for a test:
+
+- [ ] See website > Share > Pick a short name saves a name, and says so when it is taken
+- [ ] The short link opens the website on another device, and so does the long one
+- [ ] The keyboard does not cover the box on a phone and an iPad
+- [ ] Turning the link off closes both links
+
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
 - They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any

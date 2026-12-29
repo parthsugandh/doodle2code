@@ -6,6 +6,7 @@ import { freeName, hasWork, printOf, Refused, Sync, type Aside, type Here, type 
 /** An account in memory, like the real one: it gives back copies, with the parts in another order. */
 class Account implements Shelf {
   links = new Map<string, boolean>()
+  names = new Map<string, string>() // short name to website
   sites = new Map<string, { name: string; revision: number; saved: Saved; at: number }>()
   online = true
   loseAnswer = false // it arrives, but we never hear so
@@ -20,9 +21,10 @@ class Account implements Shelf {
   }
   async list(): Promise<Row[]> {
     this.check()
+    const shortOf = (id: string) => [...this.names].find(([, website]) => website === id)?.[0]
     return [...this.sites]
       .sort(([, a], [, b]) => b.at - a.at)
-      .map(([id, { name, at }]) => ({ id, name, updated: String(at), ...(this.links.get(id) && { link: `link-${id}` }) }))
+      .map(([id, { name, at }]) => ({ id, name, updated: String(at), ...(this.links.get(id) && { link: `link-${id}`, short: shortOf(id) }) }))
   }
   async read(id: string) {
     this.check()
@@ -54,6 +56,13 @@ class Account implements Shelf {
     this.check()
     if (!this.sites.has(id)) throw new Error('nothing behind the link')
     this.links.set(id, on)
+  }
+  async nameLink(id: string, name: string | null) {
+    this.check()
+    if (name && (this.names.get(name) ?? id) !== id) return false
+    for (const [old, website] of this.names) if (website === id) this.names.delete(old)
+    if (name) this.names.set(name, id)
+    return true
   }
   async bring() {
     this.check()
@@ -349,6 +358,22 @@ describe('more websites', () => {
     expect(await sync.share(false)).toBe(true)
     expect(sync.rows[0].link).toBeUndefined()
     expect(account.sites.size).toBe(1)
+  })
+
+  it('gives the link a short name that nobody else has', async () => {
+    const sync = phone.open(account)
+    await sync.run()
+    await sync.share(true)
+    account.names.set('bakery', 'somebody else')
+    expect(await sync.nameLink('bakery')).toBe('taken')
+    expect(sync.rows[0].short).toBeUndefined()
+    expect(await sync.nameLink('parth-bakery')).toBe('done')
+    expect(sync.rows[0].short).toBe('parth-bakery')
+    account.online = false
+    expect(await sync.nameLink('other')).toBe('failed')
+    account.online = true
+    expect(await sync.nameLink(null)).toBe('done')
+    expect(sync.rows[0]).toMatchObject({ link: `link-${sync.link!.id}`, short: undefined })
   })
 
   it('does not share what could not reach your account', async () => {

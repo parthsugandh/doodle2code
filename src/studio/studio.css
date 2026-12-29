@@ -476,6 +476,35 @@ a.brand:active {
   scale: 0.97;
 }
 
+.studio .name-row {
+  margin-top: 6px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.name-box {
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  border-radius: 14px;
+  background: #eceef4;
+  font-size: 16px;
+}
+
+.name-box:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.studio .field .name-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px 0 1px;
+  font-size: 16px;
+  background: none;
+  outline: none;
+}
+
 .studio .code-row {
   display: flex;
   gap: 10px;
@@ -2518,7 +2547,8 @@ a.brand:active {
   opacity: 0.45;
 }
 
-.wrong {
+.wrong,
+.note.wrong {
   color: #c92f1e;
 }
 
