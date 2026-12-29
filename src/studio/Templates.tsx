@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
@@ -15,8 +15,9 @@ import {
   type PaletteName,
   type StyleName,
 } from './designs'
+import { fontStyle } from './fonts'
 import { PlusIcon } from './icons'
-import { sizeOfText } from './measure'
+import { sizeOfText, startAtChosen } from './measure'
 import { nameOf, threeOf, type Three } from './ownColors'
 import { SLIDE_HEIGHT, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
@@ -138,6 +139,8 @@ const TABS = { layout: 'Layout', background: 'Background' }
 export function TemplatesCard(props: CardProps) {
   const { design, look: first, strip, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
+  const fonts = useRef<HTMLDivElement>(null)
+  useEffect(() => startAtChosen(fonts.current), [])
   const [look, setLook] = useState(first)
   const now = design ?? look
   const plain = useMemo(() => ({ palette: 'blue', style: 'modern', art: 'plain', ...look, ...design }) as Design, [look, design])
@@ -181,16 +184,13 @@ export function TemplatesCard(props: CardProps) {
           )
         })}
       </div>
-      <div className="segments letters" role="group" aria-label="Letters">
+      <div ref={fonts} className="fonts" role="group" aria-label="Letters">
         {(Object.keys(STYLES) as StyleName[]).map((name) => (
-          <button
-            key={name}
-            type="button"
-            className={`letters-${name}`}
-            aria-pressed={now?.style === name}
-            onClick={() => restyle(name)}
-          >
-            {STYLES[name].name}
+          <button key={name} type="button" aria-pressed={now?.style === name} onClick={() => restyle(name)}>
+            <span aria-hidden="true" style={{ ...fontStyle({ font: 'heading', face: STYLES[name].heading }), lineHeight: undefined }}>
+              Aa
+            </span>
+            <small>{STYLES[name].name}</small>
           </button>
         ))}
       </div>

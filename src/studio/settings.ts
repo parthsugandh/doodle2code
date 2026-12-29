@@ -24,6 +24,7 @@ const DEFAULTS = {
   finish: 'smooth' as Finish,
   spot: 'bottom' as Spot, // of the tools
   strip: 'top' as Edge, // where your slides lie
+  pushedFrom: null as Spot | null, // where the tools were before your slides took that side
   inSight: false, // the arrows, zoom and "Pull for more room", also when you are not near them
   zoom: 1,
   draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so

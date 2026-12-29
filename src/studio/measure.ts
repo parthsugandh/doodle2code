@@ -12,3 +12,9 @@ export function sizeOfText({ text, ...look }: WordStyle & { text: string }) {
   ruler.remove()
   return { width: Math.max(24, Math.ceil(width) + 1), height: Math.ceil(height) }
 }
+
+/** Puts the chosen font in the middle of its row. */
+export function startAtChosen(row: HTMLElement | null) {
+  const chosen = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+  if (chosen) row!.scrollLeft = chosen.offsetLeft - row!.clientWidth / 2 + chosen.offsetWidth / 2
+}

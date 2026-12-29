@@ -26,7 +26,7 @@ type Options<Spot> = {
   onLand: (to: Spot) => void
   onTap?: () => void
   onPickUp?: () => void
-  picksUp?: (dx: number, dy: number, from: Element) => boolean // or is this move for something else?
+  picksUp?: (dx: number, dy: number, from: Element, byMouse: boolean) => boolean // or is this move for something else?
   whole?: boolean // it is one big button now
 }
 
@@ -93,7 +93,7 @@ export function useCarry<Spot extends string>(options: Options<Spot>) {
 
     if (d.to === null) {
       const [dx, dy] = [d.x - d.startX, d.y - d.startY]
-      if (Math.hypot(dx, dy) <= SLOP || (picksUp && !picksUp(dx, dy, d.from))) return
+      if (Math.hypot(dx, dy) <= SLOP || (picksUp && !picksUp(dx, dy, d.from, event.pointerType === 'mouse'))) return
       // From here on, every move is ours, even when a quick flick leaves it behind.
       event.currentTarget.setPointerCapture(event.pointerId)
       dragged.current = true

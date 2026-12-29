@@ -192,7 +192,9 @@ laptop:
 - [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
 - [ ] The logo always goes to the home page, and your last change is still there when you come back
 - [ ] The circle with your letter opens your websites and your account, and Design opens from the row of slides
-- [ ] The row of slides can be dragged to every side, and never lies on the tools
+- [ ] The row of slides can be dragged to every side, never lies on the tools, and the slide you work on stays in place
+- [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too
+- [ ] Design has sixteen kinds of letters to choose from
 - [ ] At the thickest line, every color still answers to a tap
 - [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
 - [ ] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides

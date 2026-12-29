@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, DeleteIcon, PencilIcon, SampleIcon, TemplateIcon } from './icons'
 
 export type Listed = {
@@ -46,10 +46,24 @@ export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
   )
 }
 
+const TWICE = 400 // ms; a double tap on the bin is not a yes
+
 type WebsiteProps = { site: Listed; onOpen: () => void; onRename: (name: string) => Promise<boolean> }
 
 function Website({ site: { name, note, isOpen, onRemove }, onOpen, onRename }: WebsiteProps) {
   const [step, setStep] = useState<'' | 'name' | 'sure' | 'busy' | 'failed'>('')
+
+  // A tap anywhere else means no. Losing the focus would not do: in Safari a button never has it,
+  // so pressing this one would already count as leaving it.
+  const sure = useRef<HTMLButtonElement>(null)
+  const asked = useRef(0)
+  useEffect(() => {
+    if (step !== 'sure') return
+    asked.current = performance.now()
+    const down = ({ target }: PointerEvent) => !sure.current?.contains(target as Node) && setStep('')
+    addEventListener('pointerdown', down, { capture: true })
+    return () => removeEventListener('pointerdown', down, { capture: true })
+  }, [step])
 
   async function finish(work: Promise<boolean>) {
     setStep('busy')
@@ -109,12 +123,12 @@ function Website({ site: { name, note, isOpen, onRemove }, onOpen, onRename }: W
       </button>
       {step === 'sure' ? (
         <button
+          ref={sure}
           type="button"
           className="website-delete"
           aria-label={`Really delete ${name}`}
           autoFocus
-          onBlur={() => setStep((now) => (now === 'sure' ? '' : now))}
-          onClick={() => void finish(onRemove!())}
+          onClick={() => performance.now() - asked.current > TWICE && void finish(onRemove!())}
         >
           Delete?
         </button>

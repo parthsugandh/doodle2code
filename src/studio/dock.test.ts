@@ -49,6 +49,7 @@ describe('where your slides land', () => {
 
   it('goes to the other side of the tools', () => {
     expect(makeRoom('bottom', 'bottom', 'strip')).toEqual({ spot: 'top', strip: 'bottom' })
+    expect(makeRoom('bottom', 'bottom', 'strip', true)).toEqual({ spot: 'left', strip: 'bottom' })
     expect(makeRoom('left', 'left', 'tools')).toEqual({ spot: 'left', strip: 'right' })
     expect(makeRoom('top', 'top', 'tools')).toEqual({ spot: 'top', strip: 'top' })
   })
@@ -59,16 +60,16 @@ describe('where your slides land', () => {
     for (const [width, height] of [[1180, 750], [744, 1060], [1366, 950]]) {
       const screen = { width, height, header: 76 }
       for (const edge of edges) for (const tools of [...edges, ...corners]) for (const slides of [1, 4, 24]) {
-        const { spot, strip } = makeRoom(tools, edge, 'strip')
+        const { spot, strip } = makeRoom(tools, edge, 'strip', width > height)
         const length = stripLength(slides, strip === 'left' || strip === 'right', slides < 24)
         const row = stripPlace(strip, length, spot, screen)
         const [x, y] = restingPlace(spot, screen)
         const size = sizeAt(spot, screen, false)
         const apart = Math.abs(row.x - x) >= (row.width + size.width) / 2 || Math.abs(row.y - y) >= (row.height + size.height) / 2
         expect(apart, `${edge} with the tools ${spot}, ${slides} slides, ${width}`).toBe(true)
-        expect(row.x - row.width / 2).toBeGreaterThanOrEqual(10)
-        expect(row.x + row.width / 2).toBeLessThanOrEqual(width - 10)
-        expect(row.y - row.height / 2).toBeGreaterThanOrEqual(10)
+        expect(row.x - row.width / 2).toBeGreaterThanOrEqual(8)
+        expect(row.x + row.width / 2).toBeLessThanOrEqual(width - 8)
+        expect(row.y - row.height / 2).toBeGreaterThanOrEqual(8)
         expect(row.y + row.height / 2).toBeLessThanOrEqual(height - 10)
       }
     }

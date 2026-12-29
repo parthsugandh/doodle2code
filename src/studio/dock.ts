@@ -73,10 +73,15 @@ export function restingPlace(spot: Spot, screen: Screen): [x: number, y: number]
 
 const OPPOSITE: Record<Edge, Edge> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
 
-/** Two that would end up on the same side: the one that was there first goes to the other side. At the top there is room for both. */
-export function makeRoom(tools: Spot, strip: Edge, moved: 'tools' | 'strip'): { spot: Spot; strip: Edge } {
+/**
+ * Two that would end up on the same side: the one that was there first makes room. At the top
+ * there is room for both. On a wide screen the tools go next to the slide you work on, because
+ * at the top they would lie over it.
+ */
+export function makeRoom(tools: Spot, strip: Edge, moved: 'tools' | 'strip', isWide = false): { spot: Spot; strip: Edge } {
   if (tools !== strip || strip === 'top') return { spot: tools, strip }
-  return moved === 'tools' ? { spot: tools, strip: OPPOSITE[strip] } : { spot: OPPOSITE[strip], strip }
+  if (moved === 'tools') return { spot: tools, strip: OPPOSITE[strip] }
+  return { spot: isWide && strip === 'bottom' ? 'left' : OPPOSITE[strip], strip }
 }
 
 /** On a phone there is no room for it at the sides. */
@@ -93,7 +98,7 @@ export function stripAt(x: number, y: number, { width, height }: Size): Edge {
 
 // How big its parts are. The same as in studio.css.
 const LYING = { thick: 56, tile: 66, join: 24, ends: 40, add: 44, design: 56 }
-const STANDING = { thick: 80, tile: 44, join: 20, ends: 38, add: 44, design: 52 }
+const STANDING = { thick: 68, tile: 38, join: 20, ends: 38, add: 44, design: 52 }
 
 /** How long it is with this many slides, when there is enough room. */
 export function stripLength(slides: number, upright: boolean, canAdd: boolean) {
@@ -113,7 +118,7 @@ export function stripPlace(edge: Edge, length: number, tools: Spot, screen: Scre
     const to = height - (takes('bottom', edge) ? 108 : 14)
     const long = Math.min(length, to - from)
     const y = Math.min(Math.max(height / 2, from + long / 2), to - long / 2)
-    return { x: edge === 'left' ? 12 + 40 : width - 12 - 40, y, width: STANDING.thick, height: long }
+    return { x: edge === 'left' ? 8 + STANDING.thick / 2 : width - 8 - STANDING.thick / 2, y, width: STANDING.thick, height: long }
   }
   let [from, to] = [12, width - 12]
   if (edge === 'bottom') {
@@ -130,4 +135,4 @@ export function stripPlace(edge: Edge, length: number, tools: Spot, screen: Scre
 }
 
 /** While you carry it: small, and shaped the way it will land. */
-export const carriedStrip = (edge: Edge) => (isUpright(edge) ? { width: 80, height: 104 } : { width: 124, height: 56 })
+export const carriedStrip = (edge: Edge) => (isUpright(edge) ? { width: 68, height: 96 } : { width: 124, height: 56 })

@@ -94,6 +94,18 @@ export const STYLES = {
   classic: { name: 'Classic', heading: 'playfair', body: 'lora', wide: 0.98, button: 'rectangle' },
   bold: { name: 'Bold', heading: 'syne', body: 'inter', wide: 0.66, button: 'rectangle' },
   friendly: { name: 'Friendly', heading: 'fredoka', body: 'nunito', wide: 1, button: 'pill' },
+  clean: { name: 'Clean', heading: 'inter', body: 'inter', wide: 0.9, button: 'rounded' },
+  round: { name: 'Round', heading: 'poppins', body: 'poppins', wide: 0.88, button: 'pill' },
+  elegant: { name: 'Elegant', heading: 'marcellus', body: 'hanken', wide: 0.98, button: 'rectangle' },
+  fashion: { name: 'Fashion', heading: 'bodoni', body: 'jost', wide: 0.95, button: 'rectangle' },
+  book: { name: 'Book', heading: 'garamond', body: 'garamond', wide: 1.08, button: 'rounded' },
+  heritage: { name: 'Heritage', heading: 'baskerville', body: 'lora', wide: 0.86, button: 'rectangle' },
+  tech: { name: 'Tech', heading: 'space', body: 'inter', wide: 0.92, button: 'rounded' },
+  retro: { name: 'Retro', heading: 'jost', body: 'jost', wide: 0.88, button: 'pill' },
+  poster: { name: 'Poster', heading: 'anton', body: 'inter', wide: 1.08, button: 'rectangle' },
+  sturdy: { name: 'Sturdy', heading: 'rokkitt', body: 'cabin', wide: 1.02, button: 'rounded' },
+  handmade: { name: 'Handmade', heading: 'caveat', body: 'nunito', wide: 1.2, button: 'pill' },
+  typed: { name: 'Typed', heading: 'typewriter', body: 'cabin', wide: 0.87, button: 'rectangle' },
 } satisfies Record<string, Style>
 export type StyleName = keyof typeof STYLES
 

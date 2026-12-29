@@ -59,7 +59,7 @@ import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import { Board, Cell } from './Board'
 import { Corners } from './Corners'
-import { isUpright, makeRoom, stripOn, type Edge, type Spot } from './dock'
+import { isUpright, makeRoom, stripOn, type Edge } from './dock'
 import './studio.css'
 import type { News } from './sync'
 import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
@@ -403,9 +403,12 @@ export function Studio({ opened }: { opened: Opened }) {
     else openDesigning()
   }
 
-  /** Your slides and the tools never lie on top of each other. */
-  const settle = (tools: Spot, strip: Edge, moved: 'tools' | 'strip') =>
-    change(makeRoom(tools, stripOn(strip, innerWidth), moved))
+  /** Your slides and the tools never lie on top of each other. Tools that had to leave go back once they can. */
+  function dockSlides(edge: Edge) {
+    const wish = settings.pushedFrom ?? settings.spot
+    const { spot, strip } = makeRoom(wish, stripOn(edge, innerWidth), 'strip', innerWidth > innerHeight)
+    change({ spot, strip, pushedFrom: spot === wish ? null : wish })
+  }
 
   function openDesigning() {
     setMenu(null)
@@ -766,7 +769,7 @@ export function Studio({ opened }: { opened: Opened }) {
               onAdd={() => addAnd((all) => addSlide(all, slide.id))}
               edge={settings.strip}
               tools={settings.spot}
-              onEdge={(strip) => settle(settings.spot, strip, 'strip')}
+              onEdge={dockSlides}
               designing={designing !== null}
               aside={menu !== null}
               onDesign={toggleDesigning}
@@ -927,7 +930,7 @@ export function Studio({ opened }: { opened: Opened }) {
             }}
             onChange={(part) => {
               change(part)
-              if (part.spot) settle(part.spot, settings.strip, 'tools')
+              if (part.spot) change({ ...makeRoom(part.spot, stripOn(settings.strip, innerWidth), 'tools'), pushedFrom: null })
             }}
             onAdd={(anchor) => {
               circle(false)

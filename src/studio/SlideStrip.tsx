@@ -58,6 +58,8 @@ export function SlideStrip(props: Props) {
   const canAdd = slides.length < MOST_SLIDES
   const placeOn = (side: Edge) =>
     stripPlace(side, stripLength(slides.length, isUpright(side), canAdd), tools, screen)
+  const { width, height } = placeOn(edge)
+  const fits = (upright ? height : width) >= stripLength(slides.length, upright, canAdd)
   const { mover, opening, carriedTo, isCarrying, letGo, events } = useCarry<Edge>({
     restAt: (carried) => {
       const { x, y } = placeOn(carried ?? edge)
@@ -70,15 +72,14 @@ export function SlideStrip(props: Props) {
       hold.current = null
     },
     // Along the row you scroll through your slides, or put them in another order.
-    picksUp: (dx, dy, from) => {
+    picksUp: (dx, dy, from, byMouse) => {
       if (loose.current) return false
-      if (!from.closest('.slide-row')) return true
+      if (fits || byMouse || !from.closest('.slide-row')) return true
       const [across, along] = upright ? [dx, dy] : [dy, dx]
-      return Math.abs(across) > ACROSS && Math.abs(across) > 1.5 * Math.abs(along)
+      return Math.abs(across) > ACROSS && Math.abs(across) > Math.abs(along)
     },
   })
   const shown = carriedTo ?? edge
-  const { width, height } = placeOn(edge)
   const isUp = useRef(upright)
   useEffect(() => {
     isUp.current = upright
@@ -165,8 +166,8 @@ export function SlideStrip(props: Props) {
     if (!lift) return undefined
     let by = 0
     if (index === lift.from) by = lift.shift
-    else if (index > lift.from && index <= lift.to) by = upright ? -64 : -90
-    else if (index < lift.from && index >= lift.to) by = upright ? 64 : 90
+    else if (index > lift.from && index <= lift.to) by = upright ? -58 : -90
+    else if (index < lift.from && index >= lift.to) by = upright ? 58 : 90
     return by ? (upright ? `0 ${by}px` : `${by}px`) : undefined
   }
 
@@ -174,7 +175,7 @@ export function SlideStrip(props: Props) {
     <>
       <div ref={mover} className={`strip-mover at-${shown}${designing || aside ? ' open' : ''}`} style={opening}>
       <nav
-        className={`slides glass${isUpright(shown) ? ' upright' : ''}${carriedTo ? ' carried' : ''}`}
+        className={`slides glass${isUpright(shown) ? ' upright' : ''}${fits ? ' fits' : ''}${carriedTo ? ' carried' : ''}`}
         aria-label="Slides"
         style={carriedTo ? carriedStrip(carriedTo) : { width, height }}
         {...events}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import type { Edge, Spot } from './dock'
+import { startAtChosen } from './measure'
 import type { Settings } from './settings'
 import {
   BIGGEST_WORDS,
@@ -236,10 +237,7 @@ function FontPicker({ words, onPick }: { words: Text; onPick: (font: FontName | 
   const chosenOwn = ownName(chosen)
 
   // Starts at the font these words have now.
-  useEffect(() => {
-    const element = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (element) row.current!.scrollLeft = element.offsetLeft - row.current!.clientWidth / 2 + element.offsetWidth / 2
-  }, [chosenOwn])
+  useEffect(() => startAtChosen(row.current), [chosenOwn])
 
   async function add(files: File[]) {
     if (files.length === 0) return

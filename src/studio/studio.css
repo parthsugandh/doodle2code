@@ -61,18 +61,11 @@
   flex: none;
 }
 
-/* The tools at the top: the page starts below them. */
-.studio.tools-top:not(.trying) .page-scroll {
-  padding-top: calc(var(--header) + 84px);
-}
-
-/* Your slides at a side: the slide you work on moves over for them. */
-.studio.strip-left:not(.trying) .page-scroll {
-  padding-left: calc(92px + var(--around));
-}
-
-.studio.strip-right:not(.trying) .page-scroll {
-  padding-right: calc(92px + var(--around));
+/* The tools at the top: the page starts below them. On an upright screen there is room enough. */
+@media (min-aspect-ratio: 1) {
+  .studio.tools-top:not(.trying) .page-scroll {
+    padding-top: calc(var(--header) + 84px);
+  }
 }
 
 /* With room to spare, the slides lie in the middle of it. */
@@ -588,6 +581,21 @@ a.brand:active {
 
 .strip-mover {
   z-index: 5;
+}
+
+/* While you draw it steps back, so that you can also draw where it lies. */
+.strip-mover:not(.at-top) .slides {
+  transition:
+    opacity 0.3s,
+    width 0.6s var(--glide),
+    height 0.6s var(--glide),
+    scale 0.4s var(--glide),
+    border-radius 0.4s;
+}
+
+.inking .strip-mover:not(.at-top) .slides {
+  opacity: 0.2;
+  pointer-events: none;
 }
 
 /* The same button also closes it. */
@@ -1751,7 +1759,7 @@ a.brand:active {
 }
 
 .upright .strip-grip {
-  width: 80px;
+  width: 68px;
   height: 20px;
 }
 
@@ -1777,14 +1785,20 @@ a.brand:active {
   touch-action: pan-x;
 }
 
+/* Nothing to scroll through: then every way you pull it, it comes along. */
+.studio .fits .slide-row,
+.studio .fits .slide-row button {
+  touch-action: none;
+}
+
 .upright .slide-row {
   flex-direction: column;
   padding: 6px 0;
   overflow: hidden auto;
 }
 
-.studio .upright .slide-row,
-.studio .upright .slide-row button {
+.studio .upright:not(.fits) .slide-row,
+.studio .upright:not(.fits) .slide-row button {
   touch-action: pan-y;
 }
 
@@ -1811,7 +1825,7 @@ a.brand:active {
 }
 
 .upright .slide-design {
-  width: 80px;
+  width: 68px;
   height: 52px;
   padding: 0 0 4px;
 }
@@ -1843,6 +1857,16 @@ a.brand:active {
   transform: scale(0.0645); /* 66 / 1024 */
 }
 
+/* Slim, so that it fits next to the slide you work on. That one stays right where it is. */
+.studio .upright .slide-tile {
+  width: 56px;
+  height: 38px;
+}
+
+.upright .slide-tile .miniature {
+  transform: scale(0.0547);
+}
+
 .slide-tile[aria-current] {
   box-shadow: 0 0 0 3px var(--blue);
   rotate: -3deg;
@@ -1868,7 +1892,7 @@ a.brand:active {
 }
 
 .upright .slide-row .join {
-  width: 80px;
+  width: 68px;
   height: 20px;
 }
 
@@ -1911,7 +1935,7 @@ a.brand:active {
 }
 
 .studio .upright .slide-add {
-  width: 80px;
+  width: 68px;
   height: 44px;
 }
 
@@ -3025,18 +3049,6 @@ a.menu-row {
   box-shadow: inset 0 0 0 2.5px var(--blue);
 }
 
-.letters .letters-classic {
-  font-family: 'Playfair Display Variable', Georgia, serif;
-}
-
-.letters .letters-bold {
-  font: 800 13px 'Syne Variable', system-ui, sans-serif;
-}
-
-.letters .letters-friendly {
-  font-family: 'Fredoka Variable', system-ui, sans-serif;
-}
-
 .templates {
   --mini: 162; /* how wide a picture is */
   display: grid;
@@ -3185,12 +3197,8 @@ a.menu-row {
 /* Phones. The same width as in hands.ts. */
 @media (max-width: 599px) {
   .studio {
-    --header: 78px;
+    --header: 132px; /* also when your slides are not up here, so the page never moves */
     --around: 14px;
-  }
-
-  .studio.strip-top {
-    --header: 132px;
   }
 
   .corner {
