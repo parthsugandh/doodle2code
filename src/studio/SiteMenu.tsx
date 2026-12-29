@@ -3,6 +3,8 @@ import { Popover } from '../draw/Popover'
 import {
   CheckIcon,
   ChevronIcon,
+  DeleteIcon,
+  DownloadIcon,
   LeaveIcon,
   LinkArrowIcon,
   PagesIcon,
@@ -81,7 +83,7 @@ export function SiteMenu(props: Props) {
       </Section>
       {account ? (
         <Section {...section('Account')} icon={<PersonIcon />}>
-          <Account email={account.email} onLogOut={account.onLogOut} />
+          <Account account={account} />
         </Section>
       ) : (
         <div className="menu-section">
@@ -155,26 +157,90 @@ function Section({ name, icon, value, isOpen, onToggle, children }: SectionProps
   )
 }
 
-function Account({ email, onLogOut }: Pick<AccountView, 'email' | 'onLogOut'>) {
-  const [leaving, setLeaving] = useState(false) // the last changes go to your account first
+type Step = '' | 'leaving' | 'packing' | 'sure' | 'deleting'
+
+function Account({ account }: { account: AccountView }) {
+  const [step, setStep] = useState<Step>('')
+  const [failed, setFailed] = useState('')
   const leave = async () => {
-    setLeaving(true)
-    await onLogOut()
+    setStep('leaving') // the last changes go to your account first
+    await account.onLogOut()
     location.assign('/login/')
   }
+  const download = async () => {
+    setStep('packing')
+    setFailed('')
+    try {
+      const address = URL.createObjectURL(await account.onDownload())
+      const link = document.createElement('a')
+      link.href = address
+      link.download = 'doodle2code.zip'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(address), 60_000)
+    } catch {
+      setFailed('That did not work. Check your internet and try again.')
+    }
+    setStep('')
+  }
+  const remove = async () => {
+    setStep('deleting')
+    try {
+      await account.onDelete()
+      location.replace('/signup/')
+    } catch {
+      setFailed('Your account is not deleted yet. Check your internet, reload the page and try again.')
+      setStep('')
+    }
+  }
+
+  if (step === 'sure' || step === 'deleting') {
+    return (
+      <div className="menu-rows">
+        <p className="note">
+          This deletes your account, with every website, photo and font in it. Nobody can bring it back.
+        </p>
+        <button type="button" className="menu-row" autoFocus disabled={step === 'deleting'} onClick={() => setStep('')}>
+          Keep my account
+        </button>
+        <button
+          type="button"
+          className="menu-row danger-row"
+          disabled={step === 'deleting'}
+          onClick={() => void remove()}
+        >
+          <DeleteIcon />
+          {step === 'deleting' ? 'Deleting…' : 'Delete everything'}
+        </button>
+      </div>
+    )
+  }
+  const busy = step !== ''
   return (
     <>
-      <p className="account-email">{email}</p>
+      <p className="account-email">{account.email}</p>
       <div className="menu-rows">
-        <button type="button" className="menu-row" disabled={leaving} onClick={() => void leave()}>
+        <button type="button" className="menu-row" disabled={busy} onClick={() => void leave()}>
           <SwitchIcon />
           Switch account
         </button>
-        <button type="button" className="menu-row" disabled={leaving} onClick={() => void leave()}>
+        <button type="button" className="menu-row" disabled={busy} onClick={() => void leave()}>
           <LeaveIcon />
           Log out
         </button>
+        <button type="button" className="menu-row" disabled={busy} onClick={() => void download()}>
+          <DownloadIcon />
+          {step === 'packing' ? 'Packing…' : 'Download everything'}
+        </button>
+        <button type="button" className="menu-row danger-row" disabled={busy} onClick={() => setStep('sure')}>
+          <DeleteIcon />
+          Delete account
+        </button>
       </div>
+      {failed && (
+        <p className="note" role="alert">
+          {failed}
+        </p>
+      )}
     </>
   )
 }

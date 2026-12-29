@@ -36,8 +36,22 @@ export async function openSite(): Promise<Opened> {
 
 /** Work that waits for someone else to log in again keeps its pictures too. */
 async function tidy(site: Site) {
+  await tidyPictures(new Set([...picturesIn(site), ...(await picturesAside())]))
+}
+
+async function picturesAside(): Promise<Set<string>> {
   const aside = Object.values((await get<Record<string, Aside>>(ASIDE)) ?? {})
-  await tidyPictures(new Set([site, ...aside.map((work) => work.site)].flatMap((one) => [...picturesIn(one)])))
+  return new Set(aside.flatMap((work) => [...picturesIn(work.site)]))
+}
+
+let forgotten = false
+
+/** Takes your website off this device. Gives the pictures that have to stay, for someone else's work. */
+export async function forgetSite(user: string): Promise<Set<string>> {
+  forgotten = true
+  await here.dropAside(user)
+  await Promise.all([del(KEY), del(LINK)])
+  return picturesAside()
 }
 
 /** What the account part needs to keep on this device. */
@@ -61,7 +75,7 @@ export function useSaving({ site: opened, safe }: Opened, site: Site): boolean {
   useEffect(() => {
     if (!safe || site === saved.current) return
     const save = () => {
-      if (site === saved.current) return
+      if (site === saved.current || forgotten) return
       const before = saved.current
       saved.current = site
       set(KEY, { version: VERSION, site } satisfies Saved).then(

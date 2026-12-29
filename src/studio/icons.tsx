@@ -79,6 +79,7 @@ export const PagesIcon = () => <Icon><rect x="3.5" y="7.500" width="14" height="
 export const PersonIcon = () => <Icon><circle cx="12" cy="8.500" r="4" /><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" /></Icon>
 export const SwitchIcon = () => <Icon><path d="M4 8h16M16.5 4.500L20 8l-3.500 3.500M20 16H4M7.500 12.500L4 16l3.500 3.500" /></Icon>
 export const LeaveIcon = () => <Icon><path d="M13.5 4.500h-6a2.500 2.500 0 00-2.500 2.500v10a2.500 2.500 0 002.500 2.500h6M10.500 12h9.500M16.500 8.500L20 12l-3.500 3.500" /></Icon>
+export const DownloadIcon = () => <Icon><path d="M12 4v11M7.500 10.800L12 15.300l4.500-4.500M4.500 19.500h15" /></Icon>
 export const HideIcon = () => <Icon><path d="M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6zM12 9.500a2.5 2.5 0 100 5 2.5 2.5 0 000-5M4.5 4.500l15 15" /></Icon>
 export const ShowIcon = () => <Icon><path d="M3 12c2.4-4 5.4-6 9-6s6.6 2 9 6c-2.4 4-5.4 6-9 6s-6.6-2-9-6zM12 9.500a2.5 2.5 0 100 5 2.5 2.5 0 000-5" /></Icon>
 export const LayersIcon = () => (

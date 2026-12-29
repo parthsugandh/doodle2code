@@ -3,7 +3,7 @@ type Failure = { code?: string; status?: number; name?: string }
 const REASONS: Record<string, string> = {
   invalid_credentials: 'That email address and password don’t belong together. Check both, or reset your password.',
   email_not_confirmed: 'First open the link in the email we sent you when you signed up.',
-  email_address_not_authorized: 'We can’t send emails to this address yet. During the preview, only the maker’s own address works.',
+  email_address_not_authorized: 'We can’t send emails to this address yet. Go on with Google instead.',
   email_address_invalid: 'We can’t send emails to this address. Try another one.',
   over_email_send_rate_limit: 'Too many emails were sent just now. Try again in an hour.',
   over_request_rate_limit: 'That was a lot of tries. Wait a few minutes and try again.',

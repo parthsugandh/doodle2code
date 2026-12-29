@@ -16,6 +16,8 @@ export type AccountView = {
   onRename: (id: string, name: string) => Promise<boolean> // one that is not on screen
   onRemove: (id: string) => Promise<boolean>
   onLogOut: () => Promise<void>
+  onDownload: () => Promise<Blob>
+  onDelete: () => Promise<void> // the whole account
 }
 
 type Watch = { busy: boolean; onReplace: (site: Site) => void; onNews: (news: News) => void }
@@ -57,7 +59,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
   const onRename = useCallback((id: string, name: string) => connected!.sync.rename(id, name), [connected])
   const onRemove = useCallback((id: string) => connected!.sync.remove(id), [connected])
   if (!connected) return null
-  const { sync, email, logOut } = connected
+  const { sync, email, logOut, downloadAll, deleteAccount } = connected
   return {
     email,
     status: sync.status,
@@ -69,5 +71,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
     onRename,
     onRemove,
     onLogOut: logOut,
+    onDownload: downloadAll,
+    onDelete: deleteAccount,
   }
 }

@@ -153,7 +153,6 @@ export function Account() {
           <img src={logo} width="150" height="31" alt="doodle2code" />
         </header>
         <div className="sheet" key={view}>
-          <p className="preview">Preview: only you can see this page for now.</p>
           {FROM_GOOGLE && session === undefined ? (
             <h1>One moment…</h1>
           ) : session && wantsEmail && !busy ? (
@@ -235,6 +234,7 @@ export function Account() {
           )}
         </div>
         <footer>
+          <a href="/about/">About</a>
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Terms</a>
           <a href="mailto:hello@doodle2code.app">Contact</a>

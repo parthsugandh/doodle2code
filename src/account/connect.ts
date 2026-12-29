@@ -1,14 +1,20 @@
-import { setPictureSource } from '../studio/pictures'
-import { here } from '../studio/save'
+import { forgetPictures, setPictureSource } from '../studio/pictures'
+import { forgetSite, here } from '../studio/save'
 import type { Site } from '../studio/site'
 import { Sync } from '../studio/sync'
 import { cloud } from './cloud'
-import { shareFonts } from './fontShelf'
+import { forgetFonts, shareFonts } from './fontShelf'
 import { fetchPicture, shelfOf, tidyAccount } from './shelf'
 
 const LOOK = 15_000 // ms between looks at what your other devices did, while the app is on screen
 
-export type Connected = { sync: Sync; email: string; logOut: () => Promise<void> }
+export type Connected = {
+  sync: Sync
+  email: string
+  logOut: () => Promise<void>
+  downloadAll: () => Promise<Blob>
+  deleteAccount: () => Promise<void>
+}
 
 /** Waits until we know who is logged in. Without internet that can take until you are back online. */
 export function connect(site: Site, onLoggedOut: () => void): Promise<Connected> {
@@ -27,7 +33,16 @@ export function connect(site: Site, onLoggedOut: () => void): Promise<Connected>
       // The login code has to finish before it can answer again.
       setTimeout(() => {
         stop = keepLooking(sync, session.user.id)
-        resolve({ sync, email, logOut: () => logOut(sync) })
+        resolve({
+          sync,
+          email,
+          logOut: () => logOut(sync),
+          downloadAll: () => downloadAll(sync),
+          deleteAccount: () => {
+            stop() // or it would put back what is being deleted
+            return deleteAccount(session.user.id)
+          },
+        })
       })
     })
   })
@@ -53,8 +68,27 @@ function keepLooking(sync: Sync, user: string): () => void {
   }
 }
 
+/** Gives the last changes a moment to reach your account. */
+const settle = (sync: Sync) => Promise.race([sync.run(), new Promise((done) => setTimeout(done, 4000))])
+
+async function downloadAll(sync: Sync) {
+  await settle(sync)
+  const yours = await import('./yours')
+  return yours.downloadAll()
+}
+
+/** Everything in your account, and then everything of yours on this device. */
+async function deleteAccount(user: string) {
+  const yours = await import('./yours')
+  await yours.deleteAll(user)
+  // The account is gone now, whatever happens here.
+  const kept = await forgetSite(user).catch(() => null)
+  if (kept) await Promise.allSettled([forgetPictures(kept), forgetFonts(user)])
+  await cloud.auth.signOut({ scope: 'local' })
+}
+
 /** Only on this device; your other ones stay logged in. */
 async function logOut(sync: Sync) {
-  await Promise.race([sync.run(), new Promise((done) => setTimeout(done, 4000))])
+  await settle(sync)
   await cloud.auth.signOut({ scope: 'local' })
 }

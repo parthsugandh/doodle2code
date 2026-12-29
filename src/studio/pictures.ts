@@ -111,5 +111,11 @@ export async function tidyPictures(used: Set<string>) {
   await Promise.all(names.map((name) => del(name, store())))
 }
 
+/** Throws out every picture except these. */
+export async function forgetPictures(kept: Set<string>) {
+  const names = await keys<string>(store())
+  await Promise.all(names.filter((name) => !kept.has(name)).map((name) => del(name, store())))
+}
+
 export const isStale = (name: string, used: Set<string>, now: number) =>
   !used.has(name) && now - Number(name.split('-')[0]) > DAY

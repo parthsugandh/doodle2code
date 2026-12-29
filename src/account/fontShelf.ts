@@ -40,6 +40,12 @@ async function clearOthers(mine: string) {
   }
 }
 
+/** Takes your fonts off this device. */
+export async function forgetFonts(user: string) {
+  for (const key of (await get<string[]>(KNOWN + user)) ?? []) await dropFont(key)
+  await del(KNOWN + user)
+}
+
 /** Keeps your own fonts the same in your account and on this device. Gives a way to stop. */
 export function shareFonts(user: string): () => void {
   const files = cloud.storage.from('files')

@@ -103,3 +103,9 @@ code {
 footer {
   padding-block: 16px max(24px, env(safe-area-inset-bottom));
 }
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
