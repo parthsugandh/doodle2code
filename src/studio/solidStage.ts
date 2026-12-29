@@ -4,6 +4,7 @@ import {
   DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
+  FrontSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -29,6 +30,8 @@ import { inwards, type Drawing, type Line } from './solidDrawing'
 import type { SolidShape } from './solids'
 import type { Look } from './things'
 import type { Turn } from './turning'
+import type { Wrap } from './wrapping'
+import { fetchLetters, forgetLetters, takesWords, write } from './wrapShader'
 
 /**
  * Draws the solids. This file and Three.js are only loaded once there is a solid to draw.
@@ -45,6 +48,7 @@ export type Spec = {
   drawing: Drawing | null // when the shape is your own
   color: string // when nobody touches it
   look: Look
+  wrap: Wrap | null // when its words bend with it
   turn: Turn
   moves: 'no' | 'once' | 'always' | 'sways' | 'follows'
   unit: number // one unit, in CSS pixels
@@ -55,7 +59,7 @@ export type Spec = {
 type Actor = {
   spec: Spec
   canvas: HTMLCanvasElement
-  words: HTMLElement | null
+  words: HTMLElement | null // on the front, or what to wrap around it
   body: Element | null // what gets pressed
   inSight: boolean
   began: number
@@ -94,7 +98,9 @@ function softened(furthest: Support, soft: number, flats: Vector3[], poleUp: boo
     for (let j = 0; j <= columns; j++) {
       const a = (i / rows) * Math.PI
       const b = ((j % columns) / columns) * Math.PI * 2 // the last one meets the first exactly
-      const [x, y, z] = [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]
+      // Exactly 0 at both ends, where all columns meet. Math.sin(Math.PI) is not, and left the back open.
+      const out = i === 0 || i === rows ? 0 : Math.sin(a)
+      const [x, y, z] = [out * Math.cos(b), out * Math.sin(b), Math.cos(a)]
       if (poleUp) n.set(y, z, x)
       else n.set(x, y, z)
       furthest(n, p)
@@ -338,7 +344,7 @@ function piecesOf(spec: Spec): Piece[] {
 }
 
 function surfaceOf(look: Look, bright: Texture) {
-  const material = new MeshPhysicalMaterial({ emissiveIntensity: 0, side: look === 'glass' ? DoubleSide : undefined })
+  const material = new MeshPhysicalMaterial({ emissiveIntensity: 0, side: look === 'glass' ? DoubleSide : FrontSide })
   const is = {
     puffy: { roughness: 0.4, specularIntensity: 0.4, clearcoat: 0.38, clearcoatRoughness: 0.14 },
     flat: { roughness: 0.9, specularIntensity: 0.3 },
@@ -381,6 +387,7 @@ function getStage(): Stage {
   pane.position.set(-3, 5, 13)
   room.add(pane)
   const bright = rooms.fromScene(room, 0.05).texture
+  forgetLetters()
   surfaces.clear() // they belonged to the canvas before this one
   scene.environmentIntensity = 0.4
   rooms.dispose()
@@ -422,12 +429,12 @@ const RADIANS = Math.PI / 180
 const color = new Color()
 
 /** What a piece is made of. Only the color of the whole thing changes when someone touches it. */
-function paint(look: Look, own: string | null, now: string, bright: Texture) {
-  const name = own ? `${look} ${own}` : look
+function paint(look: Look, own: string | null, now: string, bright: Texture, written: boolean) {
+  const name = `${look} ${own} ${written}`
   let surface = surfaces.get(name)
   if (!surface) {
     if (surfaces.size > 60) surfaces.clear()
-    surfaces.set(name, (surface = surfaceOf(look, bright)))
+    surfaces.set(name, (surface = written ? takesWords(surfaceOf(look, bright)) : surfaceOf(look, bright)))
   }
   color.setStyle(own ?? now)
   surface.emissive.copy(color)
@@ -441,7 +448,7 @@ function paint(look: Look, own: string | null, now: string, bright: Texture) {
 function draw(actor: Actor, now: number) {
   const { spec, canvas, words } = actor
   const { renderer, scene, camera, solid, bright } = getStage()
-  const { shape, wide, tall, deep, look, unit } = spec
+  const { shape, wide, tall, deep, look, unit, wrap } = spec
   const reach = reachOf(spec)
   const away = reach * FAR
   // What is close by looks bigger, so there has to be some room around it.
@@ -461,7 +468,10 @@ function draw(actor: Actor, now: number) {
     mesh.visible = piece !== undefined
     if (!piece) return
     mesh.geometry = piece.geometry
-    mesh.material = paint(look, piece.color, touched, bright)
+    const written = wrap !== null && words !== null && words.textContent !== '' && piece.color === null
+    const surface = paint(look, piece.color, touched, bright, written)
+    if (written) write(surface, shape, { wide, tall, deep }, wrap, words)
+    mesh.material = surface
   })
 
   const [tip, turn, roll = 0] = poseOf(actor, now)
@@ -490,7 +500,7 @@ function draw(actor: Actor, now: number) {
   to.drawImage(domElement, 0, domElement.height - size, size, size, 0, 0, size, size)
 
   const front = frontOf(spec)
-  if (words && front !== null) {
+  if (words && !wrap && front !== null) {
     const lies = front - deep * 2 * (1 - left)
     words.style.transform =
       `perspective(${away * unit}px) rotateX(${-tip}deg) rotateY(${turn}deg) rotateZ(${-roll}deg) translateZ(${lies * unit}px)`
@@ -561,16 +571,23 @@ const watcher = new IntersectionObserver((entries) => {
   wake()
 })
 
-const nameOf = (spec: Spec, canvas: HTMLCanvasElement) =>
-  JSON.stringify({ ...spec, drawing: spec.drawing?.id }) + canvas.style.color
+const nameOf = (spec: Spec, canvas: HTMLCanvasElement, words: HTMLElement | null) =>
+  JSON.stringify([{ ...spec, drawing: spec.drawing?.id }, canvas.style.color, spec.wrap && [words?.textContent, words?.style.cssText]])
 
 /** Shows a solid on a canvas, until you call `stop`. */
 export function show(canvas: HTMLCanvasElement, words: HTMLElement | null, spec: Spec) {
   const body = canvas.closest('.thing-body')
   const now = performance.now()
-  let drawn = nameOf(spec, canvas)
+  let drawn = nameOf(spec, canvas, words)
   const actor: Actor = { spec, canvas, words, body, inSight: true, began: now, until: 0, push: 0, lean: [0, 0], aim: [0, 0] }
+  const fetch = () => {
+    if (!actor.spec.wrap || !actor.words) return
+    fetchLetters(actor.words, () => {
+      for (const other of actors) if (other.spec.wrap) draw(other, performance.now())
+    })
+  }
   draw(actor, now)
+  fetch()
   actors.add(actor)
   watcher.observe(canvas)
   if (spec.moves !== 'no' && spec.moves !== 'follows') wake(actor)
@@ -587,7 +604,7 @@ export function show(canvas: HTMLCanvasElement, words: HTMLElement | null, spec:
   return {
     update(next: Spec, nextWords: HTMLElement | null) {
       // Moving it over the page changes nothing here.
-      const name = nameOf(next, canvas)
+      const name = nameOf(next, canvas, nextWords)
       if (name === drawn && nextWords === actor.words) return
       drawn = name
       if (next.moves !== actor.spec.moves) actor.began = performance.now()
@@ -595,6 +612,7 @@ export function show(canvas: HTMLCanvasElement, words: HTMLElement | null, spec:
       actor.words = nextWords
       actor.until = performance.now() + SETTLES // a new color takes a moment
       draw(actor, performance.now())
+      fetch()
       wake(actor)
     },
     stop() {

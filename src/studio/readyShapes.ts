@@ -56,9 +56,11 @@ type Shape = {
   look?: Look
 }
 
+export const READY_WORDS = 'Button'
+
 /** A new shape with its middle at a spot on the slide. */
 export function createShape(shape: Shape, slide: string, [x, y]: Point): Thing {
-  const { ready, use, width, height, color, fill, words = 'Button', look = 'flat' } = shape
+  const { ready, use, width, height, color, fill, words = READY_WORDS, look = 'flat' } = shape
   const thing = createThing([strokeFor(ready, width, height, color)], 'perfect', slide)
   return { ...thing, kind: use, words, fill, look, x: x - width / 2, y: y - height / 2 }
 }

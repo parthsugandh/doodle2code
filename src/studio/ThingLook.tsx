@@ -8,6 +8,7 @@ import type { DrawnStroke } from '../draw/drawing'
 import { SolidLook } from './SolidLook'
 import type { SolidShape } from './solids'
 import type { Answer } from './touch'
+import type { Wrap } from './wrapping'
 import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, wordsStyle, type Thing } from './things'
 
 type LookProps = {
@@ -35,10 +36,12 @@ export function ThingLook(props: LookProps) {
 
 function SolidThing({ thing, answer, plays, small }: LookProps) {
   const isButton = kindOf(thing) === 'button'
+  const { shape, wrap } = thing.solid!
+  const readable = wrap && wrap.way !== 'once' // from every side
   let moves: 'no' | 'once' | 'always' | 'sways' | 'follows' = 'no'
   if (plays && thing.motion === 'tilt') moves = plays === 'once' ? 'no' : 'follows'
   // A button that turned all the way around could not be read.
-  else if (plays && thing.motion === 'turn') moves = plays === 'once' ? 'once' : isButton ? 'sways' : 'always'
+  else if (plays && thing.motion === 'turn') moves = plays === 'once' ? 'once' : isButton && !readable ? 'sways' : 'always'
   return (
     <SolidLook
       thing={thing}
@@ -46,12 +49,24 @@ function SolidThing({ thing, answer, plays, small }: LookProps) {
       moves={moves}
       small={small}
       words={
-        isButton && <Words thing={thing} color={answer?.words && 'var(--words)'} fit={FITS[thing.solid!.shape]} />
+        wrap ? (
+          <span className="words wrapped" style={wrappedStyle(thing, wrap, answer)}>
+            {thing.words}
+          </span>
+        ) : (
+          isButton && <Words thing={thing} color={answer?.words && 'var(--words)'} fit={FITS[shape]} />
+        )
       }
       flat={<Drawing thing={thing} answer={answer} />}
     />
   )
 }
+
+/** The stage draws these words on the solid itself. Here they only say how, and are there to be read aloud. */
+const wrappedStyle = (thing: Thing, { face, color }: Wrap, answer?: Answer): CSSProperties => ({
+  ...(face && { ...fontStyle({ font: 'heading', face }), lineHeight: undefined }),
+  color: color ?? (answer?.words ? 'var(--words)' : wordsStyle(thing).color),
+})
 
 /** How much of its width has room for words. */
 const FITS: Partial<Record<SolidShape, number>> = { cube: 0.72, ball: 0.85, cylinder: 0.7, cone: 0.55, pyramid: 0.6, ring: 0.5 }

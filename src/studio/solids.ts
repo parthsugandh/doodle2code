@@ -1,8 +1,9 @@
 import { boundsOf, type Point } from '../shape/geometry'
-import { createShape, readyOf, type ReadyShape } from './readyShapes'
+import { createShape, READY_WORDS, readyOf, type ReadyShape } from './readyShapes'
 import { drawingOf } from './solidDrawing'
-import { kindOf, type Look, type Thing } from './things'
+import { bodyOf, kindOf, NEW_WORDS, type Look, type Thing } from './things'
 import { rolled, type Turn } from './turning'
+import type { Way, Wrap } from './wrapping'
 
 /** Shapes with real sides, that you can turn. The first two are made to be pressed. */
 export const SOLIDS = {
@@ -23,6 +24,7 @@ export type Solid = {
   shape: SolidShape
   turn: Turn
   deep?: number // half of how thick it is, when you chose that
+  wrap?: Wrap // its words bend with it, instead of lying flat on the front
 }
 
 type Start = { flat: ReadyShape; size: [width: number, height: number] }
@@ -111,7 +113,7 @@ export function solidify(thing: Thing, shape: SolidShape): Thing {
   return {
     ...thing,
     look: !solid && thing.look === 'flat' ? 'puffy' : thing.look,
-    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn },
+    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn, ...(solid?.wrap && { wrap: solid.wrap }) },
   }
 }
 
@@ -121,6 +123,27 @@ export function flatten(thing: Thing): Thing {
 
 export function withSolid(thing: Thing, part: Partial<Solid>): Thing {
   return thing.solid ? { ...thing, solid: { ...thing.solid, ...part } } : thing
+}
+
+/** A line on its own has no surface to write on. */
+export const canWrap = ({ solid, strokes }: Thing) => solid !== undefined && (solid.shape !== 'own' || bodyOf(strokes) !== null)
+
+const FIRST_WORDS = 'Your words'
+const START_WORDS = [NEW_WORDS, READY_WORDS]
+
+/** Puts its words around it another way, or takes them off its surface. */
+export function wrapWords(thing: Thing, way: Way | null): Thing {
+  const { solid, words } = thing
+  if (!solid) return thing
+  if (!way) return withSolid(thing, { wrap: undefined })
+  // What a button starts with says nothing on something you do not press.
+  const usual = START_WORDS.includes(words) && kindOf(thing) !== 'button'
+  return { ...withSolid(thing, { wrap: { ...solid.wrap, way } }), words: usual ? FIRST_WORDS : words }
+}
+
+export function withWrap(thing: Thing, part: Partial<Wrap>): Thing {
+  const { solid } = thing
+  return solid?.wrap ? withSolid(thing, { wrap: { ...solid.wrap, ...part } }) : thing
 }
 
 /** Rolls it under your finger by this many degrees. */

@@ -23,8 +23,9 @@ import type { Slide } from './site'
 import { isWeb } from './links'
 import { FeelPicker, LookPicker, MomentPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
-import { solidFor, solidify } from './solids'
+import { canWrap, solidFor, solidify, wrapWords } from './solids'
 import { SolidPicker } from './SolidPicker'
+import { WrapPicker } from './WrapPicker'
 import { answers, colorAt, withTouch, type Moment } from './touch'
 import { faceOf, kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
@@ -42,11 +43,12 @@ type Props = {
   onDelete: () => void
 }
 
-type Panel = { name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about' | 'solid'; anchor: DOMRect }
+type Panel = { corner?: { left?: number; right?: number }; name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about' | 'solid'; anchor: DOMRect }
 
 const GAP = 18
 const TURN_GAP = 30 // below the round arrow that turns it
 const EDGE = 12
+const ROOMY = 1000 // px
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
@@ -105,6 +107,13 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       setPanel({ name, anchor: event.currentTarget.getBoundingClientRect() }),
   })
   const close = () => setPanel(null)
+  /** With room to spare, a big panel stays out of the way, so that you see what you change. */
+  const aside = () => {
+    const target = document.querySelector(`.canvas [data-thing="${thing.id}"]`)?.getBoundingClientRect()
+    if (!target || innerWidth < ROOMY) return undefined
+    const side = target.left + target.width / 2 > innerWidth / 2 + 1 ? 'left' : 'right'
+    return { [side]: spot === side || strip === side ? TOOLS : 16 }
+  }
 
   function setFinish(finish: Finish) {
     onSettings({ finish }) // new drawings start with it too
@@ -160,8 +169,17 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
               })}
             </div>
             <span className="hairline" />
-            {kind === 'button' && (
-              <PlainButton label="Words and link" text="Words" {...opener('words')}>
+            {(kind === 'button' || canWrap(thing)) && (
+              <PlainButton
+                label={kind === 'button' ? 'Words and link' : 'Words around it'}
+                text="Words"
+                pressed={panel?.name === 'words'}
+                onClick={(event) => {
+                  // Something you do not press has no words yet, so show some right away.
+                  if (kind !== 'button' && !solid?.wrap) onChange(wrapWords(thing, 'around'))
+                  setPanel({ name: 'words', anchor: event.currentTarget.getBoundingClientRect(), corner: canWrap(thing) ? aside() : undefined })
+                }}
+              >
                 <WordsIcon />
               </PlainButton>
             )}
@@ -179,7 +197,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
               pressed={solid !== undefined}
               onClick={(event) => {
                 if (!solid) onChange(solidify(thing, solidFor(thing)))
-                setPanel({ name: 'solid', anchor: event.currentTarget.getBoundingClientRect() })
+                setPanel({ name: 'solid', anchor: event.currentTarget.getBoundingClientRect(), corner: aside() })
               }}
             >
               <CubeIcon />
@@ -198,7 +216,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       </div>
 
       {panel?.name === 'words' && (
-        <Popover title="Button" anchor={panel.anchor} width={300} onClose={close}>
+        <Popover title={kind === 'button' ? 'Button' : 'Words'} anchor={panel.anchor} corner={panel.corner} width={canWrap(thing) ? 330 : 300} onClose={close}>
           <label className="field">
             Words
             <input
@@ -207,23 +225,26 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
               onChange={(event) => onChange({ ...thing, words: event.target.value }, `words ${thing.id}`)}
             />
           </label>
-          <label className="field">
-            Goes to
-            <select
-              value={thing.goesTo ?? ''}
-              onChange={(event) => onChange({ ...thing, goesTo: event.target.value || null })}
-            >
-              <option value="">Nowhere yet</option>
-              {thing.goesTo && isWeb(thing.goesTo) && (
-                <option value={thing.goesTo}>{thing.goesTo}</option>
-              )}
-              {places.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name || 'Untitled'}
-                </option>
-              ))}
-            </select>
-          </label>
+          {kind === 'button' && (
+            <label className="field">
+              Goes to
+              <select
+                value={thing.goesTo ?? ''}
+                onChange={(event) => onChange({ ...thing, goesTo: event.target.value || null })}
+              >
+                <option value="">Nowhere yet</option>
+                {thing.goesTo && isWeb(thing.goesTo) && (
+                  <option value={thing.goesTo}>{thing.goesTo}</option>
+                )}
+                {places.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name || 'Untitled'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {canWrap(thing) && <WrapPicker thing={thing} settings={settings} onSettings={onSettings} onChange={onChange} />}
         </Popover>
       )}
 
@@ -303,7 +324,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       )}
 
       {panel?.name === 'solid' && (
-        <Popover title="3D" anchor={panel.anchor} width={330} onClose={close}>
+        <Popover title="3D" anchor={panel.anchor} corner={panel.corner} width={330} onClose={close}>
           <SolidPicker thing={thing} onChange={onChange} />
         </Popover>
       )}

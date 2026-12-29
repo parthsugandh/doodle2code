@@ -57,6 +57,7 @@ export type Thing = {
   scale: number
 }
 
+export const NEW_WORDS = 'Shop now'
 const SMALLEST = 24 // page units; still possible to grab
 const NEARBY = 28 // a stroke this close to the chosen thing belongs to it
 
@@ -75,7 +76,7 @@ export function createThing(strokes: DrawnStroke[], finish: Finish, slide = 'sli
     strokes,
     kind: null,
     finish,
-    words: 'Shop now',
+    words: NEW_WORDS,
     fill: null,
     look: 'flat',
     motion: 'none',

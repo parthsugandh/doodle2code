@@ -229,7 +229,7 @@ function SizePicker({ size, onPick }: { size: number; onPick: (size: number) => 
 }
 
 /** A row to swipe through, with your own fonts first. Every font shows its own letters. */
-function FontPicker({ words, onPick }: { words: Text; onPick: (font: FontName | undefined) => void }) {
+export function FontPicker({ words, onPick }: { words: WordStyle; onPick: (font: FontName | undefined) => void }) {
   const row = useRef<HTMLDivElement>(null)
   const own = useOwnFonts()
   const add = useAddFont((name) => onPick(`own:${name}`))

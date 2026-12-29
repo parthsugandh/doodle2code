@@ -62,6 +62,7 @@ export function SolidLook({ thing, colored, moves, small, words, flat }: Props) 
       drawing: shape === 'own' ? drawingOf(strokes) : null,
       color,
       look: thing.look,
+      wrap: thing.solid!.wrap ?? null,
       turn,
       moves,
       unit: unit * scale,

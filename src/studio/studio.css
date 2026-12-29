@@ -1543,6 +1543,12 @@ a.brand:active {
   translate: -50% -50%;
 }
 
+/* Drawn on the solid itself, so these are only for reading aloud */
+.wrapped {
+  font-size: 10px;
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .motion-wobble {
     animation: wobble 0.7s ease-in-out;
@@ -2785,6 +2791,17 @@ a.menu-row {
 
 .looks.solids .look-picture {
   height: 48px;
+}
+
+/* Next to each other, so that the rest fits on the screen */
+.two-fields {
+  display: flex;
+  gap: 16px;
+}
+
+.two-fields .field {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Six sides, in two rows */
