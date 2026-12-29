@@ -540,6 +540,11 @@ a.brand:active {
   translate: var(--header-away);
 }
 
+/* Small as it is on a phone, it can stay. */
+.studio[data-down] .strip-mover.at-top:has(.phone) {
+  --header-away: 0 0;
+}
+
 .studio .strip-mover {
   --glide: cubic-bezier(0.22, 1, 0.36, 1);
   transition:
@@ -1974,6 +1979,99 @@ a.brand:active {
   box-shadow: 0 10px 24px -6px #14161c80;
 }
 
+/* On a phone held upright: the slide you are on, between your logo and your account. Tapped, the
+   button itself grows into the whole row, and lies over them until you chose. */
+.strip-mover.out {
+  z-index: 7;
+}
+
+.slides.folded {
+  border-radius: 22px;
+}
+
+.phone .strip-parts {
+  top: 0;
+  left: 0;
+  height: 56px;
+  translate: none;
+}
+
+.phone .slide-row {
+  padding: 0 4px;
+}
+
+.folded .strip-parts {
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+.studio .folded-now {
+  position: absolute;
+  inset: 0 44px 0 0;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 0 0 0 9px;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  touch-action: none;
+  transition: opacity 0.2s 0.16s ease-out;
+}
+
+.studio .phone:not(.folded) .folded-now {
+  opacity: 0;
+  transition: opacity 0.1s ease-out;
+}
+
+.studio .folded-now .slide-tile {
+  width: 42px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.folded-now .slide-tile .miniature {
+  transform: scale(0.0411); /* 42 / 1024 */
+}
+
+:is(.folded-now, .fold-slides) .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.studio .fold-slides {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 56px;
+}
+
+.fold-slides .icon {
+  width: 18px;
+  height: 18px;
+  rotate: 180deg;
+}
+
+/* It rides along with the end of the row. */
+.studio .phone .slide-design {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 48px;
+  height: 44px;
+  padding: 0 4px 0 0;
+  translate: 0 -50%;
+}
+
+.phone .slide-design span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* Joined slides are held together by a line; a new web page has a gap with a dot. */
 .studio .join {
   display: grid;
@@ -3294,7 +3392,6 @@ a.menu-row {
   }
 
   .studio {
-    --header: 132px; /* also when your slides are not up here, so the page never moves */
     --around: 14px;
   }
 

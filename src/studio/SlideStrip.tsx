@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { SHAPES } from '../mosaic/shapes'
 import { Popover, Segments } from '../draw/Popover'
-import { carriedStrip, isUpright, stripAt, stripLength, stripOn, stripPlace, type Edge, type Spot } from './dock'
-import { TemplateIcon } from './icons'
+import { carriedStrip, isPhone, isUpright, phoneStrip, stripAt, stripLength, stripOn, stripPlace, type Edge, type Spot } from './dock'
+import { ChevronIcon, TemplateIcon } from './icons'
 import { MOST_SLIDES, type Site, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
 import { useCarry } from './useCarry'
-import { useStage } from './useScreen'
+import { useScreen } from './useScreen'
 
 type Props = {
   site: Site
@@ -27,7 +27,9 @@ type Props = {
 
 const HOLD = 280 // ms to hold a picture before it comes loose; sooner than that, you scroll
 const SLOP = 6
+const DESIGN = 48 // px it takes at the end of the row on a phone
 const ACROSS = 10 // px away from the row, and it is not a scroll
+const KEEPS_OUT = '.strip-mover, .popover, .popover-backdrop'
 const JOINS = { joined: 'Joined', starts: 'New web page' }
 
 const NEXT: Record<Edge, Edge> = { top: 'right', right: 'bottom', bottom: 'left', left: 'top' }
@@ -39,10 +41,10 @@ type Lift = { id: string; from: number; to: number; shift: number }
  * move it. The mark between two slides says whether they join into one long page.
  *
  * The row itself floats, like the tools: pull it away by its grip, or by a slide, and it lies
- * down along another side of the screen.
+ * down along another side of the screen. On a phone held upright it is small, until you tap it.
  */
 export function SlideStrip(props: Props) {
-  const { site, current, tools, designing, aside, onOpen, onAdd, onMove, onChange, onEdge, onDesign } = props
+  const { site, current, tools, designing, aside, onMove, onChange, onEdge } = props
   const { slides } = site
   const strip = useRef<HTMLDivElement>(null)
   const hold = useRef<{ timer: number; at: number; middles: number[] } | null>(null)
@@ -52,14 +54,19 @@ export function SlideStrip(props: Props) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
   const slide = slides.find((s) => s.id === current)
 
-  const screen = useStage(props.edge)
+  const screen = useScreen()
+  const phone = isPhone(screen.width)
+  const [isOut, setOut] = useState(false) // on a phone
+  const folded = phone && !isOut
   const edge = stripOn(props.edge, screen.width)
   const upright = isUpright(edge)
   const canAdd = slides.length < MOST_SLIDES
   const placeOn = (side: Edge) =>
-    stripPlace(side, stripLength(slides.length, isUpright(side), canAdd), tools, screen)
+    phone
+      ? phoneStrip(screen.width, isOut)
+      : stripPlace(side, stripLength(slides.length, isUpright(side), canAdd), tools, screen)
   const { width, height } = placeOn(edge)
-  const fits = (upright ? height : width) >= stripLength(slides.length, upright, canAdd)
+  const fits = !phone && (upright ? height : width) >= stripLength(slides.length, upright, canAdd)
   const { mover, opening, carriedTo, isCarrying, letGo, events } = useCarry<Edge>({
     restAt: (carried) => {
       const { x, y } = placeOn(carried ?? edge)
@@ -73,7 +80,7 @@ export function SlideStrip(props: Props) {
     },
     // Along the row you scroll through your slides, or put them in another order.
     picksUp: (dx, dy, from, byMouse) => {
-      if (loose.current) return false
+      if (loose.current || phone) return false
       if (fits || byMouse || !from.closest('.slide-row')) return true
       const [across, along] = upright ? [dx, dy] : [dy, dx]
       return Math.abs(across) > ACROSS && Math.abs(across) > Math.abs(along)
@@ -84,6 +91,40 @@ export function SlideStrip(props: Props) {
   useEffect(() => {
     isUp.current = upright
   }, [upright])
+
+  // Once you chose, or did something else, it makes room again.
+  useEffect(() => {
+    if (!isOut) return
+    const foldOnTap = ({ target }: Event) =>
+      target instanceof Element && !target.closest(KEEPS_OUT) && setOut(false)
+    const foldOnEscape = (event: KeyboardEvent) =>
+      event.key === 'Escape' && !document.querySelector('.popover') && setOut(false) // a menu closes first
+    const foldOnScroll = ({ target }: Event) =>
+      target instanceof Element && target.matches('.page-scroll') && setOut(false)
+    const fold = () => setOut(false) // you turned the phone
+    document.addEventListener('pointerdown', foldOnTap, { capture: true })
+    document.addEventListener('scroll', foldOnScroll, { capture: true, passive: true })
+    addEventListener('keydown', foldOnEscape)
+    addEventListener('resize', fold)
+    return () => {
+      document.removeEventListener('pointerdown', foldOnTap, { capture: true })
+      document.removeEventListener('scroll', foldOnScroll, { capture: true })
+      removeEventListener('resize', fold)
+      removeEventListener('keydown', foldOnEscape)
+    }
+  }, [isOut])
+  const onOpen = (id: string) => {
+    setOut(false)
+    props.onOpen(id)
+  }
+  const onAdd = () => {
+    setOut(false)
+    props.onAdd()
+  }
+  const onDesign = () => {
+    setOut(false)
+    props.onDesign()
+  }
 
   function show(next: Lift | null) {
     loose.current = next
@@ -171,11 +212,18 @@ export function SlideStrip(props: Props) {
     return by ? (upright ? `0 ${by}px` : `${by}px`) : undefined
   }
 
+  const design = (
+    <button type="button" className="slide-design" aria-expanded={designing} onClick={onDesign}>
+      <TemplateIcon />
+      <span>Design</span>
+    </button>
+  )
+
   return (
     <>
-      <div ref={mover} className={`strip-mover at-${shown}${designing || aside ? ' open' : ''}`} style={opening}>
+      <div ref={mover} className={`strip-mover at-${shown}${designing || aside ? ' open' : ''}${isOut ? ' out' : ''}`} style={opening}>
       <nav
-        className={`slides glass${isUpright(shown) ? ' upright' : ''}${fits ? ' fits' : ''}${carriedTo ? ' carried' : ''}`}
+        className={`slides glass${isUpright(shown) ? ' upright' : ''}${fits ? ' fits' : ''}${phone ? ' phone' : ''}${folded ? ' folded' : ''}${carriedTo ? ' carried' : ''}`}
         aria-label="Slides"
         style={carriedTo ? carriedStrip(carriedTo) : { width, height }}
         {...events}
@@ -187,14 +235,40 @@ export function SlideStrip(props: Props) {
             </span>
           )}
         </div>
-        <div className="strip-parts" style={{ width, height }} inert={carriedTo !== null}>
-        <button
-          type="button"
-          className="strip-grip"
-          aria-label="Move your slides to another side of the screen"
-          // With a finger you pull it. This is for a keyboard or VoiceOver.
-          onClick={(event) => event.detail === 0 && onEdge(NEXT[edge])}
-        />
+        {phone && slide && (
+          <button
+            type="button"
+            className="folded-now"
+            aria-expanded={isOut}
+            aria-label={`Slide ${slides.indexOf(slide) + 1} of ${slides.length}. All your slides`}
+            inert={isOut}
+            onClick={() => setOut(true)}
+          >
+            <span className="slide-tile" aria-hidden="true">
+              <SlidePicture slide={slide} things={site.things} />
+            </span>
+            {slides.indexOf(slide) + 1}/{slides.length}
+            <ChevronIcon />
+          </button>
+        )}
+        <div
+          className="strip-parts"
+          style={phone ? { width: phoneStrip(screen.width, true).width - DESIGN } : { width, height }}
+          inert={carriedTo !== null || folded}
+        >
+        {phone ? (
+          <button type="button" className="fold-slides" aria-label="Make your slides small" onClick={() => setOut(false)}>
+            <ChevronIcon />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="strip-grip"
+            aria-label="Move your slides to another side of the screen"
+            // With a finger you pull it. This is for a keyboard or VoiceOver.
+            onClick={(event) => event.detail === 0 && onEdge(NEXT[edge])}
+          />
+        )}
         <div ref={strip} className={lift ? 'slide-row lifting' : 'slide-row'}>
           {slides.map((s, i) => (
             <Fragment key={s.id}>
@@ -237,11 +311,9 @@ export function SlideStrip(props: Props) {
             </svg>
           </button>
         )}
-        <button type="button" className="slide-design" aria-expanded={designing} onClick={onDesign}>
-          <TemplateIcon />
-          Design
-        </button>
+        {!phone && design}
         </div>
+        {phone && design}
       </nav>
       </div>
 

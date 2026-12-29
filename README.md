@@ -39,7 +39,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
-| Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Above 100% there is no room for it there, so it waits at the top. Templates and colors are in it too, under Design. |
+| Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Above 100% there is no room for it there, so it waits at the top. On a phone held upright it is one small button that grows into the row when you tap it. Templates and colors are in it too, under Design. |
 | Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
@@ -196,6 +196,7 @@ laptop:
 - [ ] The row of slides can be dragged to every side, never lies on the tools, and the slide you work on stays in place
 - [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too
 - [ ] Design has every font of the app, and takes your own
+- [ ] On a phone held upright your slides are one small button: tapped it grows into the row, and scrolling makes it small again
 - [ ] A button can have its own color for hover and for pressed, and shrinks, lifts, ripples or stays still
 - [ ] In See website, everything you can tap answers to it: buttons, linked words, pictures and drawings
 - [ ] At the thickest line, every color still answers to a tap

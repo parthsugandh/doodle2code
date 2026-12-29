@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cornerFor, edgeFor, makeRoom, restingPlace, sizeAt, spotAt, stripAt, stripLength, stripPlace, type Edge, type Spot } from './dock'
+import { cornerFor, edgeFor, makeRoom, restingPlace, sizeAt, spotAt, stripAt, stripLength, stripOn, stripPlace, type Edge, type Spot } from './dock'
 
 describe('where the tools land', () => {
   const at = (x: number, y: number) => spotAt(x, y, 1000, 800)
@@ -26,8 +26,8 @@ describe('where the tools land', () => {
     const spots: Spot[] = ['top', 'bottom', 'left', 'right', 'top-left', 'bottom-right']
     for (const [width, height] of [[1180, 750], [744, 1060], [1133, 660], [1366, 950]]) {
       for (const spot of spots) {
-        const size = sizeAt(spot, { width, height, header: 76 }, false)
-        const [x, y] = restingPlace(spot, { width, height, header: 76 })
+        const size = sizeAt(spot, { width, height }, false)
+        const [x, y] = restingPlace(spot, { width, height })
         expect(x - size.width / 2).toBeGreaterThanOrEqual(12)
         expect(x + size.width / 2).toBeLessThanOrEqual(width - 12)
         expect(y - size.height / 2).toBeGreaterThanOrEqual(76)
@@ -38,13 +38,15 @@ describe('where the tools land', () => {
 })
 
 describe('where your slides land', () => {
-  const ipad = { width: 1180, height: 820, header: 76 }
+  const ipad = { width: 1180, height: 820 }
 
-  it('lies along the closest side, and on a phone only at the top or bottom', () => {
+  it('lies along the closest side, and on a phone only at the top', () => {
     expect(stripAt(40, 400, ipad)).toBe('left')
     expect(stripAt(1100, 300, ipad)).toBe('right')
     expect(stripAt(600, 700, ipad)).toBe('bottom')
-    expect(stripAt(20, 300, { width: 390, height: 844 })).toBe('top')
+    expect(stripAt(20, 800, { width: 390, height: 844 })).toBe('top')
+    expect(stripOn('bottom', 390)).toBe('top')
+    expect(stripOn('bottom', 760)).toBe('bottom') // the same phone on its side
   })
 
   it('goes to the other side of the tools', () => {
@@ -58,7 +60,7 @@ describe('where your slides land', () => {
     const edges: Edge[] = ['top', 'bottom', 'left', 'right']
     const corners: Spot[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
     for (const [width, height] of [[1180, 750], [744, 1060], [1366, 950]]) {
-      const screen = { width, height, header: 76 }
+      const screen = { width, height }
       for (const edge of edges) for (const tools of [...edges, ...corners]) for (const slides of [1, 4, 24]) {
         const { spot, strip } = makeRoom(tools, edge, 'strip', width > height)
         const length = stripLength(slides, strip === 'left' || strip === 'right', slides < 24)

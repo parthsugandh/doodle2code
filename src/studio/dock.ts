@@ -42,18 +42,18 @@ export function edgeFor(spot: Spot): Edge {
 const THICK = 76
 const PILL = 148 // how long the tools are while you carry them along an edge
 const GAP = 20 // between the tools and the edge of the screen
-/** How much room the logo, your slides and "See website" take up at the top. On a phone they need two rows. */
-export const headerFor = (width: number, withStrip = true) => (isPhone(width) && withStrip ? 130 : 76)
-const isPhone = (width: number) => width < 600 // the same as in studio.css
+/** How much room the logo, your slides and "See website" take up at the top. */
+export const HEADER = 76
+export const isPhone = (width: number) => width < 600 // the same as in studio.css
 
 type Size = { width: number; height: number }
-export type Screen = Size & { header: number }
+export type Screen = Size
 
 /** How big the tools are; without a Pencil there are only a few. Carried, they are a small pill that shows how they will land. */
 export function sizeAt(spot: Spot, screen: Screen, carried: boolean, few = false): Size {
   if (isCorner(spot)) return { width: THICK, height: THICK }
   if (isUpright(spot)) {
-    return { width: THICK, height: carried ? PILL : Math.min(few ? 470 : 636, screen.height - screen.header - 32) }
+    return { width: THICK, height: carried ? PILL : Math.min(few ? 470 : 636, screen.height - HEADER - 32) }
   }
   return { width: carried ? PILL : Math.min(few ? 470 : 760, screen.width - 24), height: THICK }
 }
@@ -64,9 +64,8 @@ export function restingPlace(spot: Spot, screen: Screen): [x: number, y: number]
   let x = screen.width / 2
   if (spot.endsWith('left')) x = near
   if (spot.endsWith('right')) x = screen.width - near
-  const { header } = screen
-  if (isUpright(spot)) return [x, (header + screen.height - 12) / 2]
-  return [x, spot.startsWith('top') ? header + THICK / 2 : screen.height - near]
+  if (isUpright(spot)) return [x, (HEADER + screen.height - 12) / 2]
+  return [x, spot.startsWith('top') ? HEADER + THICK / 2 : screen.height - near]
 }
 
 /* The row of slides. It lies along any side of the screen, but never on the same one as the tools. */
@@ -84,16 +83,17 @@ export function makeRoom(tools: Spot, strip: Edge, moved: 'tools' | 'strip', isW
   return { spot: isWide && strip === 'bottom' ? 'left' : OPPOSITE[strip], strip }
 }
 
-/** On a phone there is no room for it at the sides. */
+/** On a phone it only comes out when you ask for it, always under the logo. */
 export function stripOn(edge: Edge, width: number): Edge {
-  return isPhone(width) && isUpright(edge) ? 'top' : edge
+  return isPhone(width) ? 'top' : edge
 }
 
 /** Where your slides will land if you let go here: always the closest side. */
 export function stripAt(x: number, y: number, { width, height }: Size): Edge {
+  if (isPhone(width)) return 'top'
   const side = x < width / 2 ? 'left' : 'right'
   const end = y < height / 2 ? 'top' : 'bottom'
-  return !isPhone(width) && Math.min(x, width - x) < Math.min(y, height - y) ? side : end
+  return Math.min(x, width - x) < Math.min(y, height - y) ? side : end
 }
 
 // How big its parts are. The same as in studio.css.
@@ -108,13 +108,21 @@ export function stripLength(slides: number, upright: boolean, canAdd: boolean) {
 
 type Strip = { x: number; y: number; width: number; height: number } // x and y are its middle
 
+const TOP = 38
+/** On a phone only the slide you are on, between the logo and your account. Tapped, it grows over them. */
+export function phoneStrip(width: number, isOut: boolean): Strip {
+  if (isOut) return { x: width / 2, y: TOP, width: width - 24, height: LYING.thick }
+  const [from, to] = [64, width - 116]
+  return { x: (from + to) / 2, y: TOP, width: Math.min(156, to - from), height: 44 }
+}
+
 /** Where your slides rest, clear of the buttons at the top and of the tools, also when those shrink while you draw. */
 export function stripPlace(edge: Edge, length: number, tools: Spot, screen: Screen): Strip {
   const { width, height } = screen
   const corner = cornerFor(tools)
   const takes = (end: Edge, side: Edge) => tools === end || corner === `${end}-${side}`
   if (isUpright(edge)) {
-    const from = screen.header + (takes('top', edge) ? 88 : 8)
+    const from = HEADER + (takes('top', edge) ? 88 : 8)
     const to = height - (takes('bottom', edge) ? 108 : 14)
     const long = Math.min(length, to - from)
     const y = Math.min(Math.max(height / 2, from + long / 2), to - long / 2)
@@ -124,14 +132,13 @@ export function stripPlace(edge: Edge, length: number, tools: Spot, screen: Scre
   if (edge === 'bottom') {
     if (corner === 'bottom-left') from = 108
     if (corner === 'bottom-right') to = width - 108
-  } else if (!isPhone(width)) {
+  } else {
     from = width < 860 ? 76 : 196 // next to the logo
     to = width - 228 // and your account
   }
   const long = Math.min(length, to - from)
   const x = Math.min(Math.max(width / 2, from + long / 2), to - long / 2)
-  const top = isPhone(width) ? 102 : 38
-  return { x, y: edge === 'top' ? top : height - 14 - LYING.thick / 2, width: long, height: LYING.thick }
+  return { x, y: edge === 'top' ? TOP : height - 14 - LYING.thick / 2, width: long, height: LYING.thick }
 }
 
 /** While you carry it: small, and shaped the way it will land. */

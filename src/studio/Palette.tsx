@@ -19,7 +19,7 @@ import { SHAPES, type ShapeName } from '../mosaic/shapes'
 import { isNarrow } from './hands'
 import { SIZES, type Settings, type Tool } from './settings'
 import { useCarry } from './useCarry'
-import { useStage } from './useScreen'
+import { useScreen } from './useScreen'
 
 type Props = {
   draws: boolean // without a Pencil, there are things to add instead of tools to draw with
@@ -51,7 +51,7 @@ const DABS: ShapeName[] = ['circle', 'arch', 'square', 'leaf', 'quarter'] // the
 export function Palette(props: Props) {
   const { draws, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
-  const screen = useStage(settings.strip)
+  const screen = useScreen()
   const resting = tucked ? cornerFor(spot) : spot
   const { mover, opening, carriedTo, letGo, events } = useCarry<Spot>({
     restAt: (carried) => restingPlace(carried ?? resting, screen),

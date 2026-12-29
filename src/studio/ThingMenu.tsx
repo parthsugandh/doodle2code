@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { changeShape, type Finish } from '../draw/shapes'
-import { headerFor } from './dock'
+import { HEADER } from './dock'
 import {
   BoxIcon,
   ButtonIcon,
@@ -63,7 +63,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
   useLayoutEffect(() => {
     const roomAt = (edge: string) => (spot.startsWith(edge) || strip === edge ? TOOLS : EDGE)
     const lowest = innerHeight - roomAt('bottom')
-    const highest = Math.max(headerFor(innerWidth, strip === 'top'), spot.startsWith('top') ? TOOLS + 60 : 0) // under the logo and Try it
+    const highest = Math.max(HEADER, spot.startsWith('top') ? TOOLS + 60 : 0) // under the logo and Try it
     const follow = () => {
       const target = document.querySelector(`[data-thing="${thing.id}"]`)?.getBoundingClientRect()
       const element = menu.current
