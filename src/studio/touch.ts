@@ -52,7 +52,7 @@ export function answerOf(thing: Thing): Answer {
   if (content) return { face: null, ink: null, words: content.type === 'text' ? three(content.color) : null }
 
   const ink = strokes[0].color
-  if (!bodyOf(strokes)) return { face: null, ink: three(ink), words: null }
+  if (!bodyOf(strokes) && !thing.solid) return { face: null, ink: three(ink), words: null }
 
   const face = faceOf(thing)
   const words = wordsStyle(thing).color

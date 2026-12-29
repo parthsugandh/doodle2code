@@ -4,7 +4,7 @@ import { Popover, Segments } from '../draw/Popover'
 import { BRIGHT, COLOR } from '../mosaic/shapes'
 import { BUTTON_STYLES, createButton } from './buttonStyles'
 import { createReady, outlineFor, READY_SHAPES, type ReadyShape } from './readyShapes'
-import { createSolid, SOLIDS, type SolidShape } from './solids'
+import { createSolid, SOLIDS, type ReadySolid } from './solids'
 import { Swatches } from './Swatches'
 import { ThingLook } from './ThingLook'
 import { placeOf, type Thing } from './things'
@@ -45,7 +45,7 @@ export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick,
         <Swatches label="Color" colors={choices} value={color} onPick={setColor} more={picking !== null} onMore={(at) => setPicking(picking ? null : at)} />
         <div className="ready-shapes">
           {use === 'solid' &&
-            (Object.keys(SOLIDS) as SolidShape[]).map((shape) => (
+            (Object.keys(SOLIDS) as ReadySolid[]).map((shape) => (
               <button key={shape} type="button" onClick={() => onPick((slide, spot) => createSolid(shape, color, slide, spot))}>
                 <ButtonPicture thing={createSolid(shape, color, '', [0, 0])} />
                 {SOLIDS[shape]}

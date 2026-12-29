@@ -24,7 +24,7 @@ export const MOTIONS = {
 export type Motion = keyof typeof MOTIONS
 
 /** What a thing seems to be made of. */
-export const LOOKS = { flat: 'Flat', glass: 'Glass', soft: 'Soft', puffy: '3D', metal: 'Metal', neon: 'Neon' }
+export const LOOKS = { flat: 'Flat', glass: 'Glass', soft: 'Soft', puffy: 'Puffy', metal: 'Metal', neon: 'Neon' }
 export type Look = keyof typeof LOOKS
 
 /** Things you add instead of draw: a picture of your own, or words. Sizes are in page units. */
@@ -247,8 +247,9 @@ export function canLook(look: Look, strokes: DrawnStroke[]) {
 }
 
 /** The colour of its surface: your fill or, without one, what suits the look. */
-export function faceOf({ fill, look, strokes }: Pick<Thing, 'fill' | 'look' | 'strokes'>): string | null {
+export function faceOf({ fill, look, strokes, solid }: Pick<Thing, 'fill' | 'look' | 'strokes' | 'solid'>): string | null {
   const body = bodyOf(strokes)
+  if (solid) return fill ?? (body?.stroke ?? strokes[0]).color // even loose lines get sides
   if (!body) return null
   if (fill) return fill
   if (look === 'puffy') return body.stroke.color

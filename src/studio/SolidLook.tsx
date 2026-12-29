@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Spec } from './solidStage'
-import { isKey } from './solids'
-import { faceOf, kindOf, placeOf, type Thing } from './things'
+import { drawingOf, sizeIn } from './solidDrawing'
+import { deepOf, isKey } from './solids'
+import { faceOf, frameOf, kindOf, type Thing } from './things'
 
 type Stage = typeof import('./solidStage')
 
@@ -41,24 +42,31 @@ export function SolidLook({ thing, colored, moves, small, words, flat }: Props) 
     return () => void (gone = true)
   }, [state])
 
-  const { width, height } = placeOf(thing)
+  const { strokes, scale } = thing
   const { shape, turn } = thing.solid!
-  const key = isKey(shape)
+  const color = faceOf(thing) ?? strokes[0].color
 
   // Straight away and not a moment later, so that it never blinks.
   useLayoutEffect(() => {
     if (!state || state === 'none' || !canvas.current || !own.current) return
     const pixels = Math.min(devicePixelRatio, 2)
     const seen = small ? inSteps(own.current.getBoundingClientRect().height / own.current.offsetHeight) : 1
+    const { unit, wide, tall } = sizeIn(frameOf(strokes))
+    const isFlat = isKey(shape) || shape === 'own'
+    const gives = kindOf(thing) !== 'button' || thing.touch?.feel === 'still' ? 0 : isFlat ? 0.62 : shape === 'cube' ? 0.3 : 0
     const spec: Spec = {
       shape,
-      wide: key ? width / height : 1,
+      wide,
+      tall,
+      deep: deepOf(thing),
+      drawing: shape === 'own' ? drawingOf(strokes) : null,
+      color,
       look: thing.look,
       turn,
       moves,
-      unit: Math.min(width, height) / 2,
+      unit: unit * scale,
       detail: pixels * SHARP * seen,
-      pushes: key && thing.touch?.feel !== 'still',
+      pushes: gives,
     }
     const written = own.current.querySelector<HTMLElement>('.words')
     if (shown.current) shown.current.update(spec, written)
@@ -73,7 +81,6 @@ export function SolidLook({ thing, colored, moves, small, words, flat }: Props) 
   )
 
   if (state === 'none') return flat
-  const color = faceOf(thing) ?? thing.strokes[0].color
   return (
     <span ref={own} className={`solid solid-${thing.look}${kindOf(thing) === 'button' ? ' solid-button' : ''}`} style={{ '--glow': color } as CSSProperties}>
       <span className="solid-shadow" />

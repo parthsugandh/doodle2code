@@ -1,6 +1,8 @@
-import type { Point } from '../shape/geometry'
-import { createShape, type ReadyShape } from './readyShapes'
-import type { Look, Thing } from './things'
+import { boundsOf, type Point } from '../shape/geometry'
+import { createShape, readyOf, type ReadyShape } from './readyShapes'
+import { drawingOf } from './solidDrawing'
+import { kindOf, type Look, type Thing } from './things'
+import { rolled, type Turn } from './turning'
 
 /** Shapes with real sides, that you can turn. The first two are made to be pressed. */
 export const SOLIDS = {
@@ -13,24 +15,41 @@ export const SOLIDS = {
   cone: 'Cone',
   pyramid: 'Pyramid',
 }
-export type SolidShape = keyof typeof SOLIDS
+export type ReadySolid = keyof typeof SOLIDS
+/** Or what you drew yourself, with thickness. */
+export type SolidShape = ReadySolid | 'own'
 
-/** How far it is turned, in degrees: its top towards you, and its front to the right. */
-export type Turn = [tip: number, turn: number]
-export type Solid = { shape: SolidShape; turn: Turn }
+export type Solid = {
+  shape: SolidShape
+  turn: Turn
+  deep?: number // half of how thick it is, when you chose that
+}
 
-type Start = { flat: ReadyShape; size: [width: number, height: number]; turn: Turn }
+type Start = { flat: ReadyShape; size: [width: number, height: number] }
 
 // Under every solid lies a flat shape. It holds the size and the color, and shows where 3D cannot.
-const STARTS: Record<SolidShape, Start> = {
-  bar: { flat: 'rounded', size: [270, 96], turn: [-24, -14] },
-  pill: { flat: 'pill', size: [270, 96], turn: [-24, -14] },
-  cube: { flat: 'square', size: [220, 220], turn: [24, -34] },
-  ball: { flat: 'circle', size: [220, 220], turn: [0, 0] },
-  ring: { flat: 'circle', size: [220, 220], turn: [28, -36] },
-  cylinder: { flat: 'square', size: [220, 220], turn: [24, 0] },
-  cone: { flat: 'circle', size: [220, 220], turn: [16, 0] },
-  pyramid: { flat: 'square', size: [220, 220], turn: [18, -32] },
+const STARTS: Record<ReadySolid, Start> = {
+  bar: { flat: 'rounded', size: [270, 96] },
+  pill: { flat: 'pill', size: [270, 96] },
+  cube: { flat: 'square', size: [220, 220] },
+  ball: { flat: 'circle', size: [220, 220] },
+  ring: { flat: 'circle', size: [220, 220] },
+  cylinder: { flat: 'square', size: [220, 220] },
+  cone: { flat: 'circle', size: [220, 220] },
+  pyramid: { flat: 'square', size: [220, 220] },
+}
+
+/** How each shows best that it has sides. */
+const TURNS: Record<SolidShape, Turn> = {
+  bar: [-24, -14, 0],
+  pill: [-24, -14, 0],
+  cube: [24, -34, 0],
+  ball: [0, 0, 0],
+  ring: [28, -36, 0],
+  cylinder: [24, 0, 0],
+  cone: [16, 0, 0],
+  pyramid: [18, -32, 0],
+  own: [-14, -28, 0],
 }
 
 /** What the looks are called when they are what a solid is made of. */
@@ -46,25 +65,77 @@ export const SURFACES: Record<Look, string> = {
 /** You push these in, like a key. */
 export const isKey = (shape: SolidShape) => shape === 'bar' || shape === 'pill'
 
-export function createSolid(shape: SolidShape, color: string, slide: string, spot: Point): Thing {
-  const { flat, size, turn } = STARTS[shape]
+export function createSolid(shape: ReadySolid, color: string, slide: string, spot: Point): Thing {
+  const { flat, size } = STARTS[shape]
   const [width, height] = size
   const use = isKey(shape) ? 'button' : 'icon'
   const thing = createShape({ ready: flat, use, width, height, color, fill: color, look: 'puffy' }, slide, spot)
-  return { ...thing, solid: { shape, turn } }
+  return { ...thing, solid: { shape, turn: TURNS[shape] } }
 }
 
-const MOST_TIP = 85 // any further and it would be upside down
+/** Half of how thick it is: 1 is as thick as it is high. */
+export function deepOf({ solid, strokes }: Pick<Thing, 'solid' | 'strokes'>): number {
+  const { shape, deep } = solid!
+  if (deep !== undefined) return deep
+  if (shape === 'own') return drawingOf(strokes).deep
+  return isKey(shape) ? 0.36 : shape === 'cube' ? 0.72 : 1
+}
 
-/** Turns it by this many degrees. */
-export function turnBy(thing: Thing, tip: number, turn: number): Thing {
-  if (!thing.solid) return thing
-  const [oldTip, oldTurn] = thing.solid.turn
-  const around = ((((oldTurn + turn + 180) % 360) + 360) % 360) - 180
+/** The solid that a flat shape stands for: a circle is a ball seen from any side, a square is a cube. */
+export function solidFor(thing: Thing): SolidShape {
+  const ready = readyOf(thing)
+  const isButton = kindOf(thing) === 'button'
+  if (ready === 'pill') return 'pill'
+  if (ready === 'rounded') return isButton ? 'bar' : 'cube'
+  const [stroke] = thing.strokes
+  if (thing.strokes.length !== 1 || !stroke.shape?.read.closed || !stroke.shape.perfect) return 'own'
+  const { name, path } = stroke.shape.perfect
+  if (name === 'circle' || name === 'oval') return 'ball'
+  if (name === 'square') return 'cube'
+  if (name === 'rectangle') return isButton ? 'bar' : 'cube'
+  if (name === 'triangle' && pointsUp(path)) return 'pyramid'
+  return 'own'
+}
+
+function pointsUp(path: string) {
+  const n = (path.match(/-?[\d.]+/g) ?? []).map(Number)
+  const tips = [0, 2, 4].map((i): Point => [n[i], n[i + 1]])
+  const { top, bottom } = boundsOf(tips)
+  return tips.filter(([, y]) => y > top + (bottom - top) * 0.75).length === 2
+}
+
+/** Gives a thing sides, or other ones. It stays where it is, and keeps its colors, words and link. */
+export function solidify(thing: Thing, shape: SolidShape): Thing {
+  const { solid } = thing
+  const unturned = !solid || String(solid.turn) === String(TURNS[solid.shape])
   return {
     ...thing,
-    solid: { ...thing.solid, turn: [Math.max(-MOST_TIP, Math.min(MOST_TIP, oldTip + tip)), around] },
+    look: !solid && thing.look === 'flat' ? 'puffy' : thing.look,
+    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn },
   }
+}
+
+export function flatten(thing: Thing): Thing {
+  return { ...thing, solid: undefined, look: thing.solid && thing.look === 'puffy' ? 'flat' : thing.look }
+}
+
+export function withSolid(thing: Thing, part: Partial<Solid>): Thing {
+  return thing.solid ? { ...thing, solid: { ...thing.solid, ...part } } : thing
+}
+
+/** Rolls it under your finger by this many degrees. */
+export function turnBy(thing: Thing, right: number, down: number): Thing {
+  return thing.solid ? withSolid(thing, { turn: rolled(thing.solid.turn, right, down) }) : thing
+}
+
+/** Looked at straight, from every side. */
+export const SIDES: Record<string, Turn> = {
+  Front: [0, 0, 0],
+  Left: [0, 90, 0],
+  Top: [90, 0, 0],
+  Back: [0, 180, 0],
+  Right: [0, -90, 0],
+  Bottom: [-90, 0, 0],
 }
 
 /** Turning and following are real when something has sides. */

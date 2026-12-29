@@ -6,6 +6,7 @@ import { HEADER } from './dock'
 import {
   BoxIcon,
   ButtonIcon,
+  CubeIcon,
   DeleteIcon,
   FinishIcon,
   IconIcon,
@@ -22,8 +23,10 @@ import type { Slide } from './site'
 import { isWeb } from './links'
 import { FeelPicker, LookPicker, MomentPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
+import { solidFor, solidify } from './solids'
+import { SolidPicker } from './SolidPicker'
 import { answers, colorAt, withTouch, type Moment } from './touch'
-import { kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
+import { faceOf, kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
 const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', perfect: 'Perfect' }
@@ -39,9 +42,10 @@ type Props = {
   onDelete: () => void
 }
 
-type Panel = { name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about'; anchor: DOMRect }
+type Panel = { name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about' | 'solid'; anchor: DOMRect }
 
 const GAP = 18
+const TURN_GAP = 30 // below the round arrow that turns it
 const EDGE = 12
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
@@ -55,6 +59,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
   const at = canPress ? moment : 'rest'
   const { content, solid } = thing
   const ready = readyOf(thing)
+  const face = solid ? faceOf(thing) : thing.fill
   const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => (!content && !solid) || m !== 'draw')
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll
@@ -69,7 +74,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       const element = menu.current
       if (!target || !element) return
       const { offsetWidth: width, offsetHeight: height } = element
-      const below = target.bottom + GAP
+      const below = target.bottom + (solid ? TURN_GAP : GAP)
       const top = below + height < lowest ? below : target.top - GAP - height
       const left = target.left + target.width / 2 - width / 2
       const x = Math.max(roomAt('left'), Math.min(left, innerWidth - width - roomAt('right')))
@@ -160,13 +165,24 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
                 <WordsIcon />
               </PlainButton>
             )}
-            {!ready && (
+            {!ready && (!solid || solid.shape === 'own') && (
               <PlainButton label="Line style" text="Line" {...opener('finish')}>
                 <FinishIcon />
               </PlainButton>
             )}
             <PlainButton label="Fill color" text="Color" {...opener('fill')}>
-              <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
+              <span className={face ? 'fill-dot' : 'fill-dot none'} style={{ color: face ?? '#fff' }} />
+            </PlainButton>
+            <PlainButton
+              label="3D"
+              text="3D"
+              pressed={solid !== undefined}
+              onClick={(event) => {
+                if (!solid) onChange(solidify(thing, solidFor(thing)))
+                setPanel({ name: 'solid', anchor: event.currentTarget.getBoundingClientRect() })
+              }}
+            >
+              <CubeIcon />
             </PlainButton>
             <PlainButton label="Effects" text={thing.solid ? 'Surface' : 'Effects'} {...opener('look')}>
               <LookIcon />
@@ -263,7 +279,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
         <ColorPicker
           title={canPress ? 'Color' : 'Fill'}
           anchor={panel.anchor}
-          color={at === 'rest' ? (thing.fill ?? settings.color) : colorAt(thing, at)}
+          color={at === 'rest' ? (face ?? settings.color) : colorAt(thing, at)}
           presets={settings.presets}
           recent={settings.recent}
           onPick={(color) =>
@@ -284,6 +300,12 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
         >
           {canPress && <MomentPicker thing={thing} value={at} onChange={setMoment} />}
         </ColorPicker>
+      )}
+
+      {panel?.name === 'solid' && (
+        <Popover title="3D" anchor={panel.anchor} width={330} onClose={close}>
+          <SolidPicker thing={thing} onChange={onChange} />
+        </Popover>
       )}
 
       {panel?.name === 'look' && (

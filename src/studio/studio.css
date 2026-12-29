@@ -2772,6 +2772,27 @@ a.menu-row {
   color: var(--quiet);
 }
 
+/* All in two rows, so that the rest fits on the screen */
+.looks.solids {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.looks.solids button {
+  padding: 4px 0 7px;
+  font-size: 11.5px;
+}
+
+.looks.solids .look-picture {
+  height: 48px;
+}
+
+/* Six sides, in two rows */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .segments [aria-pressed='true'] {
   background: #fff;
   box-shadow: 0 1px 4px #14161c26;

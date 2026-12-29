@@ -26,11 +26,11 @@ type Props = {
 
 const PAGE_WIDTH = 1024 // the same as in PageFrame
 const DEGREE = 1.6 // screen pixels you pull to turn it by one degree
-const ARROWS: Record<string, [tip: number, turn: number]> = {
-  ArrowUp: [-10, 0],
-  ArrowDown: [10, 0],
-  ArrowLeft: [0, -10],
-  ArrowRight: [0, 10],
+const ARROWS: Record<string, [right: number, down: number]> = {
+  ArrowUp: [0, -10],
+  ArrowDown: [0, 10],
+  ArrowLeft: [-10, 0],
+  ArrowRight: [10, 0],
 }
 const SLOP = 5 // a finger may slip this far, in screen pixels, and still be tapping
 
@@ -197,7 +197,7 @@ export const ThingView = memo(function ThingView(props: Props) {
             const { clientX: x, clientY: y } = event
             drag.current = { x, y, from: thing, zoom: DEGREE, name: `turn ${event.timeStamp}` }
           }}
-          onPointerMove={(event) => moveTo(event, (from, dx, dy) => turnBy(from, dy, dx))}
+          onPointerMove={(event) => moveTo(event, (from, dx, dy) => turnBy(from, dx, dy))}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onKeyDown={(event) => {

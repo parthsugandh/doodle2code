@@ -155,6 +155,7 @@ export const EraserTool = () => (
   </svg>
 )
 export const MinusIcon = () => <Icon><path d="M6 12h12" /></Icon>
+export const CubeIcon = () => <Icon><path d="M12 3.500l7.500 4.250v8.500L12 20.500l-7.500-4.250v-8.500zM4.500 7.750L12 12l7.500-4.250M12 12v8.500" /></Icon>
 export const TurnIcon = () => <Icon><path d="M4.500 12a7.500 7.500 0 0112.800-5.300L19.500 9M19.500 4.500V9H15M19.500 12a7.500 7.500 0 01-12.800 5.300L4.500 15M4.500 19.500V15H9" /></Icon>
 export const PlusIcon = () => <Icon><path d="M6 12h12M12 6v12" /></Icon>
 export const ResizeIcon = () => <Icon><path d="M7 7l10 10M7 12.500V7h5.500M17 11.500V17h-5.500" /></Icon>

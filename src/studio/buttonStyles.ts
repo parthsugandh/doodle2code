@@ -27,7 +27,7 @@ export const BUTTON_STYLES: ButtonStyle[] = [
   { name: 'Pale', words: 'Try it', ready: 'rounded', width: 200, height: 78, fill: (color) => lighter(color, 0.82) },
   { name: 'Glass', words: 'Explore', ready: 'pill', width: 220, height: 76, look: 'glass', fill: full },
   { name: 'Soft', words: 'Sign up', ready: 'pill', width: 220, height: 76, look: 'soft', fill: none },
-  { name: '3D', words: 'Join now', ready: 'pill', width: 220, height: 80, look: 'puffy', fill: full },
+  { name: 'Puffy', words: 'Join now', ready: 'pill', width: 220, height: 80, look: 'puffy', fill: full },
   { name: 'Metal', words: 'Order', ready: 'rounded', width: 200, height: 76, look: 'metal', fill: none },
   { name: 'Neon', words: 'Play', ready: 'pill', width: 200, height: 76, look: 'neon', fill: none },
   { name: 'Round', words: 'Go', ready: 'circle', width: 120, height: 120, fill: full },

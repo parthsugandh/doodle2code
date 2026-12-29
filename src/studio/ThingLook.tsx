@@ -6,7 +6,7 @@ import { Ink } from './Ink'
 import { Photo } from './Photo'
 import type { DrawnStroke } from '../draw/drawing'
 import { SolidLook } from './SolidLook'
-import { isKey, type SolidShape } from './solids'
+import type { SolidShape } from './solids'
 import type { Answer } from './touch'
 import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, wordsStyle, type Thing } from './things'
 
@@ -46,7 +46,7 @@ function SolidThing({ thing, answer, plays, small }: LookProps) {
       moves={moves}
       small={small}
       words={
-        isButton && <Words thing={thing} color={answer?.words && 'var(--words)'} fit={isKey(thing.solid!.shape) ? 1 : FITS[thing.solid!.shape]} />
+        isButton && <Words thing={thing} color={answer?.words && 'var(--words)'} fit={FITS[thing.solid!.shape]} />
       }
       flat={<Drawing thing={thing} answer={answer} />}
     />
