@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import './PageFrame.css'
-
-// The page is always laid out this wide, then scaled to fit the screen.
-const PAGE_WIDTH = 1024
+import { PAGE_WIDTH, sheetAt } from './sheet'
 
 type Props = {
   zoom?: number // how much of the room it takes; what is around it gives it that width
@@ -18,7 +16,8 @@ type Props = {
 export function PageFrame({ zoom = 1, corners, children }: Props) {
   const frame = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ scale: 1, height: 0 })
+  // The scale at zoom 1, and how tall the sheet is before scaling. Zooming changes neither.
+  const [size, setSize] = useState({ full: 1, tall: 0 })
 
   // A layout effect runs before the screen is painted, so there is no flash at the
   // wrong size. The observer then runs again whenever the iPad turns.
@@ -26,38 +25,31 @@ export function PageFrame({ zoom = 1, corners, children }: Props) {
     const frameElement = frame.current
     const sheetElement = sheet.current
     if (!frameElement || !sheetElement) return
+    const room = frameElement.closest('.board') ?? frameElement
 
     const fit = () => {
-      const scale = frameElement.clientWidth / PAGE_WIDTH
-      // Scaling changes how the sheet looks but not the room it takes up,
-      // so the frame has to be given the scaled height.
-      setSize({ scale, height: sheetElement.offsetHeight * scale })
+      const full = parseFloat(getComputedStyle(room).width) / PAGE_WIDTH
+      const tall = sheetElement.offsetHeight
+      setSize((last) => (last.full === full && last.tall === tall ? last : { full, tall }))
     }
     fit()
     const observer = new ResizeObserver(fit)
-    observer.observe(frameElement)
+    observer.observe(room)
     observer.observe(sheetElement)
     return () => observer.disconnect()
-  }, [zoom])
+  }, [])
 
+  // While you zoom, showAt changes these straight on the page.
+  const { scale, height, transform } = sheetAt(size.full, size.tall, zoom)
   return (
     <div
       ref={frame}
       className="page-frame"
-      style={
-        {
-          height: size.height,
-          '--scale': size.scale,
-          '--full': size.scale / zoom, // the scale at zoom 1
-        } as CSSProperties
-      }
+      style={{ height, '--scale': scale, '--full': size.full, '--tall': size.tall } as CSSProperties}
     >
+      <div className="sheet-shadow" style={{ width: PAGE_WIDTH, height: size.tall, transform }} />
       <div className="sheet-edge">
-        <div
-          ref={sheet}
-          className="sheet"
-          style={{ width: PAGE_WIDTH, transform: `scale(${size.scale})` }}
-        >
+        <div ref={sheet} className="sheet" style={{ width: PAGE_WIDTH, transform }}>
           {children}
         </div>
       </div>

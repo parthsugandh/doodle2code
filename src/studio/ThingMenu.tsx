@@ -28,6 +28,7 @@ import { SolidPicker } from './SolidPicker'
 import { WrapPicker } from './WrapPicker'
 import { answers, colorAt, withTouch, type Moment } from './touch'
 import { faceOf, kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
+import { ZOOMED } from './useGlide'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
 const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', perfect: 'Perfect' }
@@ -64,7 +65,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
   const face = solid ? faceOf(thing) : thing.fill
   const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => (!content && !solid) || m !== 'draw')
 
-  // Sits under the thing, or above it when there is no room. It follows while you scroll
+  // Sits under the thing, or above it when there is no room. It follows while you scroll, zoom
   // or drag, so set the position directly instead of drawing everything again.
   const { spot, strip } = settings
   useLayoutEffect(() => {
@@ -85,9 +86,11 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
     }
     follow()
     addEventListener('scroll', follow, { capture: true, passive: true })
+    addEventListener(ZOOMED, follow, { capture: true })
     addEventListener('resize', follow)
     return () => {
       removeEventListener('scroll', follow, { capture: true })
+      removeEventListener(ZOOMED, follow, { capture: true })
       removeEventListener('resize', follow)
     }
   })

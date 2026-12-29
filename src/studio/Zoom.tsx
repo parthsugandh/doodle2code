@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import { MinusIcon, PlusIcon } from './icons'
 import { stepped } from './pullZoom'
 import { ZOOM } from './settings'
+import { useGoal, type Goal } from './useGlide'
 
-type Props = { zoom: number; onZoom: (zoom: number) => void }
+type Props = { goal: Goal; onZoom: (zoom: number) => void }
 
 const AGAIN = 700 // ms in which another tap on the same spot does the same
 
 /** Under your slide: minus, plus, and the number to go back to 100%. Visitors never notice. */
-export function Zoom({ zoom, onZoom }: Props) {
+export function Zoom({ goal, onZoom }: Props) {
+  const zoom = useGoal(goal)
   // The buttons move along with the slide. When you tap a few times in a row they would slip away
   // from under your finger, so for a moment the spot you tapped keeps working.
   const [spot, setSpot] = useState<{ x: number; y: number; way: 1 | -1 } | null>(null)

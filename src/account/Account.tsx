@@ -7,6 +7,7 @@ import { emailProblem, passwordProblem, SHORTEST_PASSWORD } from './check'
 import { explain } from './explain'
 import { Field } from './Field'
 import { GoogleMark } from './GoogleMark'
+import { leaveWelcome, welcomeFor } from './welcome'
 
 const VIEWS = {
   '/login/': { title: 'Log in', lead: 'Draw your own website, and open it on all your devices.', action: 'Log in' },
@@ -59,8 +60,9 @@ export function Account() {
   useEffect(() => {
     if (arrival.has('error')) history.replaceState(null, '', location.pathname)
     const { data } = cloud.auth.onAuthStateChange((_, now) => {
-      if (now && FROM_GOOGLE) location.replace('/')
-      else setSession(now)
+      if (!now || !FROM_GOOGLE) return setSession(now)
+      leaveWelcome(welcomeFor(now.user))
+      location.replace('/')
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -137,7 +139,11 @@ export function Account() {
     if (wrong) return form.current?.querySelector<HTMLInputElement>(`[name="${wrong}"]`)?.focus()
     setBusy(true)
     const said = await ask().catch(() => bad(explain({})))
-    if (!said) return location.replace('/')
+    if (!said) {
+      const { data } = await cloud.auth.getSession()
+      if (data.session) leaveWelcome(welcomeFor(data.session.user))
+      return location.replace('/')
+    }
     setBusy(false)
     setAnswer(said)
     if (!said.good) return
@@ -265,7 +271,7 @@ function LoggedIn({ session, isNew }: { session: Session; isNew: boolean }) {
       <p className="lead">
         {isNew && 'Your email address is confirmed. '}You use {session.user.email}.
       </p>
-      <a className="go" href="/">
+      <a className="go" href="/" onClick={() => isNew && leaveWelcome({ ...welcomeFor(session.user), isNew })}>
         Continue
       </a>
       <p className="switch-view">

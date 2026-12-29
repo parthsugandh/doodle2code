@@ -78,8 +78,8 @@ const PAUSE = 900 // ms after a stroke before the menu and tools return, so they
 
 const NEWS: Record<News, string> = {
   updated: 'Updated from your other device.',
-  both: 'Your other device changed this too, so both are kept. Tap Websites to switch.',
-  added: 'This website is now in your account, next to your others. Tap Websites to switch.',
+  both: 'Your other device changed this too, so both are kept. Tap your letter to switch.',
+  added: 'This website is now in your account, next to your others. Tap your letter to switch.',
 }
 
 /** The whole app: the slide you are drawing, with the tools floating over it. */
@@ -117,7 +117,11 @@ export function Studio({ opened }: { opened: Opened }) {
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
   const [born, setBorn] = useState<number | null>(null)
   const scroller = useRef<HTMLElement>(null)
-  const glide = useGlide(settings.zoom, useCallback(() => scroller.current!, []))
+  const glide = useGlide(
+    settings.zoom,
+    useCallback(() => scroller.current!, []),
+    (zoom) => change({ zoom }),
+  )
   const { gliding } = glide
   const hovers = useNear(scroller, settings.inSight)
   const [desk, setDesk] = useState('') // the slide the wall around it was made for
@@ -495,7 +499,6 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   function zoomTo(zoom: number, hold?: Hold) {
-    change({ zoom })
     glide.glideTo(zoom, hold)
     // Above 100% there is no room for your slides at the side, so they go to the top until there is.
     const { strip, stripHome } = settings
@@ -666,7 +669,7 @@ export function Studio({ opened }: { opened: Opened }) {
   return (
     <div className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
-        <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={glide.rested} asleep={drawing} born={born} />
+        <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={glide.zoom} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
@@ -691,7 +694,7 @@ export function Studio({ opened }: { opened: Opened }) {
                   >
                     <PageFrame
                       zoom={glide.zoom / ZOOM.most}
-                      corners={isOpen && <Corners zoom={settings.zoom} onZoom={zoomTo} />}
+                      corners={isOpen && <Corners goal={glide.goal} onZoom={zoomTo} />}
                     >
                       <Canvas
                         things={isOpen ? things : site.things.filter((t) => t.slide === one.id)}
@@ -750,7 +753,7 @@ export function Studio({ opened }: { opened: Opened }) {
                             height={one.height}
                             onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
                           />
-                          <Zoom zoom={settings.zoom} onZoom={zoomTo} />
+                          <Zoom goal={glide.goal} onZoom={zoomTo} />
                         </>
                       ) : (
                         <p className="slide-name">{one.name || 'Untitled'}</p>

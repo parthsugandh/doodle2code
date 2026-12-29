@@ -2,6 +2,13 @@
   margin-inline: auto;
 }
 
+/* A soft shadow takes long to draw. This one is as big as the sheet and gets scaled along, so it is drawn once. */
+.sheet-shadow {
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
 /* Cuts the sheet off at its sides, but not the corners that lie on it. */
 .sheet-edge {
   height: 100%;

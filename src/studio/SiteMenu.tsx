@@ -1,6 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { Popover } from '../draw/Popover'
-import { CheckIcon, DeleteIcon, DownloadIcon, LeaveIcon, PersonIcon, ShowIcon, SwitchIcon } from './icons'
+import {
+  ChevronIcon,
+  DeleteIcon,
+  DownloadIcon,
+  LeaveIcon,
+  PagesIcon,
+  PersonIcon,
+  ShowIcon,
+  SwitchIcon,
+} from './icons'
 import type { Status } from './sync'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
@@ -28,68 +37,121 @@ const PROBLEM: Partial<Record<Status, string>> = {
   old: 'This website was made with a newer version. Reload the page to go on.',
 }
 
-/** Behind the circle with your letter: your websites, and your account. */
+type Name = 'websites' | 'account'
+
+/** Behind the circle with your letter: your websites, and your account. Opening one closes the other. */
 export function MenuCard(props: Props) {
   const { anchor, saving, account, name, onRename, onOpen, onEmpty, onSample, inSight, onInSight, onClose } = props
-  const [inAccount, setInAccount] = useState(false)
+  const [open, setOpen] = useState<Name | null>(null)
   const problem = account
     ? PROBLEM[account.status]
     : !saving && 'This browser is not saving your work. Leaving or reloading will lose it.'
-
-  if (inAccount && account) {
-    const back = (
-      <button type="button" className="popover-action" onClick={() => setInAccount(false)}>
-        Back
-      </button>
-    )
-    return (
-      <Popover title="Account" anchor={anchor} width={320} action={back} onClose={onClose}>
-        <Account account={account} />
-      </Popover>
-    )
+  const list = listOf(name, account)
+  const count = list.length === 1 ? '1 website' : `${list.length} websites`
+  const back = () => {
+    setOpen(null)
+    document.getElementById(`menu-${open}`)?.focus() // this button is about to go
   }
+  const section = (which: Name) => ({
+    name: which,
+    isOpen: open === which,
+    onToggle: () => setOpen(open === which ? null : which),
+  })
+
   return (
-    <Popover title="Websites" anchor={anchor} width={320} onClose={onClose}>
-      {problem ? (
-        <p className="note">{problem}</p>
-      ) : account?.status === 'saving' ? (
-        <p className="saved busy">Saving…</p>
-      ) : (
-        <Saved>{account ? 'Saved' : 'Saved on this device'}</Saved>
-      )}
-      <Websites
-        list={listOf(name, account)}
-        onOpen={onOpen}
-        onRename={async (id, next) => {
-          if (account && id !== HERE && id !== account.open) return account.onRename(id, next)
-          onRename(next)
-          return true
-        }}
-        onEmpty={onEmpty}
-        onSample={onSample}
-      />
-      {!account && <p className="note">A new one replaces this one. Undo brings it back.</p>}
-      <div className="menu-rows menu-foot">
-        {inSight !== undefined && (
-          <button type="button" className="menu-row" role="switch" aria-checked={inSight} onClick={() => onInSight(!inSight)}>
-            <ShowIcon />
-            Always show slide controls
-            <span className="switch" />
-          </button>
-        )}
-        {account ? (
-          <button type="button" className="menu-row" onClick={() => setInAccount(true)}>
-            <PersonIcon />
-            Account
-          </button>
-        ) : (
-          <a className="menu-row" href="/login/">
-            <PersonIcon />
-            Log in or sign up
-          </a>
-        )}
+    <Popover title="Menu" anchor={anchor} width={336} onBack={open ? back : undefined} onClose={onClose}>
+      {problem && <p className="note menu-problem">{problem}</p>}
+      <div className="menu-sections">
+        <Section
+          {...section('websites')}
+          title="Websites"
+          note={problem ? count : account?.status === 'saving' ? `${count}, saving…` : `${count}, saved`}
+          icon={<PagesIcon />}
+        >
+          <Websites
+            list={list}
+            onOpen={onOpen}
+            onRename={async (id, next) => {
+              if (account && id !== HERE && id !== account.open) return account.onRename(id, next)
+              onRename(next)
+              return true
+            }}
+            onEmpty={onEmpty}
+            onSample={onSample}
+          />
+          {!account && <p className="note">A new one replaces this one. Undo brings it back.</p>}
+        </Section>
+        <Section
+          {...section('account')}
+          title="Account"
+          note={account?.email ?? 'Not logged in'}
+          icon={account?.initial || <PersonIcon />}
+        >
+          <div className="menu-rows">
+            {inSight !== undefined && (
+              <button
+                type="button"
+                className="menu-row"
+                role="switch"
+                aria-checked={inSight}
+                onClick={() => onInSight(!inSight)}
+              >
+                <ShowIcon />
+                Always show slide controls
+                <span className="switch" />
+              </button>
+            )}
+            {!account && (
+              <a className="menu-row" href="/login/">
+                <PersonIcon />
+                Log in or sign up
+              </a>
+            )}
+          </div>
+          {account && <Account key={String(open === 'account')} account={account} />}
+        </Section>
       </div>
     </Popover>
+  )
+}
+
+type SectionProps = {
+  name: Name
+  title: string
+  note: string
+  icon: ReactNode
+  isOpen: boolean
+  onToggle: () => void
+  children: ReactNode
+}
+
+function Section({ name, title, note, icon, isOpen, onToggle, children }: SectionProps) {
+  const id = `menu-${name}`
+  return (
+    <section className={isOpen ? `menu-section of-${name} open` : `menu-section of-${name}`}>
+      <button
+        type="button"
+        id={id}
+        className="menu-head"
+        aria-expanded={isOpen}
+        aria-controls={`${id}-inside`}
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-note`}
+        onClick={onToggle}
+      >
+        <span className="menu-badge">{icon}</span>
+        <span className="menu-words">
+          <b id={`${id}-title`}>{title}</b>
+          <small id={`${id}-note`}>{note}</small>
+        </span>
+        <ChevronIcon />
+      </button>
+      <div className="menu-body" id={`${id}-inside`} inert={!isOpen}>
+        <div>
+          <div className="menu-inside">{children}</div>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -117,15 +179,6 @@ function ago(time: string) {
   const [unit, size] = UNITS.find(([, size]) => seconds >= size) ?? []
   if (!unit || !size) return 'just now'
   return new Intl.RelativeTimeFormat('en').format(-Math.floor(seconds / size), unit)
-}
-
-function Saved({ children }: { children: ReactNode }) {
-  return (
-    <p className="saved">
-      <CheckIcon />
-      {children}
-    </p>
-  )
 }
 
 type Step = '' | 'leaving' | 'packing' | 'sure' | 'deleting'
@@ -188,7 +241,6 @@ function Account({ account }: { account: AccountView }) {
   const busy = step !== ''
   return (
     <>
-      <p className="account-email">{account.email}</p>
       <div className="menu-rows">
         <button type="button" className="menu-row" disabled={busy} onClick={() => void leave()}>
           <SwitchIcon />

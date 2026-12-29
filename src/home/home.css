@@ -1339,6 +1339,120 @@ footer p.wrap {
   animation: none;
 }
 
+/* The welcome after logging in */
+#welcome {
+  position: fixed;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  width: min(480px, 100vw - 28px);
+  margin-left: calc(min(480px, 100vw - 28px) / -2);
+  padding: 18px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 24px 60px #10101026;
+  animation: welcome 0.6s var(--spring) backwards;
+}
+.welcome-tiles {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  width: 124px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.welcome-tiles i {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+}
+.welcome-tiles svg {
+  display: block;
+  width: 74%;
+  height: 74%;
+  animation: pop 0.6s var(--spring) backwards;
+}
+.welcome-tiles .welcome-mark {
+  background: var(--blue);
+}
+.welcome-tiles i:nth-child(1) svg {
+  animation-delay: 0.2s;
+}
+.welcome-tiles i:nth-child(2) svg {
+  animation-delay: 0.3s;
+}
+.welcome-tiles i:nth-child(4) svg {
+  animation-delay: 0.4s;
+}
+.welcome-tiles i:nth-child(3) svg {
+  animation-delay: 0.5s;
+}
+.welcome-words h2 {
+  padding-right: 34px;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.welcome-words p {
+  margin: 6px 0 14px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+#welcome .cta {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 16px;
+}
+#welcome > button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+}
+#welcome > button svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@keyframes welcome {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.92);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0) rotate(-60deg);
+  }
+}
+@media (max-width: 480px) {
+  #welcome {
+    gap: 14px;
+    padding: 14px;
+  }
+  .welcome-tiles {
+    width: 88px;
+  }
+  .welcome-words h2 {
+    font-size: 20px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

@@ -16,6 +16,7 @@ import { plan } from './scenes/plan'
 import { scribble } from './scenes/scribble'
 import { setUpTools } from './scenes/tools'
 import { why } from './scenes/why'
+import { showWelcome } from './welcome'
 
 const scenes: Scene[] = [mosaic, why, buttons, scribble, app, cards, plan, pile, finale]
 const NEAR = 100 // pixels outside the screen
@@ -71,4 +72,5 @@ void fonts
   .then(() => {
     startMosaic()
     wake()
+    showWelcome()
   })

@@ -1,9 +1,9 @@
 import { useRef, type PointerEvent } from 'react'
 import { ResizeIcon } from './icons'
 import { pulledZoom, type Pull } from './pullZoom'
-import type { Hold } from './useGlide'
+import type { Goal, Hold } from './useGlide'
 
-type Props = { zoom: number; onZoom: (zoom: number, hold: Hold) => void }
+type Props = { goal: Goal; onZoom: (zoom: number, hold: Hold) => void }
 
 const CORNERS = ['top left', 'top right', 'bottom left', 'bottom right']
 
@@ -11,7 +11,7 @@ const CORNERS = ['top left', 'top right', 'bottom left', 'bottom right']
  * An arrow on every corner of your slide: pull it out to see the slide bigger, push it in to see
  * it smaller. Minus and plus do the same for a keyboard, so these stay out of its way.
  */
-export function Corners({ zoom, onZoom }: Props) {
+export function Corners({ goal, onZoom }: Props) {
   const pull = useRef<(Pull & { x: number; y: number; edge: number }) | null>(null)
 
   function start(event: PointerEvent<HTMLElement>, corner: string) {
@@ -28,7 +28,7 @@ export function Corners({ zoom, onZoom }: Props) {
     pull.current = {
       x: event.clientX,
       y: event.clientY,
-      zoom,
+      zoom: goal.now(),
       width: slide.width,
       height: slide.height,
       across: corner.endsWith('left') ? -across : across,

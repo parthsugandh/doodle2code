@@ -7,6 +7,7 @@ type Props = {
   beside?: boolean // next to upright tools instead of above or below the button
   corner?: { left?: number; right?: number; below?: number } // up in a corner instead, clear of the keyboard and of what is below
   width: number
+  onBack?: () => void // a button to go back, in the top left corner
   action?: ReactNode // a button in the top right corner
   onClose: () => void
   children: ReactNode
@@ -22,7 +23,7 @@ const SIDE = 96 // the room upright tools take up at the side of the screen
  * A small window that points at the button that opened it. Tap anywhere else to close it. One
  * opened from another window lies on top of that; there, the same button closes it again.
  */
-export function Popover({ title, anchor, beside, corner, width, action, onClose, children }: Props) {
+export function Popover({ title, anchor, beside, corner, width, onBack, action, onClose, children }: Props) {
   const own = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -98,6 +99,14 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
         )}
         <div className="popover-content">
           <header>
+            {onBack && (
+              <button type="button" className="popover-back" onClick={onBack}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 6l-6 6 6 6" />
+                </svg>
+                Back
+              </button>
+            )}
             <h2>{title}</h2>
             {action}
           </header>

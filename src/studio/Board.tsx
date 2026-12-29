@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ZOOMED } from './useGlide'
 
 const MOVE = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 
@@ -12,7 +13,7 @@ export function Board({ many, small, children }: BoardProps) {
   )
 
   // When one more fits in a row they all get another place, so let them glide there instead of jump.
-  useLayoutEffect(() => {
+  const place = useCallback(() => {
     const cells = [...board.current!.querySelectorAll<HTMLElement>('.cell')]
     const open = cells.find((cell) => cell.classList.contains('open'))
     // Counted from the open slide, because that one stays where it is while you zoom.
@@ -31,7 +32,13 @@ export function Board({ many, small, children }: BoardProps) {
       const [from, to] = [last.spots.get(cell.dataset.slide!), spots.get(cell.dataset.slide!)!]
       if (from) cell.animate({ transform: [`translate(${from[0] - to[0]}px, ${from[1] - to[1]}px)`, 'none'] }, MOVE)
     }
-  })
+  }, [])
+  useLayoutEffect(place)
+  useEffect(() => {
+    const page = board.current!.closest('.page-scroll')!
+    page.addEventListener(ZOOMED, place)
+    return () => page.removeEventListener(ZOOMED, place)
+  }, [place])
 
   return (
     <div ref={board} className={`board${many ? ' many' : ''}${small ? ' small' : ''}`}>

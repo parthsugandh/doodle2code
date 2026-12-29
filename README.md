@@ -53,6 +53,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Suggested scheme | Proposes matching colors from the ones you've used, with a contrast check for text. |
 | Edit basics | Select, move, resize, delete, undo and redo, and a simple layer list. |
 | Save and export | Autosave on the device (built), download a ZIP with `index.html` and `styles.css`, or copy the code. |
+| A welcome | After logging in, the home page welcomes you by name when Google told us. It leaves by itself. |
+| Websites and account | Behind the circle with your letter are two sections. Opening one closes the other, and Back closes both. |
 | Start from scratch | Begin with a template or an empty website instead of the sample one, behind the circle with your letter. |
 | Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
 | Your own template | Bring a design from Canva, Figma or anywhere else as a PDF or a picture. Every page of a PDF becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. The file is opened on your own device and goes nowhere. |
@@ -195,6 +197,8 @@ laptop:
 - [ ] A PDF from Canva becomes slides, and its words can be changed
 - [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
 - [ ] The logo always goes to the home page, and your last change is still there when you come back
+- [ ] Pulling a corner of your slide, or tapping minus and plus, zooms without hitches, also with something in 3D on it
+- [ ] Logging in shows a welcome once; the circle with your letter has a section for websites and one for your account
 - [ ] The circle with your letter opens your websites and your account, and Design opens from the row of slides
 - [ ] The row of slides can be dragged to every side, never lies on the tools, and the slide you work on stays in place
 - [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too

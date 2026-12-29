@@ -96,9 +96,7 @@
 }
 
 .studio .many .cell.open .page-frame {
-  box-shadow:
-    0 0 0 3px var(--blue),
-    0 14px 44px #14161c24;
+  box-shadow: 0 0 0 3px var(--blue);
 }
 
 .slide-name {
@@ -128,9 +126,17 @@
 
 .studio:not(.trying) .page-frame {
   border-radius: 20px;
-  box-shadow:
-    var(--line),
-    0 14px 44px #14161c24;
+  box-shadow: var(--line);
+}
+
+.studio:not(.trying) .sheet-shadow {
+  border-radius: 20px;
+  box-shadow: 0 14px 44px #14161c24;
+}
+
+/* While you zoom, the slide is stretched like a photo. It gets sharp again as soon as it rests. */
+.page-scroll[data-gliding] :is(.sheet, .sheet-shadow) {
+  will-change: transform;
 }
 
 /* The desk: a mosaic around the slide. It steps back while you draw. */
@@ -2288,27 +2294,6 @@ a.brand:active {
   text-align: left;
 }
 
-.saved {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  color: #1e7a4c;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.saved .icon {
-  width: 17px;
-  height: 17px;
-  stroke-width: 2.2;
-}
-
-.saved + .websites {
-  margin-top: 8px;
-}
-
 .websites + h3 {
   margin: 14px 0 0;
   color: var(--quiet);
@@ -2316,21 +2301,8 @@ a.brand:active {
   font-weight: 600;
 }
 
-.studio .account-email + .menu-rows .menu-row:not(.danger-row) {
+.studio .menu-inside .menu-row:not(.danger-row) {
   color: var(--ink);
-}
-
-.saved.busy {
-  color: var(--quiet);
-}
-
-.account-email {
-  margin: 0 0 8px;
-  overflow: hidden;
-  color: var(--quiet);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .studio .menu-row:disabled {
@@ -2673,9 +2645,168 @@ a.brand:active {
   text-align: center;
 }
 
-/* Under your websites, apart from them */
-.menu-foot {
-  margin-top: 14px;
+/* The two sections behind your letter */
+.popover-back {
+  position: absolute;
+  left: -8px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-right: 10px;
+  color: var(--blue);
+}
+
+.popover-back svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.popover-content:has(.menu-sections) > header {
+  position: sticky;
+  top: -6px;
+  z-index: 2;
+  background: #fff;
+}
+
+.menu-problem {
+  margin: 0 0 12px;
+}
+
+.menu-sections {
+  --glide: cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px; /* the header would cover the line around the first one */
+}
+
+.menu-section {
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--hair);
+}
+
+/* With a long list of websites, your account stays within reach. */
+.menu-section.of-account {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+.menu-section.of-account.open {
+  position: static;
+}
+
+/* So that the list does not peek out from under it */
+.menu-section.of-account:not(.open)::before {
+  position: absolute;
+  inset: 0 -2px -16px;
+  z-index: -1;
+  border-radius: 0 0 16px 16px; /* clear of the round corners of the window */
+  background: #fff;
+  content: '';
+}
+
+.studio .menu-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: 0 14px 0 12px;
+  border-radius: inherit;
+  text-align: left;
+}
+
+.menu-head > .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--quiet);
+  transition: rotate 0.3s var(--glide);
+}
+
+.open > .menu-head > .icon {
+  rotate: 90deg;
+}
+
+.menu-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #ffc23d;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.of-account > .menu-head .menu-badge {
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+}
+
+.menu-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-words b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.menu-words small {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.32s var(--glide),
+    visibility 0s 0.32s;
+}
+
+.open > .menu-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.32s var(--glide);
+}
+
+.menu-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.menu-inside {
+  padding: 0 14px 14px;
+}
+
+.menu-inside .menu-rows {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-body,
+  .open > .menu-body,
+  .menu-head > .icon {
+    transition: none;
+  }
 }
 
 .switch {
