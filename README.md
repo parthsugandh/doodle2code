@@ -191,7 +191,7 @@ Safari may clear a site's data if you have not opened it for a week.
 - [ ] Lifting the Pencil after a long line no longer makes the app wait
 - [ ] The guide on the home page is clear to someone who has never designed anything
 
-**Your own colors, the buttons at the top and zoom are a preview**, and are waiting for a test on an iPad, a phone and a
+**Your own colors, the buttons at the top and zoom are live**, and are still waiting for a test on an iPad, a phone and a
 laptop:
 
 - [ ] A PDF from Canva becomes slides, and its words can be changed
@@ -213,7 +213,7 @@ laptop:
 - [ ] In See website, everything you can tap answers to it: buttons, linked words, pictures and drawings
 - [ ] At the thickest line, every color still answers to a tap
 - [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
-- [ ] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides
+- [x] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides
       of the screen
 - [ ] Minus and plus stay right under the slide, also while you scroll
 - [ ] At 50% you can draw on every slide you see, and the ink lands exactly under the Pencil
