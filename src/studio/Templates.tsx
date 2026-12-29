@@ -77,7 +77,7 @@ function TemplatePictures({ look, onPick, onOwn, own = [], onReuse }: PicturesPr
         <PlusIcon />
         <span>
           Your own template
-          <small>PDF or picture from Canva or Figma</small>
+          <small>PDF, PowerPoint or picture</small>
         </span>
       </button>
       {own.map((one, i) => (

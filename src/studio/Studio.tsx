@@ -15,6 +15,7 @@ import { Canvas } from './Canvas'
 import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PictureIcon, PlayIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
+import type { PdfPage } from './pdf'
 import { addPicture, keepNew, type Added } from './pictures'
 import { sizeOfText } from './measure'
 import { ShapesCard } from './ShapesCard'
@@ -83,6 +84,17 @@ const NEWS: Record<News, string> = {
 }
 
 /** The whole app: the slide you are drawing, with the tools floating over it. */
+const TEMPLATE_FILES = [
+  'image/*,.svg,application/pdf,.pdf,.pptx,.potx,.ppsx,.ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.openxmlformats-officedocument.presentationml.template',
+].join()
+const CANNOT_OPEN: Record<string, string> = {
+  LockedPdf: 'That PDF has a password. Save it without one, and try again.',
+  LockedPowerPoint: 'That PowerPoint has a password. Save it without one, and try again.',
+  OldPowerPoint: 'That is an older kind of PowerPoint. Save it as .pptx or PDF, and try again.',
+}
+
 export function Studio({ opened }: { opened: Opened }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
   const [settings, change] = useSettings()
@@ -431,12 +443,12 @@ export function Studio({ opened }: { opened: Opened }) {
     setDesigning({ fills: id, step })
   }
 
-  /** Your own templates, made in Canva, Figma or anything else. A PDF brings its words along as real text. */
+  /** Your own templates, made in Canva, PowerPoint, Figma or anything else. A PDF or PowerPoint brings its words along. */
   async function takeTemplates(files: File[]) {
     if (opening) return
     const room = MOST_SLIDES - site.slides.length + 1
     const pages: Backdrop[] = []
-    let [saved, tooMany] = [true, false]
+    let [saved, tooMany, missing] = [true, false, false]
     const keep = ({ saved: kept, ...page }: Added, words: Written[] = []) => {
       pages.push({ ...page, words })
       saved &&= kept
@@ -445,26 +457,27 @@ export function Studio({ opened }: { opened: Opened }) {
     setOpening('Opening your template')
     try {
       for (const file of files) {
-        if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+        const isSlides = /\.(ppt|pps|pot)[xm]?$/i.test(file.name) || /powerpoint|presentationml/.test(file.type)
+        if (!isSlides && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
           keep(await addPicture(file, 'page'))
           continue
         }
-        const { readPdf } = await import('./pdf')
-        const read = await readPdf(file, Math.max(1, room - pages.length), ownFamilies(), (page, of) =>
-          setOpening(of > 1 ? `Opening page ${page} of ${of}` : 'Opening your PDF'),
-        )
+        const most = Math.max(1, room - pages.length)
+        const onPage = (page: number, of: number) =>
+          setOpening(of > 1 ? `Opening ${isSlides ? 'slide' : 'page'} ${page} of ${of}` : 'Opening your template')
+        const read: { pages: PdfPage[]; left: number; missing?: boolean } = isSlides
+          ? await (await import('./pptx')).readPptx(file, most, ownFamilies(), onPage)
+          : await (await import('./pdf')).readPdf(file, most, ownFamilies(), onPage)
         for (const { picture, width, height, words } of read.pages) keep(await keepNew(picture, width, height), words)
         tooMany ||= read.left > 0
+        missing ||= read.missing ?? false
       }
       putTemplates(pages)
       if (!saved) setNotice('This device has no room to save that template. It will be gone when you leave.')
       else if (tooMany) setNotice(`A website has room for ${MOST_SLIDES} slides, so the last pages were left out.`)
+      else if (missing) setNotice('A chart or picture could not come along. Save it as a PDF to bring everything.')
     } catch (error) {
-      setNotice(
-        error instanceof Error && error.name === 'LockedPdf'
-          ? 'That PDF has a password. Save it without one, and try again.'
-          : 'That file could not be opened. Try a PDF, PNG, JPG or SVG.',
-      )
+      setNotice(CANNOT_OPEN[error instanceof Error ? error.name : ''] ?? 'That file could not be opened. Try a PDF, PowerPoint, PNG, JPG or SVG.')
     } finally {
       setOpening('')
     }
@@ -1151,7 +1164,7 @@ export function Studio({ opened }: { opened: Opened }) {
             ref={templateInput}
             className="template-input"
             type="file"
-            accept="image/*,.svg,application/pdf,.pdf"
+            accept={TEMPLATE_FILES}
             multiple
             hidden
             onChange={(event) => {

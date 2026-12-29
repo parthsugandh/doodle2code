@@ -57,7 +57,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Websites and account | Behind the circle with your letter are two sections. Opening one closes the other, and Back closes both. |
 | Start from scratch | Begin with a template or an empty website instead of the sample one, behind the circle with your letter. |
 | Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
-| Your own template | Bring a design from Canva, Figma or anywhere else as a PDF or a picture. Every page of a PDF becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. The file is opened on your own device and goes nowhere. |
+| Your own template | Bring a design from PowerPoint, Canva, Figma or anywhere else as a PowerPoint, a PDF or a picture. Every page or slide in it becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. Charts in a PowerPoint do not come along, but they do in a PDF of it. The file is opened on your own device and goes nowhere. |
 | Zoom | Pull an arrow on a corner of your slide, or use minus and plus under it, to work on it smaller or bigger, from 50% to 120%. Below 100% you see two slides and below 75% four, and you can work on any of them right away. Visitors never notice. |
 | Open an existing website | Import a single HTML file, such as an AI-made page, and draw on it. |
 
@@ -195,6 +195,8 @@ Safari may clear a site's data if you have not opened it for a week.
 laptop:
 
 - [ ] A PDF from Canva becomes slides, and its words can be changed
+- [ ] A PowerPoint becomes slides too, and its words can be changed
+- [ ] On the home page, every step of the guide opens and closes with its plus
 - [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
 - [ ] The logo always goes to the home page, and your last change is still there when you come back
 - [ ] Pulling a corner of your slide, or tapping minus and plus, zooms without hitches, also with something in 3D on it

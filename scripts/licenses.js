@@ -11,5 +11,7 @@ const parts = used.map(([path, { version, license }]) => {
   const name = path.replace('node_modules/', '')
   return `${name} ${version} (${license})\n\n${readFileSync(`${path}/${file}`, 'utf8').trim()}\n`
 })
+// And what was not installed, but copied.
+parts.push(`PowerPoint shapes of Apache POI (Apache-2.0)\n\n${readFileSync('src/studio/pptx/LICENSE', 'utf8').trim()}\n`)
 const line = `\n${'-'.repeat(72)}\n\n`
 writeFileSync('public/licenses.txt', `Doodle2Code uses these fonts and libraries.\n${line}${parts.join(line)}`)

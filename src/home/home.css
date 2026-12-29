@@ -713,6 +713,25 @@ h1 span {
     right: 0;
     width: 62%;
   }
+  /* With every step closed, its place stays, so that nothing below jumps. */
+  #guide ol:not(:has([open]))::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    box-sizing: border-box;
+    width: 62%;
+    aspect-ratio: 1760 / 1216;
+    border: 1.5px dashed #10101055;
+    border-radius: clamp(12px, 1.8vw, 23px);
+    background:
+      radial-gradient(closest-side, var(--rose) 98%, #0000) calc(50% - 104px) 50%,
+      radial-gradient(circle at 0 100%, var(--blue) 91px, #0000 92px) 50% 50%,
+      linear-gradient(var(--sun) 0 0) calc(50% + 104px) 50%,
+      #ffffff66;
+    background-repeat: no-repeat;
+    background-size: 92px 92px;
+  }
 }
 @media (max-width: 860px) {
   #guide li {
