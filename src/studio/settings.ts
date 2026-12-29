@@ -6,6 +6,9 @@ import type { Spot } from './dock'
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
 export type Tool = keyof typeof SIZES
 
+/** How big you can see your slide while you work on it: 1 fills the width of the screen. */
+export const ZOOMS = [0.75, 1, 1.2]
+
 const DEFAULTS = {
   color: '#0f2ef1',
   colors: ['#14161c', '#0f2ef1', '#d9482b', '#e9a820', '#2c7a5b'], // always on the palette
@@ -20,6 +23,7 @@ const DEFAULTS = {
   eraser: 32,
   finish: 'smooth' as Finish,
   spot: 'bottom' as Spot,
+  zoom: 1,
   draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so
 }
 
@@ -49,7 +53,8 @@ export function useSettings() {
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
+    const all: Settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
+    return ZOOMS.includes(all.zoom) ? all : { ...all, zoom: DEFAULTS.zoom }
   } catch {
     return DEFAULTS
   }

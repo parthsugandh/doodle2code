@@ -22,7 +22,6 @@ export type Site = {
   name?: string // once you give it one
   slides: Slide[]
   things: Thing[]
-  logo?: string // where the floating logo goes, once you link it
   hidePageButtons?: boolean // when you draw your own way from page to page
 }
 
@@ -116,12 +115,11 @@ function takeOut(slides: Slide[], id: string): Slide[] {
 
 /** Takes away a slide, what you drew on it, and every link that went there. */
 export function removeSlide(site: Site, id: string): Site {
-  const { slides, things, logo } = site
+  const { slides, things } = site
   const without = (links: Record<string, string>) =>
     Object.fromEntries(Object.entries(links).filter(([, goesTo]) => goesTo !== id))
   return {
     ...site,
-    logo: logo === id ? undefined : logo,
     slides: takeOut(slides, id).map((s) => (s.links ? { ...s, links: without(s.links) } : s)),
     things: things
       .filter((t) => t.slide !== id)

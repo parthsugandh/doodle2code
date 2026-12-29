@@ -67,8 +67,8 @@ export const here: Here = {
   },
 }
 
-/** Saves the website on this device whenever it changes. Tells whether that works. */
-export function useSaving({ site: opened, safe }: Opened, site: Site): boolean {
+/** Saves the website on this device whenever it changes. Tells whether that works, and can do it right now. */
+export function useSaving({ site: opened, safe }: Opened, site: Site): [works: boolean, saveNow: () => Promise<boolean>] {
   const saved = useRef(opened)
   const [works, setWorks] = useState(safe)
 
@@ -104,5 +104,14 @@ export function useSaving({ site: opened, safe }: Opened, site: Site): boolean {
     if (safe) navigator.storage?.persist?.().catch(() => {})
   }, [safe])
 
-  return works
+  const saveNow = async () => {
+    if (!safe) return false
+    try {
+      await set(KEY, { version: VERSION, site } satisfies Saved)
+      return true
+    } catch {
+      return false
+    }
+  }
+  return [works, saveNow]
 }

@@ -7,9 +7,9 @@ const PAGE_WIDTH = 1024
 /**
  * Shows its contents like a sheet of paper: turning the iPad makes the whole sheet
  * bigger or smaller, but nothing on it moves. That keeps ink on the words it was
- * drawn over, and never cuts it off.
+ * drawn over, and never cuts it off. Zoom makes it wider or narrower than the screen.
  */
-export function PageFrame({ children }: { children: ReactNode }) {
+export function PageFrame({ zoom = 1, children }: { zoom?: number; children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ scale: 1, height: 0 })
@@ -32,10 +32,10 @@ export function PageFrame({ children }: { children: ReactNode }) {
     observer.observe(frameElement)
     observer.observe(sheetElement)
     return () => observer.disconnect()
-  }, [])
+  }, [zoom])
 
   return (
-    <div ref={frame} className="page-frame" style={{ height: size.height, '--scale': size.scale } as CSSProperties}>
+    <div ref={frame} className="page-frame" style={{ width: `${zoom * 100}%`, height: size.height, '--scale': size.scale } as CSSProperties}>
       <div
         ref={sheet}
         className="sheet"

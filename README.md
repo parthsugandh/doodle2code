@@ -33,11 +33,11 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. Logos come later. |
 | One pencil | Draw in one stroke or several; strokes that meet join up. Then pick a line style: sketch, smooth (with a slider) or perfect. |
 | Floating tools | Pencil, eraser, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
-| Without a Pencil | Phones and laptops get words, pictures and ready-made shapes (square, rectangle, rounded, circle) instead of drawing tools. Each shape can be a button. A switch behind the logo, or touching with a Pencil, turns drawing on. |
+| Without a Pencil | Phones and laptops get words, pictures and ready-made shapes (square, rectangle, rounded, circle) instead of drawing tools. Each shape can be a button. A switch in the tools, or touching with a Pencil, turns drawing on. |
 | Looks | Flat, glass, soft, 3D, metal or neon, previewed on your own drawing. |
 | Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
-| Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. The logo that floats over the website works the same way. |
+| Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
@@ -47,7 +47,9 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Suggested scheme | Proposes matching colors from the ones you've used, with a contrast check for text. |
 | Edit basics | Select, move, resize, delete, undo and redo, and a simple layer list. |
 | Save and export | Autosave on the device (built), download a ZIP with `index.html` and `styles.css`, or copy the code. |
-| Start from scratch | Begin with an empty website instead of the sample one. Tap the logo. |
+| Start from scratch | Begin with a template or an empty website instead of the sample one, under Websites. |
+| Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
+| Zoom | See your slide at 75%, 100% or 120% while you work on it. Visitors never notice. |
 | Open an existing website | Import a single HTML file, such as an AI-made page, and draw on it. |
 
 The core loop needs no AI: geometry turns strokes into SVG paths, and a small generator writes the HTML and CSS. That keeps it fast, free to run and predictable.
@@ -134,8 +136,7 @@ Safari may clear a site's data if you have not opened it for a week.
 
 - [x] Circling picks the right thing: a drawing, the logo, a heading and a picture
 - [x] Links to a page and to a web address both work in See website
-- [x] The floating logo can be circled and linked, and stays on every page in See website
-- [x] The page buttons can be hidden, in the menu behind the logo
+- [x] The page buttons can be hidden, at the top of See website
 
 **Looks and 3D motion are built** and tested on an iPad:
 
@@ -180,6 +181,14 @@ Safari may clear a site's data if you have not opened it for a week.
 - [ ] The names under the icons make it clear what each one does
 - [ ] Lifting the Pencil after a long line no longer makes the app wait
 - [ ] The guide on the home page is clear to someone who has never designed anything
+
+**Your own colors, the buttons at the top and zoom are a preview**, and are waiting for a test on an iPad, a phone and a
+laptop:
+
+- [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
+- [ ] The logo always goes to the home page, and your last change is still there when you come back
+- [ ] Websites, Design and Account each open with one tap
+- [ ] 75%, 100% and 120% all draw exactly under the Pencil, and at 120% a finger moves the slide in every direction
 
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 

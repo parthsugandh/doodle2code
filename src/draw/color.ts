@@ -53,17 +53,34 @@ export function discToSquare(u: number, v: number): [number, number] {
   return [stretch(u, v), stretch(v, u)]
 }
 
-/** Black or white, whichever is easier to read on this colour (the WCAG contrast rule). */
-export function readableOn(hex: string): '#ffffff' | '#111111' {
+/** How bright a colour looks, from 0 to 1 (the WCAG way). */
+function brightness(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#111111' : '#ffffff'
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Black or white, whichever is easier to read on this colour. */
+export function readableOn(hex: string): '#ffffff' | '#111111' {
+  return brightness(hex) > 0.18 ? '#111111' : '#ffffff'
 }
 
 /** Mixes in some white: 0 changes nothing, 1 is all white. */
 export function lighter(hex: string, amount: number): string {
   const parts = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return `#${parts.map((v) => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** From the first color (0) to the second (1), and anything in between. */
+export function mix(from: string, to: string, amount: number): string {
+  const [a, b] = [from, to].map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)))
+  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** How easy it is to read one color on another (WCAG): from 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [light, dark] = [brightness(a), brightness(b)].sort((x, y) => y - x)
+  return (light + 0.05) / (dark + 0.05)
 }

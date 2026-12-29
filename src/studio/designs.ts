@@ -1,14 +1,16 @@
 import { COLOR } from '../mosaic/shapes'
 import type { FontName } from './fonts'
+import { makePalette, readOwn } from './ownColors'
 import type { ReadyShape } from './readyShapes'
 
 /** The colors of a slide. No two of its first five may be the same: that is how they are found again. */
-type Palette = {
+export type Palette = {
   name: string
   paper: string
   ink: string // headings
   quiet: string // texts
   main: string // buttons
+  mainWords?: string // words in the main color, when that color itself is hard to read here
   card: string // boxes behind words
   bits: string[] // the mosaic
 }
@@ -107,10 +109,22 @@ export const ARTS = {
 }
 export type ArtName = keyof typeof ARTS
 
-export type Look = { palette: PaletteName; style: StyleName }
+/** Ready-made, or one, two or three colors of your own as `ownColors` writes them down. */
+export type AnyPalette = PaletteName | `#${string}`
+export type Look = { palette: AnyPalette; style: StyleName }
 /** How a slide you made yourself looks behind everything on it. */
 export type Design = Look & { art: ArtName }
 
 /** Work saved by a newer version may have names that this one does not know. */
-export const paletteOf = (look: Look): Palette => PALETTES[look.palette] ?? PALETTES.blue
+export function paletteOf({ palette }: Pick<Look, 'palette'>): Palette {
+  if (palette in PALETTES) return PALETTES[palette as PaletteName]
+  const known = made.get(palette)
+  if (known) return known
+  const own = readOwn(palette)
+  const next = own ? makePalette(own) : PALETTES.blue
+  if (made.size > 200) made.clear() // dragging over the color wheel makes a new one all the time
+  made.set(palette, next)
+  return next
+}
+const made = new Map<string, Palette>()
 export const styleOf = (look: Look): Style => STYLES[look.style] ?? STYLES.modern

@@ -1,7 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
-import { ARTS, PALETTES, STYLES, type ArtName, type Design, type Look, type PaletteName, type StyleName } from './designs'
+import {
+  ARTS,
+  paletteOf,
+  PALETTES,
+  STYLES,
+  type AnyPalette,
+  type ArtName,
+  type Design,
+  type Look,
+  type PaletteName,
+  type StyleName,
+} from './designs'
 import { sizeOfText } from './measure'
+import { nameOf, threeOf, type Three } from './ownColors'
 import { SLIDE_HEIGHT, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
 import { LAYOUT_NAMES, LAYOUTS, makeLayout, styleReady, type LayoutName } from './templates'
@@ -82,28 +96,43 @@ type CardProps = {
   look: Look | null // what the website uses already
   ownBackground: boolean // off for the sample's slides, which have their own
   fills: boolean // whether a template goes on this slide or on a new one
+  ink: { presets: string[]; recent: string[] } // colors to choose from
+  onPresets: (presets: string[]) => void
   onPick: (layout: LayoutName, look: Look | null) => void
-  onDesign: (design: Design) => void
+  onColors: (look: Look) => void // for the whole website
+  onDesign: (design: Design) => void // for this slide
   onClose: () => void
 }
 
 const TABS = { layout: 'Layout', background: 'Background' }
 
 /** Everything about how a slide is set up: colors, letters, layout and background. */
-export function TemplatesCard({ design, look: first, ownBackground, fills, onPick, onDesign, onClose }: CardProps) {
+export function TemplatesCard(props: CardProps) {
+  const { design, look: first, ownBackground, fills, ink, onPresets, onPick, onColors, onDesign, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const [look, setLook] = useState(first)
   const now = design ?? look
   const plain = useMemo(() => ({ palette: 'blue', style: 'modern', art: 'plain', ...look, ...design }) as Design, [look, design])
 
-  function restyle(change: Partial<Look>) {
-    const next = { palette: plain.palette, style: plain.style, ...change }
+  // The pictures follow a moment later, so the wheel never waits for them.
+  const calmLook = useDeferredValue(look)
+  const calmPlain = useDeferredValue(plain)
+
+  function restyle(style: StyleName) {
+    setLook({ palette: plain.palette, style })
+    if (ownBackground) onDesign({ ...plain, style })
+  }
+
+  function recolor(palette: AnyPalette) {
+    const next = { palette, style: plain.style }
     setLook(next)
-    if (ownBackground) onDesign({ ...next, art: plain.art })
+    onColors(next)
   }
 
   return (
-    <Popover title="Template" anchor={new DOMRect()} corner={{ right: 14 }} width={372} onClose={onClose}>
+    <Popover title="Design" anchor={new DOMRect()} corner={{ right: 14 }} width={372} onClose={onClose}>
+      <OwnColors palette={plain.palette} ink={ink} onPresets={onPresets} onChange={recolor} />
+      <p className="note">Or take a ready-made mix</p>
       <div className="palettes" role="group" aria-label="Colors">
         {(Object.keys(PALETTES) as PaletteName[]).map((name) => {
           const { paper, main, ink } = PALETTES[name]
@@ -113,7 +142,7 @@ export function TemplatesCard({ design, look: first, ownBackground, fills, onPic
               type="button"
               aria-label={PALETTES[name].name}
               aria-pressed={now?.palette === name}
-              onClick={() => restyle({ palette: name })}
+              onClick={() => recolor(name)}
             >
               <svg viewBox="0 0 40 40" aria-hidden="true">
                 <circle cx="20" cy="20" r="19.5" fill={paper} />
@@ -131,7 +160,7 @@ export function TemplatesCard({ design, look: first, ownBackground, fills, onPic
             type="button"
             className={`letters-${name}`}
             aria-pressed={now?.style === name}
-            onClick={() => restyle({ style: name })}
+            onClick={() => restyle(name)}
           >
             {STYLES[name].name}
           </button>
@@ -148,7 +177,7 @@ export function TemplatesCard({ design, look: first, ownBackground, fills, onPic
               onClick={() => onDesign({ ...plain, art })}
             >
               <span className="template-picture">
-                <Background design={plain} art={art} />
+                <Background design={calmPlain} art={art} />
               </span>
               {ARTS[art]}
             </button>
@@ -157,12 +186,84 @@ export function TemplatesCard({ design, look: first, ownBackground, fills, onPic
       ) : (
         <>
           {!fills && <p className="note">Your slide stays as it is. The template goes on a new one.</p>}
-          <TemplatePictures look={look} onPick={(layout) => onPick(layout, look)} />
+          <TemplatePictures look={calmLook} onPick={(layout) => onPick(layout, look)} />
         </>
       )}
     </Popover>
   )
 }
+
+const COUNTS = { 1: 'One color', 2: 'Two', 3: 'Three' }
+type Count = keyof typeof COUNTS
+const PARTS: Record<Count, Partial<Record<keyof Three, string>>> = {
+  1: { main: 'Main' },
+  2: { main: 'Main', paper: 'Background' },
+  3: { main: 'Main', second: 'Second', paper: 'Background' },
+}
+
+type OwnColorsProps = {
+  palette: AnyPalette
+  ink: CardProps['ink']
+  onPresets: (presets: string[]) => void
+  onChange: (palette: AnyPalette) => void
+}
+
+/** One, two or three colors of your own. The ones you leave out are remembered, in case you want them back. */
+function OwnColors({ palette, ink, onPresets, onChange }: OwnColorsProps) {
+  const now = threeOf(palette, paletteOf({ palette }))
+  const [kept, setKept] = useState(now.colors)
+  const [picking, setPicking] = useState<{ part: keyof Three; anchor: DOMRect } | null>(null)
+  const parts = PARTS[now.count]
+  const colors: Three = { ...kept, ...pick(now.colors, Object.keys(parts) as (keyof Three)[]) }
+
+  function choose(count: Count, change: Partial<Three> = {}) {
+    const next = { ...colors, ...change }
+    setKept(next)
+    onChange(nameOf(pick(next, Object.keys(PARTS[count]) as (keyof Three)[]) as Three))
+  }
+
+  return (
+    <>
+      <div className="segments" role="group" aria-label="How many colors">
+        {([1, 2, 3] as const).map((count) => (
+          <button key={count} type="button" aria-pressed={count === now.count} onClick={() => choose(count)}>
+            {COUNTS[count]}
+          </button>
+        ))}
+      </div>
+      <div className="own-colors">
+        {(Object.keys(parts) as (keyof Three)[]).map((part) => (
+          <button
+            key={part}
+            type="button"
+            aria-label={`${parts[part]} color`}
+            onClick={(event) => setPicking({ part, anchor: event.currentTarget.getBoundingClientRect() })}
+          >
+            <span style={{ background: colors[part] }} />
+            {parts[part]}
+          </button>
+        ))}
+      </div>
+      {picking &&
+        createPortal(
+        <ColorPicker
+          title={parts[picking.part] ?? 'Color'}
+          anchor={picking.anchor}
+          color={colors[picking.part]}
+          presets={ink.presets}
+          recent={ink.recent}
+          onPick={(color) => choose(now.count, { [picking.part]: color })}
+          onPresets={onPresets}
+          onClose={() => setPicking(null)}
+        />,
+        document.querySelector('.studio')!, // next to this card, not inside it
+      )}
+    </>
+  )
+}
+
+const pick = (from: Three, parts: (keyof Three)[]): Partial<Three> =>
+  Object.fromEntries(parts.map((part) => [part, from[part]]))
 
 const NO_THINGS: Thing[] = []
 

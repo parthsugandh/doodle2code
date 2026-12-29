@@ -1,4 +1,4 @@
-import { paletteOf, styleOf, type ArtName, type Design, type Look } from './designs'
+import { paletteOf, styleOf, type AnyPalette, type ArtName, type Design, type Look, type Palette } from './designs'
 import { fontReady, type WordStyle } from './fonts'
 import { createShape, reshape, readyOf } from './readyShapes'
 import { changeSlide, SLIDE_HEIGHT, type Site } from './site'
@@ -163,6 +163,9 @@ export const LAYOUTS: Record<LayoutName, Layout> = {
 }
 export const LAYOUT_NAMES = Object.keys(LAYOUTS) as LayoutName[]
 
+/** The colors for words. A bright main color can be fine for a button and still too light to read. */
+const forWords = (palette: Palette) => ({ ...palette, main: palette.mainWords ?? palette.main })
+
 /** The letters of a style have to be there before anything can be measured. */
 export async function styleReady(look: Look) {
   const { heading, body } = styleOf(look)
@@ -179,7 +182,7 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
 
   const words = (text: string, how: WordStyle, color: Color): Block => {
     const size = measure({ text, ...how })
-    const content = { type: 'text' as const, text, ...how, ...size, color: colors[color] }
+    const content = { type: 'text' as const, text, ...how, ...size, color: forWords(colors)[color] }
     return {
       ...size,
       gap: how.font === 'heading' ? 22 : 34,
@@ -247,7 +250,7 @@ export function fillSlide(site: Site, id: string, name: LayoutName, wanted: Look
 
 /**
  * Gives a slide other colors, letters or another background. What came from its template goes along,
- * also after you changed or moved it; a color or font you chose yourself stays.
+ * also after you changed or moved it; a color or font you chose yourself stays, and so do your drawings.
  */
 export function redesign(site: Site, id: string, design: Design, measure: Measure): Site {
   const old = site.slides.find((s) => s.id === id)?.design
@@ -256,24 +259,26 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
 
   const [before, after] = [paletteOf(old), paletteOf(design)]
   const [was, now] = [styleOf(old), styleOf(design)]
-  const colors = (['paper', 'ink', 'quiet', 'main', 'card'] as const).map((c) => [before[c], after[c]] as const)
-  const recolored = (color: string) => colors.find(([from]) => from === color)?.[1] ?? color
+  const recolored = (color: string, from: Palette, to: Palette) => {
+    const part = (['paper', 'ink', 'quiet', 'main', 'card'] as const).find((c) => from[c] === color)
+    return part ? to[part] : color
+  }
 
   const renew = (thing: Thing): Thing => {
     const { content } = thing
     if (content?.type === 'text') {
-      const words = { ...content, color: recolored(content.color) }
+      const words = { ...content, color: recolored(content.color, forWords(before), forWords(after)) }
       const [from, to] = content.font === 'heading' ? [was.heading, now.heading] : [was.body, now.body]
       if (from === to || content.face !== from) return { ...thing, content: words }
       const wide = content.font === 'heading' ? now.wide / was.wide : 1
       const next = { ...words, face: to, ...(words.size && { size: Math.round(words.size * wide) }) }
       return refit(thing, { ...next, ...measure(next) })
     }
-    if (content) return thing
+    if (content || !readyOf(thing)) return thing
     const next = {
       ...thing,
-      fill: thing.fill && recolored(thing.fill),
-      strokes: thing.strokes.map((s) => ({ ...s, color: recolored(s.color) })),
+      fill: thing.fill && recolored(thing.fill, before, after),
+      strokes: thing.strokes.map((s) => ({ ...s, color: recolored(s.color, before, after) })),
     }
     const [from, to] = [was.button, now.button]
     if (kindOf(thing) === 'button' && readyOf(thing) === from) return reshape(next, to)
@@ -283,4 +288,12 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
     return next
   }
   return { ...changed, things: changed.things.map((t) => (t.slide === id ? renew(t) : t)) }
+}
+
+/** Gives every slide with a template the same colors, so that the whole website matches. */
+export function recolorSite(site: Site, palette: AnyPalette, measure: Measure): Site {
+  return site.slides.reduce(
+    (all, { id, design }) => (design ? redesign(all, id, { ...design, palette }, measure) : all),
+    site,
+  )
 }

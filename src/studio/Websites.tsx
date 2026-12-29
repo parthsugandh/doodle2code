@@ -31,7 +31,7 @@ export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
           />
         ))}
       </ul>
-      <h4>Create new</h4>
+      <h3>Create new</h3>
       <div className="menu-tiles">
         <button type="button" onClick={onEmpty}>
           <TemplateIcon />

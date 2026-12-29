@@ -3,8 +3,8 @@ import { PALETTES, STYLES, type Look, type PaletteName, type StyleName } from '.
 import { sizeOfWords } from './fonts'
 import { BUTTON_STYLES, createButton } from './buttonStyles'
 import { addSlide, EMPTY_SITE } from './site'
-import { fillSlide, LAYOUT_NAMES, redesign, type Measure } from './templates'
-import { canLook, placeOf, type Thing } from './things'
+import { fillSlide, LAYOUT_NAMES, recolorSite, redesign, type Measure } from './templates'
+import { addStroke, canLook, placeOf, type Thing } from './things'
 
 // Letters are about half as wide as they are tall. Real ones can only be measured in a browser.
 const measure: Measure = (words) => {
@@ -84,6 +84,43 @@ describe('templates', () => {
     const yours = site.things.map((t) => (t.content?.type === 'text' ? { ...t, content: { ...t.content, color: '#d9482b' } } : t))
     const changed = redesign({ ...site, things: yours }, 'slide-1', { ...site.slides[0].design!, palette: 'mint' }, measure)
     expect(colorsOf(changed.things)[0]).toBe('#d9482b')
+  })
+})
+
+describe('one set of colors for the whole website', () => {
+  const own = '#5b2ee5 #ff8a5c #fff6ea' as const
+  const colorsIn = (things: Thing[]) => new Set(things.flatMap((t) => (t.content?.type === 'text' ? [t.content.color] : [t.fill, t.strokes[0].color])))
+
+  it('goes to every slide with a template, and not to the others', () => {
+    const first = fillSlide(EMPTY_SITE, 'slide-1', 'cards', look, measure)
+    const { site, id } = addSlide(first)
+    const second = fillSlide(site, id, 'steps', null, measure)
+    const { site: all, id: last } = addSlide(second)
+    const next = recolorSite(all, own, measure)
+    expect(next.slides.map((s) => s.design?.palette)).toEqual([own, own, undefined])
+    expect(next.slides[1].design).toMatchObject({ style: 'classic', art: 'corners' })
+    expect(colorsIn(next.things)).toContain('#5b2ee5')
+    expect(colorsIn(next.things)).not.toContain(PALETTES.blue.main)
+    expect(next.slides.find((s) => s.id === last)).toBe(all.slides[2])
+  })
+
+  it('can change again and again, also through one, two and hard to read colors', () => {
+    const start = fillSlide(EMPTY_SITE, 'slide-1', 'steps', look, measure)
+    const through = (['#ffe600', '#ffe600 #ffffff', '#808080 #808080', own] as const).reduce(
+      (site, palette) => recolorSite(site, palette, measure),
+      start,
+    )
+    expect(through.things).toEqual(recolorSite(start, own, measure).things)
+    expect(recolorSite(through, 'blue', measure).things).toEqual(start.things)
+  })
+
+  it('leaves what you drew alone, also in the color of a button', () => {
+    const site = fillSlide(EMPTY_SITE, 'slide-1', 'opening', look, measure)
+    const line = [0, 40, 80, 120, 160].map((x): [number, number, number] => [600 + x, 600 + (x % 80), 0.5])
+    const ink = { color: PALETTES.blue.main, size: 6, thinning: 0.5 }
+    const { things, id } = addStroke(site.things, null, line, ink, 'smooth', 'slide-1')
+    const drawn = things.find((t) => t.id === id)
+    expect(recolorSite({ ...site, things }, own, measure).things.find((t) => t.id === id)).toBe(drawn)
   })
 })
 

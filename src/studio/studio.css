@@ -5,6 +5,7 @@
   --paper: #f0f0ee;
   --pale: #e2e2dd;
   --line: 0 0 0 1.5px var(--ink); /* the outline from the home site */
+  --header: 78px; /* the room for the logo and your slides */
   --font: 'Host Grotesk Variable', system-ui, sans-serif;
   --hair: #14161c14;
   --press: #14161c0d;
@@ -49,7 +50,21 @@
 /* While you draw, the slide lies on a desk, clear of the row of slides above it. */
 .studio:not(.trying) .page-scroll {
   box-sizing: border-box;
-  padding: 78px 14px 120px;
+  padding: var(--header) 14px 120px;
+}
+
+/* Wider than the screen, so a finger can move it sideways too. */
+.studio.zoomed:not(.trying) .page-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain; /* or Safari would go back a page */
+}
+
+.studio.zoomed:not(.trying) :is(.canvas, .thing:not(.chosen) .thing-body) {
+  touch-action: pan-x pan-y;
+}
+
+.studio:not(.trying) .page-frame {
+  transform-origin: 50% 0;
 }
 
 .studio:not(.trying) .canvas > .ground {
@@ -183,8 +198,9 @@
   stroke: none;
 }
 
-/* The two corners */
+/* Along the top, around your slides */
 .brand,
+.tubes,
 .try {
   position: absolute;
   top: 16px;
@@ -198,15 +214,6 @@
 .brand {
   left: 16px;
   padding: 0 18px;
-}
-
-.circling .brand[data-linked] {
-  border-radius: 22px;
-  outline-offset: 3px;
-}
-
-a.brand {
-  transition: scale 0.4s var(--spring);
 }
 
 a.brand:active {
@@ -232,6 +239,73 @@ a.brand:active {
 .brand img {
   display: block;
   height: 26px;
+}
+
+.tubes {
+  right: 176px;
+  gap: 8px;
+}
+
+/* So that you can go from one to the other with one tap. */
+.tubes.open {
+  z-index: 8;
+}
+
+.studio .tubes button,
+.zoom {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--line);
+  font-weight: 600;
+}
+
+.studio .tubes button {
+  gap: 7px;
+  justify-content: center;
+  padding: 0 15px 0 11px;
+  transition:
+    scale 0.4s var(--spring),
+    background 0.2s,
+    color 0.2s;
+}
+
+.studio .tubes [aria-expanded='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.studio .tubes button:active {
+  scale: 0.93;
+}
+
+/* How big your slide is */
+.zoom {
+  position: absolute;
+  z-index: 5;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 4px;
+  transition: opacity 0.25s;
+}
+
+.studio .zoom button {
+  width: 54.7px;
+  height: 36px;
+  border-radius: 18px;
+  font-size: 14px;
+}
+
+.zoom [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.inking .zoom {
+  opacity: 0.25;
+  pointer-events: none;
 }
 
 .studio .try {
@@ -263,14 +337,14 @@ a.brand:active {
   --header-away: 0 -130px; /* its shadow too */
 }
 
-.studio :is(.brand, .slides, .try, .web-pages) {
+.studio :is(.brand, .slides, .tubes, .try, .web-pages) {
   transition:
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.4s var(--spring),
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(:has(.circling, .popover, .lifting)) :is(.brand, .slides, .try, .web-pages):not(
+.studio[data-down]:not(:has(.circling, .popover, .lifting)) :is(.brand, .slides, .tubes, .try, .web-pages):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
@@ -278,7 +352,7 @@ a.brand:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio :is(.brand, .slides, .try, .web-pages) {
+  .studio :is(.brand, .slides, .tubes, .try, .web-pages) {
     transition: none;
   }
 }
@@ -1390,7 +1464,7 @@ a.brand:active {
   left: 196px;
   z-index: 5;
   display: flex;
-  max-width: calc(100% - 196px - 176px);
+  max-width: calc(100% - 196px - 176px - 360px);
   height: 56px;
   border-radius: 20px;
 }
@@ -1569,70 +1643,18 @@ a.brand:active {
   stroke-width: 2.2;
 }
 
-/* The menu behind the logo: each section opens on a card of its own */
-.menu-section {
+.saved + .websites {
   margin-top: 8px;
-  border-radius: 18px;
-  background: #f3f4f8;
 }
 
-.menu-section h3,
-.menu-section h4 {
-  margin: 0;
-  font-size: 15px;
+.websites + h3 {
+  margin: 14px 0 0;
+  color: var(--quiet);
+  font-size: 13px;
   font-weight: 600;
 }
 
-.menu-section h4 {
-  margin-top: 14px;
-  color: var(--quiet);
-  font-size: 13px;
-}
-
-.studio .menu-section h3 button {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  min-height: 54px;
-  padding: 0 10px 0 14px;
-  border-radius: 18px;
-  font: inherit;
-}
-
-.menu-section h3 small {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--quiet);
-  font-size: 13px;
-  font-weight: 400;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.menu-section h3 .icon:last-child {
-  width: 18px;
-  height: 18px;
-  color: var(--quiet);
-  transition: rotate 0.25s var(--spring);
-}
-
-.menu-section [aria-expanded='true'] .icon:last-child {
-  rotate: 90deg;
-}
-
-.menu-inside {
-  padding: 0 14px 14px;
-  animation: appear 0.2s;
-}
-
-.menu-inside > .menu-rows {
-  margin: 0 0 -8px;
-}
-
-.studio .menu-inside .menu-row {
+.studio .account-email + .menu-rows .menu-row:not(.danger-row) {
   color: var(--ink);
 }
 
@@ -1664,11 +1686,7 @@ a.brand:active {
   text-decoration: none;
 }
 
-.menu-inside .note {
-  margin-top: 10px;
-}
-
-.menu-inside .menu-rows .note {
+.menu-rows .note {
   margin: 0 0 10px;
 }
 
@@ -2563,6 +2581,33 @@ a.menu-row {
   box-shadow: inset 0 0 0 2.5px var(--blue);
 }
 
+.own-colors {
+  display: flex;
+  justify-content: space-evenly;
+  margin: 14px 0 4px;
+}
+
+.studio .own-colors button {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  min-width: 92px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.own-colors span {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #14161c40;
+  transition: scale 0.35s var(--spring);
+}
+
+.own-colors button:active span {
+  scale: 0.92;
+}
+
 /* The colors of a whole slide: its paper, with its ink and its buttons on it. */
 .studio .palettes button {
   width: 44px;
@@ -2675,16 +2720,49 @@ a.menu-row {
 }
 
 .starter .templates {
-  --mini: 184;
+  --mini: calc(min(184, 256 * var(--scale) - 36));
   grid-template-columns: repeat(4, auto);
   gap: 18px 16px;
   justify-content: center;
   margin-top: clamp(12px, 3vw, 28px);
 }
 
+/* Without room for the names of the tubes, only their icons. Their names are still there for VoiceOver. */
+@media (max-width: 1079px) {
+  .slides {
+    max-width: calc(100% - 196px - 176px - 160px);
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1079px) {
+  .studio .tubes button {
+    width: 44px;
+    padding: 0;
+  }
+
+  .tubes span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* An upright iPad: only the "d", so there is more room for your slides. */
 @media (max-width: 859px) {
-  .starter .templates {
-    --mini: 160;
+  .studio .brand {
+    padding: 0 9px;
+  }
+
+  .studio .brand img {
+    width: 26px;
+  }
+
+  .slides {
+    left: 76px;
+    max-width: calc(100% - 76px - 176px - 160px);
   }
 }
 
@@ -2701,6 +2779,21 @@ a.menu-row {
 
 /* Phones. The same width as in hands.ts. */
 @media (max-width: 599px) {
+  .studio {
+    --header: 132px;
+  }
+
+  .tubes {
+    top: 76px;
+    right: 12px;
+    left: 12px;
+  }
+
+  .studio .tubes button {
+    flex: 1;
+    padding: 0 10px 0 6px;
+  }
+
   /* One row that you swipe through: the slide is only as tall as this. */
   .starter {
     padding: 14px 0 0;
@@ -2745,11 +2838,6 @@ a.menu-row {
 
   .studio .brand {
     left: 12px;
-    padding: 0 9px;
-  }
-
-  .studio .brand img {
-    width: 26px;
   }
 
   .palette-tools.few:not(.upright) {

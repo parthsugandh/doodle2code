@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { chance, pickBy } from '../mosaic/chance'
 import { BRIGHT, COLOR, SHAPE_NAMES, SHAPES } from '../mosaic/shapes'
 import { bodyOf, faceOf, frameOf, type Thing } from './things'
+import { useScreen } from './useScreen'
 import { gridFor, openTiles } from './wall'
 
 const LIT = 0.3 // the share of tiles that is in color
@@ -11,6 +12,7 @@ type Props = {
   things: Thing[] // everything you drew, on all slides
   slide: string
   height: number // of the slide
+  zoom: number
   asleep: boolean // while you draw, it steps back
   born: number | null // the thing that was just finished; a wave starts there
 }
@@ -25,22 +27,29 @@ export function Wall(props: Props) {
 }
 
 const Tiles = memo(
-  function Tiles({ things, slide, height, born }: Props) {
+  function Tiles({ things, slide, height, zoom, born }: Props) {
     const holder = useRef<SVGSVGElement>(null)
-    const screen = useWindowSize()
+    const screen = useScreen()
     const grid = useMemo(() => gridFor(screen.width, screen.height), [screen])
     const [open, setOpen] = useState<number[]>([])
 
     // What lies on the desk is only in its place a moment after it changed.
     useEffect(() => {
+      let here = true
       let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          const covers = document.querySelectorAll('.canvas > .ground, .brand, .slides, .try')
+        frame = requestAnimationFrame(async () => {
+          const moving = document.querySelector('.page-frame')?.getAnimations() ?? []
+          await Promise.allSettled(moving.map((animation) => animation.finished))
+          if (!here) return
+          const covers = document.querySelectorAll('.canvas > .ground, .brand, .slides, .tubes button, .try')
           setOpen(openTiles(grid, [...covers].map((cover) => cover.getBoundingClientRect())))
         })
       })
-      return () => cancelAnimationFrame(frame)
-    }, [grid, slide, height])
+      return () => {
+        here = false
+        cancelAnimationFrame(frame)
+      }
+    }, [grid, slide, height, zoom])
 
     // A wave through the tiles, from the new drawing or from the row of slides.
     const before = useRef({ slide, born })
@@ -81,6 +90,7 @@ const Tiles = memo(
     (before.things === after.things &&
       before.slide === after.slide &&
       before.height === after.height &&
+      before.zoom === after.zoom &&
       before.born === after.born),
 )
 
@@ -135,14 +145,4 @@ function wave(holder: SVGSVGElement, from: DOMRect) {
       easing: 'cubic-bezier(.3,0,.3,1)',
     })
   }
-}
-
-function useWindowSize() {
-  const [size, setSize] = useState({ width: innerWidth, height: innerHeight })
-  useEffect(() => {
-    const measure = () => setSize({ width: innerWidth, height: innerHeight })
-    addEventListener('resize', measure)
-    return () => removeEventListener('resize', measure)
-  }, [])
-  return size
 }

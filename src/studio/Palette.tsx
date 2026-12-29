@@ -18,6 +18,7 @@ import { InkSlider } from './InkSlider'
 import { SHAPES, type ShapeName } from '../mosaic/shapes'
 import { isNarrow } from './hands'
 import { SIZES, type Settings, type Tool } from './settings'
+import { useScreen } from './useScreen'
 
 type Props = {
   draws: boolean // without a Pencil, there are things to add instead of tools to draw with
@@ -338,17 +339,6 @@ function Dab({ shape }: { shape: ShapeName }) {
       <path className="dab-color" d={SHAPES[shape]} />
     </svg>
   )
-}
-
-/** The size of the window, kept up to date when the iPad turns. */
-function useScreen() {
-  const [screen, setScreen] = useState({ width: innerWidth, height: innerHeight })
-  useEffect(() => {
-    const measure = () => setScreen({ width: innerWidth, height: innerHeight })
-    addEventListener('resize', measure)
-    return () => removeEventListener('resize', measure)
-  }, [])
-  return screen
 }
 
 export function PlainButton(props: {

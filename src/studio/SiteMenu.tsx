@@ -1,37 +1,21 @@
 import { useState, type ReactNode } from 'react'
 import { Popover } from '../draw/Popover'
-import {
-  CheckIcon,
-  ChevronIcon,
-  DeleteIcon,
-  DownloadIcon,
-  LeaveIcon,
-  LinkArrowIcon,
-  PagesIcon,
-  PersonIcon,
-  SwitchIcon,
-  TemplateIcon,
-} from './icons'
+import { CheckIcon, DeleteIcon, DownloadIcon, LeaveIcon, PersonIcon, SwitchIcon } from './icons'
 import type { Status } from './sync'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
 
-type Props = {
+type WebsitesProps = {
   anchor: DOMRect
   saving: boolean
   account: AccountView | null // null while nobody is logged in
   name: string // of the website on screen
-  draws: boolean
   onRename: (name: string) => void
-  onTemplate: () => void
-  onLinkLogo: () => void // where you cannot circle it with a Pencil
   onOpen: (id: string) => void // another website from your account
   onEmpty: () => void
   onSample: () => void
   onClose: () => void
 }
-
-type SectionName = 'Websites' | 'Design' | 'Account'
 
 // When something is wrong, it says what that means for your work.
 const PROBLEM: Partial<Record<Status, string>> = {
@@ -42,21 +26,14 @@ const PROBLEM: Partial<Record<Status, string>> = {
   old: 'This website was made with a newer version. Reload the page to go on.',
 }
 
-/** Behind the logo: your websites, what they look like and your account, each in a section that opens with a tap. */
-export function SiteMenu(props: Props) {
-  const { anchor, saving, account, name, draws, onClose } = props
-  const { onRename, onTemplate, onLinkLogo, onOpen, onEmpty, onSample } = props
-  const [open, setOpen] = useState<SectionName | null>(null)
-  const section = (of: SectionName) => ({
-    name: of,
-    isOpen: open === of,
-    onToggle: () => setOpen(open === of ? null : of),
-  })
+/** Your websites, and whether the one on screen is saved. */
+export function WebsitesCard(props: WebsitesProps) {
+  const { anchor, saving, account, name, onRename, onOpen, onEmpty, onSample, onClose } = props
   const problem = account
     ? PROBLEM[account.status]
     : !saving && 'This browser is not saving your work. Leaving or reloading will lose it.'
   return (
-    <Popover title="Your website" anchor={anchor} width={320} onClose={onClose}>
+    <Popover title="Websites" anchor={anchor} width={320} onClose={onClose}>
       {problem ? (
         <p className="note">{problem}</p>
       ) : account?.status === 'saving' ? (
@@ -64,34 +41,34 @@ export function SiteMenu(props: Props) {
       ) : (
         <Saved>{account ? 'Saved' : 'Saved on this device'}</Saved>
       )}
-      <Section {...section('Websites')} icon={<PagesIcon />} value={name}>
-        <Websites
-          list={listOf(name, account)}
-          onOpen={onOpen}
-          onRename={async (id, next) => {
-            if (account && id !== HERE && id !== account.open) return account.onRename(id, next)
-            onRename(next)
-            return true
-          }}
-          onEmpty={onEmpty}
-          onSample={onSample}
-        />
-        {!account && <p className="note">A new one replaces this one. Undo brings it back.</p>}
-      </Section>
-      <Section {...section('Design')} icon={<TemplateIcon />}>
-        <Design draws={draws} onTemplate={onTemplate} onLinkLogo={onLinkLogo} />
-      </Section>
+      <Websites
+        list={listOf(name, account)}
+        onOpen={onOpen}
+        onRename={async (id, next) => {
+          if (account && id !== HERE && id !== account.open) return account.onRename(id, next)
+          onRename(next)
+          return true
+        }}
+        onEmpty={onEmpty}
+        onSample={onSample}
+      />
+      {!account && <p className="note">A new one replaces this one. Undo brings it back.</p>}
+    </Popover>
+  )
+}
+
+type AccountProps = { anchor: DOMRect; account: AccountView | null; onClose: () => void }
+
+export function AccountCard({ anchor, account, onClose }: AccountProps) {
+  return (
+    <Popover title="Account" anchor={anchor} width={300} onClose={onClose}>
       {account ? (
-        <Section {...section('Account')} icon={<PersonIcon />}>
-          <Account account={account} />
-        </Section>
+        <Account account={account} />
       ) : (
-        <div className="menu-section">
-          <a className="menu-link" href="/login/">
-            <PersonIcon />
-            Log in or sign up
-          </a>
-        </div>
+        <a className="menu-link" href="/login/">
+          <PersonIcon />
+          Log in or sign up
+        </a>
       )}
     </Popover>
   )
@@ -129,31 +106,6 @@ function Saved({ children }: { children: ReactNode }) {
       <CheckIcon />
       {children}
     </p>
-  )
-}
-
-type SectionProps = {
-  name: string
-  icon: ReactNode
-  value?: string // what it is set to now
-  isOpen: boolean
-  onToggle: () => void
-  children: ReactNode
-}
-
-function Section({ name, icon, value, isOpen, onToggle, children }: SectionProps) {
-  return (
-    <section className="menu-section">
-      <h3>
-        <button type="button" aria-expanded={isOpen} onClick={onToggle}>
-          {icon}
-          {name}
-          <small>{!isOpen && value}</small>
-          <ChevronIcon />
-        </button>
-      </h3>
-      {isOpen && <div className="menu-inside">{children}</div>}
-    </section>
   )
 }
 
@@ -242,22 +194,5 @@ function Account({ account }: { account: AccountView }) {
         </p>
       )}
     </>
-  )
-}
-
-function Design({ draws, onTemplate, onLinkLogo }: Pick<Props, 'draws' | 'onTemplate' | 'onLinkLogo'>) {
-  return (
-    <div className="menu-rows">
-      <button type="button" className="menu-row" onClick={onTemplate}>
-        <TemplateIcon />
-        Template and colors
-      </button>
-      {!draws && (
-        <button type="button" className="menu-row" onClick={onLinkLogo}>
-          <LinkArrowIcon />
-          Link the floating logo
-        </button>
-      )}
-    </div>
   )
 }

@@ -11,6 +11,7 @@ const LOOK = 15_000 // ms between looks at what your other devices did, while th
 export type Connected = {
   sync: Sync
   email: string
+  settle: () => Promise<boolean> // gives the last changes a moment, and tells whether your account has them all
   logOut: () => Promise<void>
   downloadAll: () => Promise<Blob>
   deleteAccount: () => Promise<void>
@@ -36,6 +37,10 @@ export function connect(site: Site, onLoggedOut: () => void): Promise<Connected>
         resolve({
           sync,
           email,
+          settle: async () => {
+            await settle(sync)
+            return !sync.unsent
+          },
           logOut: () => logOut(sync),
           downloadAll: () => downloadAll(sync),
           deleteAccount: () => {

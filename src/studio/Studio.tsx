@@ -27,7 +27,6 @@ import { pickCircled } from './circle'
 import { paletteOf, type Design, type Look } from './designs'
 import { fontReady, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
-import { LinkTo } from './LinkTo'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
 import { useSync } from './useSync'
@@ -45,19 +44,21 @@ import {
   webPages,
   type Site,
 } from './site'
-import { SiteMenu } from './SiteMenu'
+import { AccountCard, WebsitesCard } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
 import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import './studio.css'
 import type { News } from './sync'
-import { fillSlide, redesign, styleReady, type LayoutName } from './templates'
+import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
+import { Tubes, type TubeName } from './Tubes'
 import { Wall } from './Wall'
 import { Website } from './Website'
+import { Zoom } from './Zoom'
 
 const TAP = 8 // page units; a mark smaller than this is a tap
 const NUDGE = 48 // page units
@@ -66,8 +67,8 @@ const PAUSE = 900 // ms after a stroke before the menu and tools return, so they
 
 const NEWS: Record<News, string> = {
   updated: 'Updated from your other device.',
-  both: 'Your other device changed this too, so both are kept. Tap the logo to switch.',
-  added: 'This website is now in your account, next to your others. Tap the logo to switch.',
+  both: 'Your other device changed this too, so both are kept. Tap Websites to switch.',
+  added: 'This website is now in your account, next to your others. Tap Websites to switch.',
 }
 
 /** The whole app: the slide you are drawing, with the tools floating over it. */
@@ -97,7 +98,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const pictureFor = useRef<string | null>(null) // a picture on the slide to replace; null adds a new one
   const lastTap = useRef(-Infinity)
   const [openSlide, setOpenSlide] = useState('')
-  const [siteMenu, setSiteMenu] = useState<DOMRect | null>(null)
+  const [menu, setMenu] = useState<{ name: 'Websites' | 'Account'; anchor: DOMRect } | null>(null)
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -116,7 +117,7 @@ export function Studio({ opened }: { opened: Opened }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const site = work.present
-  const saving = useSaving(opened, site)
+  const [saving, saveNow] = useSaving(opened, site)
   const account = useSync(opened, site, {
     busy: drawing || !!changing || !!pull || !!linking,
     onReplace: (next) => {
@@ -152,7 +153,7 @@ export function Studio({ opened }: { opened: Opened }) {
     [update],
   )
   const closePull = useCallback(() => setPull(null), [])
-  const closeSiteMenu = useCallback(() => setSiteMenu(null), [])
+  const closeMenu = useCallback(() => setMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
   const closeShaping = useCallback(() => setShaping(null), [])
@@ -204,7 +205,8 @@ export function Studio({ opened }: { opened: Opened }) {
     wanted.current = slide.id
   }, [slide.id])
   useLayoutEffect(() => {
-    scroller.current?.scrollTo({ top: 0, behavior: 'instant' })
+    const view = scroller.current!
+    view.scrollTo({ top: 0, left: (view.scrollWidth - view.clientWidth) / 2, behavior: 'instant' })
     if (!trying || wanted.current === shown) return
     // The page only gets its full height after it has been measured, a moment from now.
     let frame = requestAnimationFrame(() => {
@@ -228,7 +230,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [canDelete, removeThing])
 
   // With a keyboard, undo works as in any other app. Renewed every time, so it always knows the latest work.
-  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !shaping && !designing && !siteMenu && !colorAnchor
+  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !shaping && !designing && !menu && !colorAnchor
   useEffect(() => {
     if (!canUndoByKey) return
     const press = (event: KeyboardEvent) => {
@@ -381,6 +383,43 @@ export function Studio({ opened }: { opened: Opened }) {
     update((all) => redesign(all, slide.id, design, sizeOfText), designing?.step)
   }
 
+  /** Colors are for every slide with a template, so that the whole website matches. */
+  function changeColors({ palette, style }: Look) {
+    update((all) => {
+      const fresh = slide.ground === 'empty' && !slide.design
+      const ready = fresh ? changeSlide(all, slide.id, { design: { palette, style, art: 'plain' } }) : all
+      return recolorSite(ready, palette, sizeOfText)
+    }, designing?.step)
+  }
+
+  /** What is in the middle of the screen stays there, and at the top you stay at the top. */
+  function zoomTo(zoom: number) {
+    const view = scroller.current!
+    const sheet = view.querySelector('.page-frame')!
+    const [x, y] = [view.clientWidth / 2, view.scrollTop > 0 ? view.clientHeight / 2 : 0]
+    const before = sheet.getBoundingClientRect()
+    flushSync(() => change({ zoom }))
+    const after = sheet.getBoundingClientRect()
+    const grown = after.width / before.width
+    view.scrollBy({
+      left: after.left + (x - before.left) * grown - x,
+      top: y && after.top + (y - before.top) * grown - y,
+      behavior: 'instant',
+    })
+    // With something chosen there is no movement: its menu would only follow once the slide has landed.
+    if (chosen || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    sheet.animate([{ scale: 1 / grown }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  }
+
+  /** To the home page, once your work is safe. */
+  async function goHome() {
+    const kept = await saveNow()
+    if (account && account.status !== 'saved') setNotice('Saving…')
+    const sent = account ? await account.onLeave() : false
+    if (kept || sent) location.assign('/')
+    else setNotice('Your work could not be saved, so leaving now would lose it.')
+  }
+
   /** Undo or redo, and show the slide where it happened. */
   function step(move: typeof undo) {
     const next = move(work)
@@ -397,13 +436,13 @@ export function Studio({ opened }: { opened: Opened }) {
 
   /** Opens or begins another website, once this one is safe in your account. */
   async function switchTo(change: Promise<boolean>) {
-    setSiteMenu(null)
+    setMenu(null)
     if (!(await change)) setNotice('Your account can’t be reached, so nothing changed. Try again when you’re online.')
   }
 
   function startOver(fresh: Site) {
     if (account) return void switchTo(account.onBegin(fresh))
-    setSiteMenu(null)
+    setMenu(null)
     update(() => fresh)
     open(fresh.slides[0].id)
   }
@@ -438,7 +477,7 @@ export function Studio({ opened }: { opened: Opened }) {
     if (on) choose(null)
   }
 
-  /** Finds what was circled: something you drew, a part of the slide, or the logo. */
+  /** Finds what was circled: something you drew, or a part of the slide. */
   function finishCircle(circled: Point[]) {
     setDrawing(false)
     if (circled.length === 0) return
@@ -529,9 +568,9 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
+    <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}${settings.zoom > 1 ? ' zoomed' : ''}`}>
       {!trying && (
-        <Wall things={site.things} slide={slide.id} height={slide.height} asleep={drawing} born={born} />
+        <Wall things={site.things} slide={slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
@@ -539,7 +578,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <Website key={shown} slides={page} things={site.things} onGo={goTo} />
           ) : (
             <>
-              <PageFrame key={slide.id}>
+              <PageFrame key={slide.id} zoom={settings.zoom}>
                 <Canvas
                   things={things}
                   style={style}
@@ -599,18 +638,6 @@ export function Studio({ opened }: { opened: Opened }) {
         </main>
 
         {!trying && (
-          <button
-            type="button"
-            className="brand glass"
-            aria-label="Your website"
-            data-linked={site.logo ? '' : undefined}
-            onClick={(event) => setSiteMenu(event.currentTarget.getBoundingClientRect())}
-          >
-            <Logo alt="" />
-            {!saving && <span className="unsaved">Not saved</span>}
-          </button>
-        )}
-        {!trying && (
             <SlideStrip
               site={site}
               current={slide.id}
@@ -629,34 +656,39 @@ export function Studio({ opened }: { opened: Opened }) {
         )}
       </Stage>
 
-      {/* The same logo in the finished website. It floats over every page, and goes where you linked it. */}
-      {trying &&
-        (site.logo ? (
-          <LinkTo className="brand glass" goesTo={site.logo} onGo={goTo}>
-            <Logo alt="doodle2code" />
-          </LinkTo>
-        ) : (
-          <div className="brand glass">
-            <Logo alt="doodle2code" />
-          </div>
-        ))}
+      <header>
+        {/* Always the way home, also from the finished website. */}
+        <a
+          className="brand glass"
+          href="/"
+          draggable={false}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return // in a tab of its own
+            event.preventDefault()
+            void goHome()
+          }}
+        >
+          <Logo alt="doodle2code, back to the home page" />
+          {!trying && !saving && <span className="unsaved">Not saved</span>}
+        </a>
 
-      <button type="button" className="try glass" onClick={(event) => {
-          choose(null)
-          circle(false)
-          const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
-          throughCurtain(left + width / 2, top + height / 2, () => flushSync(() => setTrying(!trying)))
-        }}
-      >
-        {trying ? (
-          draws ? 'Keep drawing' : 'Keep editing'
-        ) : (
-          <>
-            <PlayIcon />
-            <span>See website</span>
-          </>
-        )}
-      </button>
+        <button type="button" className="try glass" onClick={(event) => {
+            choose(null)
+            circle(false)
+            const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
+            throughCurtain(left + width / 2, top + height / 2, () => flushSync(() => setTrying(!trying)))
+          }}
+        >
+          {trying ? (
+            draws ? 'Keep drawing' : 'Keep editing'
+          ) : (
+            <>
+              <PlayIcon />
+              <span>See website</span>
+            </>
+          )}
+        </button>
+      </header>
 
       {trying && pages.length > 1 && (
         <nav className="web-pages glass" aria-label="Web pages">
@@ -684,28 +716,34 @@ export function Studio({ opened }: { opened: Opened }) {
 
       {!trying && (
         <>
-          {siteMenu && (
-            <SiteMenu
-              anchor={siteMenu}
+          <Tubes
+            open={designing ? 'Design' : (menu?.name ?? null)}
+            onOpen={(name: TubeName, anchor) => {
+              choose(null)
+              circle(false)
+              if (name === 'Design') openDesigning()
+              else setMenu({ name, anchor })
+            }}
+            onClose={() => {
+              setMenu(null)
+              setDesigning(null)
+            }}
+          />
+          <Zoom zoom={settings.zoom} spot={settings.spot} few={!draws} onZoom={zoomTo} />
+          {menu?.name === 'Websites' && (
+            <WebsitesCard
+              anchor={menu.anchor}
               saving={saving}
               account={account}
-              onOpen={(id) => void switchTo(account!.onOpen(id))}
               name={site.name ?? account?.name ?? 'My website'}
               onRename={(name) => update((all) => ({ ...all, name }))}
-              draws={draws}
-              onTemplate={() => {
-                setSiteMenu(null)
-                openDesigning()
-              }}
-              onLinkLogo={() => {
-                setSiteMenu(null)
-                setLinking({ from: { logo: true }, anchor: anchorFor({ logo: true }), typing: false })
-              }}
+              onOpen={(id) => void switchTo(account!.onOpen(id))}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
-              onClose={closeSiteMenu}
+              onClose={closeMenu}
             />
           )}
+          {menu?.name === 'Account' && <AccountCard anchor={menu.anchor} account={account} onClose={closeMenu} />}
           {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
@@ -770,7 +808,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <LinkLayer
               pull={pull}
               site={site}
-              current={'logo' in pull.from ? null : slide.id}
+              current={slide.id}
               goesTo={linkOf(site, pull.from)}
               onLink={(place) => linkTo(pull.from, place)}
               onWeb={() => {
@@ -820,7 +858,10 @@ export function Studio({ opened }: { opened: Opened }) {
               look={siteLook}
               ownBackground={slide.ground === 'empty'}
               fills={designing.fills !== null}
+              ink={settings}
+              onPresets={(presets) => change({ presets })}
               onPick={pickTemplate}
+              onColors={changeColors}
               onDesign={changeDesign}
               onClose={closeDesigning}
             />
@@ -1024,7 +1065,6 @@ type Designing = { fills: string | null; step: string }
 type Linking = { from: LinkFrom; anchor: DOMRect; typing: boolean }
 
 function describe(site: Site, from: LinkFrom): string {
-  if ('logo' in from) return 'Floating logo'
   if (!('thing' in from)) return from.name
   const thing = site.things.find((t) => t.id === from.thing)
   if (!thing) return 'Link'
@@ -1062,7 +1102,6 @@ function whatYouSee(slide: string): { from: LinkFrom; box: DOMRect }[] {
       from: { thing: Number(e.dataset.thing) },
       box: e.getBoundingClientRect(),
     })),
-    ...all('.stage .brand').map((e) => ({ from: { logo: true } as const, box: e.getBoundingClientRect() })),
   ]
 }
 
@@ -1071,11 +1110,7 @@ const CARD = 330 // px of height that the link card needs
 /** Points the link card at a thing or, when that is too big to sit next to, at its middle. */
 function anchorFor(from: LinkFrom): DOMRect {
   const element = document.querySelector(
-    'logo' in from
-      ? '.stage .brand'
-      : 'thing' in from
-        ? `.canvas [data-thing="${from.thing}"]`
-        : `.canvas [data-part="${from.part}"]`,
+    'thing' in from ? `.canvas [data-thing="${from.thing}"]` : `.canvas [data-part="${from.part}"]`,
   )
   if (!element) return new DOMRect(innerWidth / 2, innerHeight / 3, 0, 0)
   return beside(onScreen(element))
@@ -1098,11 +1133,11 @@ function showPart(id: string, behavior: ScrollBehavior) {
   sheet.closest('.page-scroll')?.scrollTo({ top: part.offsetTop * zoom, behavior })
 }
 
-/** On a phone there is only room for the "d". */
+/** On a phone or an upright iPad there is only room for the "d". The same width as in studio.css. */
 function Logo({ alt }: { alt: string }) {
   return (
     <picture>
-      <source media="(max-width: 599px)" srcSet={icon} />
+      <source media="(max-width: 859px)" srcSet={icon} />
       <img src={logo} alt={alt} />
     </picture>
   )
