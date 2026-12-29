@@ -1,0 +1,133 @@
+# Checks on real devices
+
+What was tried on a real iPad, phone or laptop. An open box still has to be tried there; the automatic tests pass.
+
+**Step 1, ink that feels right, is done.** Checked on a real iPad:
+
+- [x] Ink feels smooth and keeps up with the Pencil
+- [x] Pressing harder makes a thicker line
+- [x] A resting palm never draws and never moves the page
+- [x] A finger scrolls, and the ink stays on its spot
+- [x] Turning the iPad keeps all the ink, in the right place
+
+**Step 3, buttons on a live page, is built** and tested on an iPad. It includes step 2 (shapes) and parts of
+steps 4 and 5 (icons, boxes and color).
+
+- [x] Drawing on the page feels smooth, also in several strokes
+- [x] A drawn button can be named, colored, moved, resized and pressed
+- [x] The tools shrink to a circle, move between corners and open again
+- [x] Every motion runs smoothly
+- [x] Turning the iPad keeps everything in place
+- [x] An arrow links a button to another slide and to a new page
+
+**Slides that save themselves are built** and tested on an iPad:
+
+- [x] Slides can be added, named, moved, copied, pulled taller and deleted
+- [x] See website shows joined slides as one page, and the others as pages of their own
+- [x] Closing Safari and coming back brings everything back
+
+Work is saved in the browser, per device and per web address: a preview link and the live site do not share it, and
+Safari may clear a site's data if you have not opened it for a week.
+
+**Circle to link is built** and tested on an iPad:
+
+- [x] Circling picks the right thing: a drawing, the logo, a heading and a picture
+- [x] Links to a page and to a web address both work in See website
+- [x] The page buttons can be hidden, at the top of See website
+
+**Looks and 3D motion are built** and tested on an iPad:
+
+- [x] Every look is sharp in Safari, and scrolling stays smooth with several of them on a slide
+
+**Your own pictures and words are built** and tested on an iPad:
+
+- [x] A photo from the iPad can be added, moved, resized and linked, and is still there after closing Safari
+- [x] Words can be added, and the sample's words and pictures can be changed
+- [x] Every font shows up in Safari, and the frame fits around the words
+- [x] Size, bold, italic, underline, strikethrough and alignment work, also with the iPad keyboard open
+- [x] Your own font can be added from Files, as a font or a zip, and is still there after closing Safari
+- [x] Both can be deleted: with the bin, with the eraser, or with Remove while you write
+
+**Phones and laptops, without a Pencil, are built** and tested on a real phone, laptop and iPad:
+
+- [x] A phone and a laptop open without drawing tools
+- [x] An iPad still opens with them, and drawing feels the same
+- [x] Tapping the sample's words and pictures changes them, also with the phone's keyboard open
+- [x] Shapes can be added, stretched, colored, linked and turned into buttons
+- [x] Everything is easy to touch on a phone
+
+**The home site is built** and tested on an iPad. It is at `/`, and the drawing app is at `/draw/`:
+
+- [x] The opening and every scene move smoothly on the iPad
+- [x] Drawing on the mosaic with the Pencil works, and a finger scrolls
+- [x] A website that was saved before is still there in `/draw/`
+
+**The drawing page has the look of the home site**, with the shared shapes in `src/mosaic/`. Tested on an iPad:
+
+- [x] Start drawing flows from the home site into the app without a flash
+- [x] Drawing is as quick as before, and the desk steps back while you draw
+- [x] A new drawing pops, and shows up as a tile on the desk
+- [x] The tiles between drawing and See website run smoothly
+- [x] The tools are easy to read on top of the mosaic
+
+**Templates are built**, and are waiting for a test on an iPad, a phone and a laptop:
+
+- [ ] An empty slide offers eight layouts, and drawing over them makes them go away
+- [ ] A template changes its colors, letters, layout and background, and keeps what you changed yourself
+- [ ] A button can be added in twelve styles
+- [ ] The names under the icons make it clear what each one does
+- [ ] Lifting the Pencil after a long line no longer makes the app wait
+- [ ] The guide on the home page is clear to someone who has never designed anything
+
+**Your own colors, the buttons at the top and zoom are live**, and are still waiting for a test on an iPad, a phone and a
+laptop:
+
+- [ ] A PDF from Canva becomes slides, and its words can be changed
+- [ ] A PowerPoint becomes slides too, and its words can be changed
+- [ ] On the home page, every step of the guide opens and closes with its plus
+- [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
+- [ ] The logo always goes to the home page, and your last change is still there when you come back
+- [ ] Pulling a corner of your slide, or tapping minus and plus, zooms without hitches, also with something in 3D on it
+- [ ] Logging in shows a welcome once; the circle with your letter has a section for websites and one for your account
+- [ ] The circle with your letter opens your websites and your account, and Design opens from the row of slides
+- [ ] The row of slides can be dragged to every side, never lies on the tools, and the slide you work on stays in place
+- [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too
+- [ ] Design has every font of the app, and takes your own
+- [ ] On a phone held upright your slides are one small button: tapped it grows into the row, and scrolling makes it small again
+- [ ] Shapes > 3D: add one, turn it by its round arrow, give it another surface, and make it a button that pushes in
+- [ ] Draw something and tap 3D: a circle, a square, a triangle and a shape of your own. Turn it to every side, change its thickness, make it a button, and make it flat again
+- [ ] Tap Words on something in 3D: the words go around a ball, a can, a cube and a drawing of your own, and turn along with Motion > Turn
+- [ ] A button can have its own color for hover and for pressed, and shrinks, lifts, ripples or stays still
+- [ ] In See website, everything you can tap answers to it: buttons, linked words, pictures and drawings
+- [ ] At the thickest line, every color still answers to a tap
+- [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
+- [x] See website > Share turns on a link that opens the website without logging in
+- [ ] Someone who opens that link also sees its photos and fonts
+- [ ] Turning the link off closes the website for them, and turning it on brings the same link back
+- [x] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides
+      of the screen
+- [ ] Minus and plus stay right under the slide, also while you scroll
+- [ ] At 50% you can draw on every slide you see, and the ink lands exactly under the Pencil
+- [ ] A picture of a design from Canva or Figma becomes a slide, and is still there on your other devices
+- [ ] Everything on the home page moves at a calm speed
+
+The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
+
+- They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any
+  of those, and ask visitors first where the law requires it.
+- Run `npm run licenses` after adding or updating a font or library. A test checks it.
+
+**Logging in is live**, at `/login/`, `/signup/`, `/forgot/` and `/reset/`. The home page and the drawing page send you
+to the login page until you are logged in (the small script at the top of both).
+
+- [x] The look is approved
+- [x] There is a place online where people can only reach their own websites, photos and fonts
+- [x] Logging in, signing up and resetting a password really work, with email and with Google
+- [x] Websites, photos and fonts are saved to the account, and work already on a device is added to it
+- [x] People can download and delete their account and everything in it
+- [x] The privacy policy, cookie policy, terms and questions on the home site say what is saved online, with a contact
+      address
+- [x] The preview notice and `noindex` are removed
+- [x] Google has a page about the app that people can read without logging in, as its login asks for: `/about/`
+- [x] Emails are sent by Resend, as the privacy policy says, and reach everyone
+- [ ] Google shows the name Doodle2Code and lets everyone in, not only test users

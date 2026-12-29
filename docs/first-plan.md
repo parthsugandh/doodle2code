@@ -1,0 +1,42 @@
+# The first plan
+
+What Doodle2Code set out to be, before anything was built. It is kept as it was, so some of it turned out differently.
+The [README](../README.md) says what is true now.
+
+## The problem
+
+Website tools and AI builders turn every element into a template shape. An oval button becomes a pill, and a hand-drawn icon becomes a PNG or a stock icon. Doodle2Code keeps your exact stroke and only smooths it.
+
+The angle is "draw to finish what AI made": open a single-file page made by any AI tool and draw over it to add buttons, icons and a logo. Words are bad at that last stretch; one Pencil stroke is not.
+
+Who it's for first: artists, illustrators and small creative brands who want a site that looks hand-made.
+
+## Build steps
+
+This is a part-time project, at about 3 hours a week, so these 8 steps will take longer than 8 weeks. Each step ends with a check on a real iPad.
+
+1. **Ink that feels right:** set up Vite, React and TypeScript, deploy a preview link, and draw with perfect-freehand on a layer over a sample page. Done when drawing feels smooth and a palm never draws.
+2. **Shapes that stay yours:** cleanup, closing and curve fitting into SVG paths, plus the smoothness slider, with a test page of raw and smoothed strokes side by side. Done when 20 test shapes keep their character.
+3. **Buttons on a live page:** the iframe page, the element picker, drawn buttons with typed labels and links, and select, move, resize, delete and undo. Done when three drawn buttons on a page can be clicked.
+4. **Icons, logos and boxes:** stroke grouping, perfect-freehand outlines as inline SVG, a logo element and section backgrounds. Done when a hand-drawn icon stays crisp at 4 times the size.
+   **Arrows and gestures** come with this step: draw an arrow from a button to where it should go, on this page
+   or another one, and use Pencil gestures on a thing to add effects such as hover. Done when two pages are
+   linked by an arrow and one button has a hover effect made with a gesture.
+5. **Color and palette:** color picker tied to the palette, CSS variables, recoloring, scheme suggestions and a contrast warning. Done when one palette change recolors every element using it.
+6. **Code out and AI-made pages in:** HTML and CSS generator, ZIP export, copy code, autosave, and importing a single HTML file. Done when an exported ZIP looks the same in desktop Chrome as in the app.
+7. **Polish and one standout touch:** scribble over an element to delete it, a bug-fixing pass on the iPad, and optional AI alt text. Done when someone new can build a small page unaided.
+8. **Demo and first users:** build one real page, record a demo video, and show it to 5 artists or small creative brands. Done when the video is up and their feedback is written down.
+
+If time runs short, cut the AI alt text and the scribble gesture first, never the export.
+
+## Later (v2)
+
+- Native iPad app
+- The back end: forms, saved data, accounts and payments, set up without drawing or code
+- Accounts and cloud sync
+- Push to GitHub
+- Drawing a phone layout (v1 places elements absolutely, so pages don't reflow on phones)
+- Learning your stroke style
+- Templates and stock assets
+- A pen tool
+- AI generation of layouts
