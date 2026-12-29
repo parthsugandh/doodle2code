@@ -195,14 +195,14 @@ Before it goes live:
 
 - [x] The look is approved
 - [x] There is a place online where people can only reach their own websites, photos and fonts
-- [ ] Logging in, signing up and resetting a password really work, with email and with Google
+- [x] Logging in, signing up and resetting a password really work, with email and with Google
 - [x] Websites, photos and fonts are saved to the account, and work already on a device is added to it
 - [x] People can download and delete their account and everything in it
 - [x] The privacy policy, cookie policy, terms and questions on the home site say what is saved online, with a contact
       address
 - [x] The preview notice and `noindex` are removed
 - [x] Google has a page about the app that people can read without logging in, as its login asks for: `/about/`
-- [ ] Emails are sent by Resend, as the privacy policy says, and reach everyone
+- [x] Emails are sent by Resend, as the privacy policy says, and reach everyone
 - [ ] Google shows the name Doodle2Code and lets everyone in, not only test users
 
 What comes next, in order:
