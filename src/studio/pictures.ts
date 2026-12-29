@@ -10,6 +10,7 @@ let opened: ReturnType<typeof createStore> | undefined
 
 const LARGEST = 2048 // px; sharp on any iPad, and still quick to load
 const LIGHT = 1_500_000 // bytes; a drawing or logo smaller than this is kept exactly as it is
+const MOST_PIXELS = 12_000_000 // more than this, and an iPad cannot redraw it
 const DAY = 86_400_000
 
 const shown = new Map<string, Promise<string | null>>()
@@ -60,7 +61,7 @@ export function usePicture(name: string): string | null | undefined {
 export type Added = { file: string; width: number; height: number; saved: boolean }
 
 /** Gets a picture ready for the web and keeps it on this device. Fails if it is not a picture. */
-export async function addPicture(file: Blob): Promise<Added> {
+export async function addPicture(file: Blob, use: 'photo' | 'page' = 'photo'): Promise<Added> {
   const original = URL.createObjectURL(file)
   try {
     const image = new Image()
@@ -68,7 +69,7 @@ export async function addPicture(file: Blob): Promise<Added> {
     await image.decode()
     // Some drawings have no size of their own.
     const [width, height] = [image.naturalWidth || 600, image.naturalHeight || 600]
-    const ready = keepsAsIs(file, width, height) ? file : await redraw(image, file.type, width, height)
+    const ready = keepsAsIs(file, width, height) ? file : await redraw(image, file.type, width, height, use)
     const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     shown.set(name, Promise.resolve(URL.createObjectURL(ready)))
     const saved = await set(name, ready, store()).then(
@@ -88,19 +89,30 @@ export function keepsAsIs({ type, size }: Blob, width: number, height: number) {
   return type === 'image/png' && Math.max(width, height) <= LARGEST
 }
 
-function redraw(image: HTMLImageElement, type: string, width: number, height: number): Promise<Blob> {
-  const scale = Math.min(1, LARGEST / Math.max(width, height))
+/** How much smaller a picture is kept. A whole page can be very tall, and its words have to stay readable. */
+export function shrinkBy(width: number, height: number, use: 'photo' | 'page') {
+  if (use === 'photo') return Math.min(1, LARGEST / Math.max(width, height))
+  return Math.min(1, LARGEST / width, Math.sqrt(MOST_PIXELS / (width * height)))
+}
+
+function redraw(image: HTMLImageElement, type: string, width: number, height: number, use: 'photo' | 'page'): Promise<Blob> {
+  const scale = shrinkBy(width, height, use)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
-  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const pen = canvas.getContext('2d')!
+  if (use === 'page') {
+    pen.fillStyle = '#fff'
+    pen.fillRect(0, 0, canvas.width, canvas.height)
+  }
+  pen.drawImage(image, 0, 0, canvas.width, canvas.height)
   // A photo has no see-through parts, so it can be a much smaller file.
-  const photo = /jpe?g|hei[cf]/.test(type)
+  const photo = use === 'page' || /jpe?g|hei[cf]/.test(type)
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not redraw this picture'))),
       photo ? 'image/jpeg' : 'image/png',
-      0.86,
+      use === 'page' ? 0.92 : 0.86,
     ),
   )
 }

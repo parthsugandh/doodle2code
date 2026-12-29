@@ -66,25 +66,3 @@ export function restingPlace(spot: Spot, screen: Size): [x: number, y: number] {
   if (isUpright(spot)) return [x, (header + screen.height - 12) / 2]
   return [x, spot.startsWith('top') ? header + THICK / 2 : screen.height - near]
 }
-
-const ZOOM = { width: 128, height: 40 } // the same as in studio.css
-const HANDLE = { width: 78, height: 62 } // half of "Pull for more room" in the middle under the slide, and all of its height
-
-/** Where the zoom goes: under the slide, at its right corner. It never leaves the screen or touches the tools. */
-export function zoomPlace(slide: { right: number; bottom: number }, spot: Spot, screen: Size, few: boolean) {
-  const most = screen.width - ZOOM.width - 12
-  const beside = Math.max(slide.right - ZOOM.width, screen.width / 2 + HANDLE.width)
-  // Without room next to the handle, it goes under that.
-  const [left, under] = beside > most ? [Math.min(slide.right - ZOOM.width, most), HANDLE.height] : [beside, 0]
-  const lowest = screen.height - GAP - ZOOM.height
-  const top = Math.max(headerFor(screen.width), Math.min(slide.bottom + 14 + under, lowest))
-  const tools = sizeAt(spot, screen, false, few)
-  const [x, y] = restingPlace(spot, screen)
-  const [right, high] = [x + tools.width / 2 + 8, y - tools.height / 2 - 8 - ZOOM.height]
-  const meet =
-    left < right && left + ZOOM.width > x - tools.width / 2 - 8 && top > high && top < y + tools.height / 2 + 8
-  if (!meet) return { left, top }
-  if (isUpright(spot) && x > screen.width / 2) return { left: x - tools.width / 2 - 8 - ZOOM.width, top }
-  if (right <= most) return { left: right, top: Math.min(lowest, Math.max(top, y - ZOOM.height / 2)) }
-  return { left, top: spot.startsWith('top') ? y + tools.height / 2 + 8 : high }
-}

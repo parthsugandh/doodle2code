@@ -8,12 +8,18 @@ export function zoomNear(zoom: number): number {
   return Math.abs(kept - 1) < CATCH ? 1 : Math.round(kept * 1000) / 1000
 }
 
-/**
- * The zoom after pulling the corner of a slide this far. The slide lies in the middle and grows
- * to both sides, so its corner moves half as much: that way it stays under your finger.
- */
-export function pulledZoom(from: { zoom: number; width: number; height: number }, dx: number, dy: number): number {
-  const [across, down] = [0.5, (0.5 * from.height) / from.width] // how the corner moves when it gets 1px wider
+export type Pull = {
+  zoom: number
+  width: number
+  height: number
+  across: number // how much this corner moves when the slide gets 1px wider
+  down: number // and when it gets 1px taller
+}
+
+/** The zoom after pulling the corner of a slide this far, so that it stays under your finger. */
+export function pulledZoom(from: Pull, dx: number, dy: number): number {
+  const across = from.across
+  const down = (from.down * from.height) / from.width
   const wider = (dx * across + dy * down) / (across ** 2 + down ** 2)
   return zoomNear(from.zoom * (1 + wider / from.width))
 }

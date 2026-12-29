@@ -156,3 +156,4 @@ export const EraserTool = () => (
 )
 export const MinusIcon = () => <Icon><path d="M6 12h12" /></Icon>
 export const PlusIcon = () => <Icon><path d="M6 12h12M12 6v12" /></Icon>
+export const ResizeIcon = () => <Icon><path d="M7 7l10 10M7 12.500V7h5.500M17 11.500V17h-5.500" /></Icon>

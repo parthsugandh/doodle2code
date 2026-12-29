@@ -1,11 +1,17 @@
 import { expect, it } from 'vitest'
 import { pulledZoom, stepped, zoomNear } from './pullZoom'
 
-const slide = { zoom: 1, width: 1000, height: 700 }
+const slide = { zoom: 1, width: 1000, height: 700, across: 0.5, down: 0.5 }
 
 it('keeps the corner under your finger', () => {
   expect(pulledZoom(slide, -100, -70)).toBe(0.8) // 200 narrower, half of it at this side
   expect(pulledZoom(slide, 50, 35)).toBe(1.1)
+})
+
+it('works from every corner, also when the slide only grows down', () => {
+  expect(pulledZoom({ ...slide, across: -0.5, down: -0.5 }, -50, -35)).toBe(1.1)
+  expect(pulledZoom({ ...slide, down: 1 }, 50, 70)).toBe(1.1)
+  expect(pulledZoom({ ...slide, down: 0 }, 50, 0)).toBe(1.1)
 })
 
 it('stops at the smallest and the biggest size', () => {

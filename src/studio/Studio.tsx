@@ -29,26 +29,32 @@ import { fontReady, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
-import { useGlide } from './useGlide'
+import { useGlide, type Hold } from './useGlide'
 import { useSync } from './useSync'
 import { useSettings, ZOOM, type Tool } from './settings'
 import {
+  addBackdrops,
   addSlide,
+  type Backdrop,
   changeSlide,
   copySlide,
   EMPTY_SITE,
+  isFree,
   moveSlide,
   removeSlide,
   SAMPLE_SITE,
+  type Site,
   slideToShow,
   stretchSlide,
   webPages,
-  type Site,
 } from './site'
 import { AccountCard, WebsitesCard } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
 import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
+import { Board, Cell } from './Board'
+import { Corners } from './Corners'
+import { headerFor } from './dock'
 import './studio.css'
 import type { News } from './sync'
 import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
@@ -96,6 +102,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [notice, setNotice] = useState('')
   const writing = useRef(0) // goes up when you finish writing, so that undo never goes back further
   const pictureInput = useRef<HTMLInputElement>(null)
+  const templateInput = useRef<HTMLInputElement>(null)
   const pictureFor = useRef<string | null>(null) // a picture on the slide to replace; null adds a new one
   const lastTap = useRef(-Infinity)
   const [openSlide, setOpenSlide] = useState('')
@@ -107,6 +114,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const scroller = useRef<HTMLElement>(null)
   const glide = useGlide(settings.zoom, useCallback(() => scroller.current!, []))
   const { gliding } = glide
+  const [desk, setDesk] = useState('') // the slide the wall around it was made for
   // The header makes room while you scroll down. Straight on the page, so scrolling never waits for React.
   useEffect(() => {
     const page = scroller.current!
@@ -140,6 +148,9 @@ export function Studio({ opened }: { opened: Opened }) {
     () => site.things.filter((t) => t.slide === slide.id),
     [site.things, slide.id],
   )
+  // Zoomed out, the other slides lie around it, and you can work on any of them.
+  const many = glide.zoom < 1 && site.slides.length > 1
+  const onDesk = many ? site.slides : [slide]
   const pages = useMemo(() => webPages(site.slides), [site.slides])
   const page = pages.find((p) => p.includes(slide)) ?? pages[0]
   const chosen = things.find((t) => t.id === chosenId)
@@ -187,11 +198,12 @@ export function Studio({ opened }: { opened: Opened }) {
     (id: string) => {
       choose(null)
       setOpenSlide(id)
+      if (!many) setDesk(id)
       // A later slide comes in from the right, an earlier one from the left.
       const [from, to] = [slide.id, id].map((one) => site.slides.findIndex((s) => s.id === one))
       scroller.current?.style.setProperty('--come', `${to === from ? 0 : to === -1 || to > from ? 1 : -1}`)
     },
-    [site.slides, slide.id],
+    [site.slides, slide.id, many],
   )
 
   /** As a visitor: scrolls to a slide on this web page, or opens the page it is on. */
@@ -211,6 +223,8 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [slide.id])
   useLayoutEffect(() => {
     const view = scroller.current!
+    const cell = view.querySelector('.board.many .cell.open')
+    if (cell) return comeInSight(view, cell)
     view.scrollTo({ top: 0, behavior: 'instant' })
     if (!trying || wanted.current === shown) return
     // The page only gets its full height after it has been measured, a moment from now.
@@ -323,7 +337,7 @@ export function Studio({ opened }: { opened: Opened }) {
   /** Without a Pencil to circle it, a part of the slide gets its link from the card you change it with. */
   function linkPart(changed: string) {
     const [part] = changed.split('/') // the name of a mug belongs to that mug
-    const name = document.querySelector<HTMLElement>(`.canvas [data-part="${part}"]`)?.dataset.name ?? 'Link'
+    const name = document.querySelector<HTMLElement>(`.cell.open [data-part="${part}"]`)?.dataset.name ?? 'Link'
     const from = { slide: slide.id, part, name }
     setChanging(null)
     setLinking({ from, anchor: anchorFor(from), typing: false })
@@ -336,6 +350,8 @@ export function Studio({ opened }: { opened: Opened }) {
     pictureFor.current = part
     pictureInput.current?.click()
   }
+
+  const askForTemplate = useCallback(() => templateInput.current?.click(), [])
 
   async function takePicture(file: File) {
     const part = pictureFor.current
@@ -357,19 +373,24 @@ export function Studio({ opened }: { opened: Opened }) {
     }
   }
 
-  const isBlank = slide.ground === 'empty' && !slide.design && things.length === 0
+  const isBlank = !slide.design && isFree(site, slide.id)
   // A new slide follows the ones you already gave a template.
   const siteLook = useMemo<Look | null>(() => {
     const design = site.slides.findLast((s) => s.design)?.design
     return design ? { palette: design.palette, style: design.style } : null
   }, [site.slides])
 
+  // The ones you brought yourself, each of them once, to use again.
+  const ownTemplates = useMemo(
+    () => site.slides.filter((s, i, all) => s.backdrop && all.findIndex((other) => other.backdrop === s.backdrop) === i),
+    [site.slides],
+  )
+
   function openDesigning() {
     choose(null)
     circle(false)
     setAdding(null)
-    const free = slide.ground === 'empty' && things.length === 0
-    setDesigning({ fills: free ? slide.id : null, step: `design ${(designs.current += 1)}` })
+    setDesigning({ fills: isFree(site, slide.id) ? slide.id : null, step: `design ${(designs.current += 1)}` })
   }
 
   /** Puts a template on this slide while it is still free, and on a new one otherwise. */
@@ -383,9 +404,33 @@ export function Studio({ opened }: { opened: Opened }) {
     setDesigning({ fills: id, step })
   }
 
+  /** Your own templates, made in Canva, Figma or anything else, and given as pictures. */
+  async function takeTemplates(files: File[]) {
+    try {
+      const pages = await Promise.all(files.map((file) => addPicture(file, 'page')))
+      if (pages.some((page) => !page.saved)) setNotice('This device has no room to save that template. It will be gone when you leave.')
+      putTemplates(pages)
+    } catch {
+      setNotice('That file could not be opened. Export your template as a PNG, JPG or SVG, and try again.')
+    }
+  }
+
+  function putTemplates(pages: Backdrop[]) {
+    const step = designing?.step ?? `design ${(designs.current += 1)}`
+    const added = addBackdrops(site, slide.id, pages)
+    if (added.site === site) return setNotice('There is no room for more slides.')
+    update(() => added.site, step)
+    if (added.id !== slide.id) open(added.id)
+    setDesigning(null)
+  }
+
   async function changeDesign(design: Design) {
     await styleReady(design)
-    update((all) => redesign(all, slide.id, design, sizeOfText), designing?.step)
+    update((all) => {
+      const other = design.art !== slide.design?.art // another background takes the place of your own template
+      const ready = other ? changeSlide(all, slide.id, { backdrop: undefined }) : all
+      return redesign(ready, slide.id, design, sizeOfText)
+    }, designing?.step)
   }
 
   /** Colors are for every slide with a template, so that the whole website matches. */
@@ -397,9 +442,9 @@ export function Studio({ opened }: { opened: Opened }) {
     }, designing?.step)
   }
 
-  function zoomTo(zoom: number, held?: boolean) {
+  function zoomTo(zoom: number, hold?: Hold) {
     change({ zoom })
-    glide.glideTo(zoom, held)
+    glide.glideTo(zoom, hold)
   }
 
   /** To the home page, once your work is safe. */
@@ -472,10 +517,13 @@ export function Studio({ opened }: { opened: Opened }) {
   function finishCircle(circled: Point[]) {
     setDrawing(false)
     if (circled.length === 0) return
-    const found = pickCircled(circled, whatYouSee(slide.id))
+    const found = pickCircled(circled, whatYouSee())
     setMissed(!found)
     if (!found) return
     setCircling(false)
+    const { from } = found
+    const on = 'thing' in from ? site.things.find((t) => t.id === from.thing)?.slide : from.slide
+    if (on) setOpenSlide(on)
     setLinking({ from: found.from, anchor: anchorFor(found.from), typing: false })
   }
 
@@ -540,6 +588,7 @@ export function Studio({ opened }: { opened: Opened }) {
     if (sizeOf(points.map((p) => [p[0], p[1]])) < TAP) {
       if (isBlank) {
         const under = document.elementFromPoint(...toScreen([x, y]))
+        if (under?.closest('.starter .own-template')) return templateInput.current?.click()
         const template = under?.closest<HTMLElement>('.starter [data-template]')?.dataset.template
         if (template) return pickTemplate(template as LayoutName, siteLook)
       }
@@ -561,70 +610,100 @@ export function Studio({ opened }: { opened: Opened }) {
   return (
     <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
-        <Wall things={site.things} slide={slide.id} height={slide.height} zoom={glide.rested} asleep={drawing} born={born} />
+        <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={glide.rested} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
           {trying ? (
             <Website key={shown} slides={page} things={site.things} onGo={goTo} />
           ) : (
-            <>
-              <PageFrame key={slide.id} zoom={glide.zoom / ZOOM.most}>
-                <Canvas
-                  things={things}
-                  style={style}
-                  eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
-                  onStart={startDrawing}
-                  onStroke={finishStroke}
-                  onErased={(left) => {
-                    stopDrawing()
-                    setThings(left)
-                  }}
-                >
-                  {(shown) => (
-                    <>
-                      <SlideGround
-                        ground={slide.ground}
-                        height={slide.height}
-                        design={slide.design}
-                        links={slide.links}
-                        words={slide.words}
-                        pictures={slide.pictures}
-                        onTap={tapSlide}
-                      />
-                      {isBlank && (
-                        <Starter
-                          look={siteLook}
-                          asleep={drawing}
-                          draws={draws}
-                          onPick={(layout) => pickTemplate(layout, siteLook)}
-                        />
+            <Board many={many}>
+              {onDesk.map((one) => {
+                const isOpen = one === slide
+                const blank = !one.design && isFree(site, one.id)
+                return (
+                  <Cell
+                    key={one.id}
+                    slide={one.id}
+                    open={isOpen}
+                    many={many}
+                    width={glide.zoom / ZOOM.most}
+                    onOpen={() => {
+                      choose(null)
+                      setOpenSlide(one.id)
+                    }}
+                  >
+                    <PageFrame
+                      zoom={glide.zoom / ZOOM.most}
+                      corners={isOpen && <Corners zoom={settings.zoom} onZoom={zoomTo} />}
+                    >
+                      <Canvas
+                        things={isOpen ? things : site.things.filter((t) => t.slide === one.id)}
+                        style={style}
+                        eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
+                        onStart={startDrawing}
+                        onStroke={finishStroke}
+                        onErased={(left) => {
+                          stopDrawing()
+                          setThings(left)
+                        }}
+                      >
+                        {(shown) => (
+                          <>
+                            <SlideGround
+                              ground={one.ground}
+                              height={one.height}
+                              design={one.design}
+                              backdrop={one.backdrop}
+                              links={one.links}
+                              words={one.words}
+                              pictures={one.pictures}
+                              onTap={tapSlide}
+                            />
+                            {blank && (
+                              <Starter
+                                look={siteLook}
+                                asleep={drawing}
+                                draws={draws}
+                                onPick={(layout) => pickTemplate(layout, siteLook)}
+                                onOwn={askForTemplate}
+                              />
+                            )}
+                            {shown.map((thing) => (
+                              <ThingView
+                                key={thing.id}
+                                thing={thing}
+                                chosen={thing.id === chosenId && tool === 'pencil' && !circling}
+                                drawing={thing.id === chosenId && drawing}
+                                trying={false}
+                                onChoose={chooseThing}
+                                onChange={changeThing}
+                                linkName={linkName(site, thing.goesTo)}
+                                onGo={goTo}
+                                onPull={setPull}
+                              />
+                            ))}
+                          </>
+                        )}
+                      </Canvas>
+                    </PageFrame>
+                    <div className="under">
+                      {isOpen ? (
+                        <>
+                          <StretchHandle
+                            height={one.height}
+                            onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
+                          />
+                          <Zoom zoom={settings.zoom} onZoom={zoomTo} />
+                        </>
+                      ) : (
+                        <p className="slide-name">{one.name || 'Untitled'}</p>
                       )}
-                      {shown.map((thing) => (
-                        <ThingView
-                          key={thing.id}
-                          thing={thing}
-                          chosen={thing.id === chosenId && tool === 'pencil' && !circling}
-                          drawing={thing.id === chosenId && drawing}
-                          trying={false}
-                          onChoose={chooseThing}
-                          onChange={changeThing}
-                          linkName={linkName(site, thing.goesTo)}
-                          onGo={goTo}
-                          onPull={setPull}
-                        />
-                      ))}
-                    </>
-                  )}
-                </Canvas>
-              </PageFrame>
-              <StretchHandle
-                height={slide.height}
-                onStretch={(height, gesture) =>
-                  update((all) => stretchSlide(all, slide.id, height), gesture)
-                }
-              />
-            </>
+                    </div>
+                  </Cell>
+                )
+              })}
+            </Board>
           )}
         </main>
 
@@ -720,7 +799,6 @@ export function Studio({ opened }: { opened: Opened }) {
               setDesigning(null)
             }}
           />
-          <Zoom zoom={settings.zoom} spot={settings.spot} few={!draws} onZoom={zoomTo} />
           {menu?.name === 'Websites' && (
             <WebsitesCard
               anchor={menu.anchor}
@@ -852,6 +930,9 @@ export function Studio({ opened }: { opened: Opened }) {
               ink={settings}
               onPresets={(presets) => change({ presets })}
               onPick={pickTemplate}
+              own={ownTemplates}
+              onOwn={askForTemplate}
+              onReuse={(one) => putTemplates([{ file: one.backdrop!, width: 1024, height: one.height }])}
               onColors={changeColors}
               onDesign={changeDesign}
               onClose={closeDesigning}
@@ -984,6 +1065,19 @@ export function Studio({ opened }: { opened: Opened }) {
               if (file) takePicture(file)
             }}
           />
+          <input
+            ref={templateInput}
+            className="template-input"
+            type="file"
+            accept="image/*,.svg"
+            multiple
+            hidden
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])]
+              event.target.value = ''
+              if (files.length > 0) void takeTemplates(files)
+            }}
+          />
           {colorAnchor && (
             <ColorPicker
               title="Ink"
@@ -1009,17 +1103,20 @@ type Changing = { anchor: DOMRect } & (
   | { part: string; kind: 'words' | 'picture'; name: string; words: string }
 )
 
-/** The words or picture of the sample under a spot on the screen. */
+/** The words or picture of the sample under a spot on the screen, or else the nearest one. */
 function changeableAt(x: number, y: number) {
-  const slack = 6 // px; a finger is not that precise
-  return [...document.querySelectorAll<HTMLElement>('.canvas [data-change]')].findLast((part) => {
+  const reach = Math.min(24, 6 / canvasOnScreen().zoom) // px; words on a small slide are hard to hit
+  let nearest: { part: HTMLElement; away: number } | undefined
+  for (const part of document.querySelectorAll<HTMLElement>('.cell.open .canvas [data-change]')) {
     const { left, right, top, bottom } = onScreen(part)
-    return x > left - slack && x < right + slack && y > top - slack && y < bottom + slack
-  })
+    const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom))
+    if (away <= Math.min(reach, nearest?.away ?? reach)) nearest = { part, away }
+  }
+  return nearest?.part
 }
 
 function canvasOnScreen() {
-  const canvas = document.querySelector<HTMLElement>('.canvas')!
+  const canvas = document.querySelector<HTMLElement>('.cell.open .canvas')!
   const { left, top, width } = canvas.getBoundingClientRect()
   return { left, top, zoom: width / canvas.offsetWidth }
 }
@@ -1079,13 +1176,13 @@ function isUnder(box: DOMRect, picture: DOMRect) {
 }
 
 /** Everything you can circle, and where it is on the screen. What lies on top comes last. */
-function whatYouSee(slide: string): { from: LinkFrom; box: DOMRect }[] {
+function whatYouSee(): { from: LinkFrom; box: DOMRect }[] {
   const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
   const inFront = all('.canvas .thing-icon:has(.photo)').map((e) => e.getBoundingClientRect())
   return [
     ...all('.canvas [data-part]')
       .map((e) => ({
-        from: { slide, part: e.dataset.part!, name: e.dataset.name! },
+        from: { slide: e.closest<HTMLElement>('.cell')!.dataset.slide!, part: e.dataset.part!, name: e.dataset.name! },
         box: onScreen(e),
       }))
       .filter(({ box }) => !inFront.some((picture) => isUnder(box, picture))),
@@ -1101,7 +1198,7 @@ const CARD = 330 // px of height that the link card needs
 /** Points the link card at a thing or, when that is too big to sit next to, at its middle. */
 function anchorFor(from: LinkFrom): DOMRect {
   const element = document.querySelector(
-    'thing' in from ? `.canvas [data-thing="${from.thing}"]` : `.canvas [data-part="${from.part}"]`,
+    'thing' in from ? `.canvas [data-thing="${from.thing}"]` : `[data-slide="${from.slide}"] [data-part="${from.part}"]`,
   )
   if (!element) return new DOMRect(innerWidth / 2, innerHeight / 3, 0, 0)
   return beside(onScreen(element))
@@ -1113,6 +1210,14 @@ function beside(box: DOMRect, need = CARD): DOMRect {
   if (fits) return box
   const middle = Math.max(80, Math.min(box.top + box.height / 2, innerHeight - 80))
   return new DOMRect(box.left + box.width / 2, middle, 0, 0)
+}
+
+/** Scrolls to a slide on the desk, unless you already see all of it, or as much as fits. */
+function comeInSight(view: HTMLElement, cell: Element) {
+  const { top, bottom } = cell.getBoundingClientRect()
+  const [from, to] = [headerFor(innerWidth), innerHeight - 110] // clear of the tools
+  const by = top < from || bottom - top > to - from ? top - from : Math.max(0, bottom - to)
+  if (Math.abs(by) > 1) view.scrollBy({ top: by, behavior: 'smooth' })
 }
 
 /** Goes by the layout, not by what is on screen, because the page may still be sliding in. */

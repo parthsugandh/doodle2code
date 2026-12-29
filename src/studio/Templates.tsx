@@ -14,6 +14,7 @@ import {
   type PaletteName,
   type StyleName,
 } from './designs'
+import { PlusIcon } from './icons'
 import { sizeOfText } from './measure'
 import { nameOf, threeOf, type Three } from './ownColors'
 import { SLIDE_HEIGHT, type Slide } from './site'
@@ -21,9 +22,14 @@ import { SlidePicture } from './SlidePicture'
 import { LAYOUT_NAMES, LAYOUTS, makeLayout, styleReady, type LayoutName } from './templates'
 import type { Thing } from './things'
 
+const NO_THINGS: Thing[] = []
+
 type PicturesProps = {
   look: Look | null // null: every template in its own colors and letters
   onPick: (layout: LayoutName) => void
+  onOwn: () => void // brings a template of your own
+  own?: Slide[] // the ones you brought before
+  onReuse?: (slide: Slide) => void
 }
 
 const slideWith = (design: Design): Slide => ({
@@ -36,7 +42,7 @@ const slideWith = (design: Design): Slide => ({
 })
 
 /** Every template, as a small picture of the slide you get. */
-function TemplatePictures({ look, onPick }: PicturesProps) {
+function TemplatePictures({ look, onPick, onOwn, own = [], onReuse }: PicturesProps) {
   const [made, setMade] = useState<{ name: LayoutName; slide: Slide; things: Thing[] }[]>([])
 
   useEffect(() => {
@@ -60,6 +66,21 @@ function TemplatePictures({ look, onPick }: PicturesProps) {
 
   return (
     <div className="templates">
+      <button type="button" className="own-template" onClick={onOwn}>
+        <PlusIcon />
+        <span>
+          Your own template
+          <small>PNG, JPG or SVG from Canva, Figma or anywhere</small>
+        </span>
+      </button>
+      {own.map((slide, i) => (
+        <button key={slide.backdrop} type="button" onClick={() => onReuse?.(slide)}>
+          <span className="template-picture">
+            <SlidePicture slide={slide} things={NO_THINGS} />
+          </span>
+          Yours{own.length > 1 && ` ${i + 1}`}
+        </button>
+      ))}
       {LAYOUT_NAMES.map((name) => {
         const picture = made.find((m) => m.name === name)
         return (
@@ -99,6 +120,9 @@ type CardProps = {
   ink: { presets: string[]; recent: string[] } // colors to choose from
   onPresets: (presets: string[]) => void
   onPick: (layout: LayoutName, look: Look | null) => void
+  own: Slide[]
+  onOwn: () => void
+  onReuse: (slide: Slide) => void
   onColors: (look: Look) => void // for the whole website
   onDesign: (design: Design) => void // for this slide
   onClose: () => void
@@ -108,7 +132,7 @@ const TABS = { layout: 'Layout', background: 'Background' }
 
 /** Everything about how a slide is set up: colors, letters, layout and background. */
 export function TemplatesCard(props: CardProps) {
-  const { design, look: first, ownBackground, fills, ink, onPresets, onPick, onColors, onDesign, onClose } = props
+  const { design, look: first, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const [look, setLook] = useState(first)
   const now = design ?? look
@@ -186,7 +210,7 @@ export function TemplatesCard(props: CardProps) {
       ) : (
         <>
           {!fills && <p className="note">Your slide stays as it is. The template goes on a new one.</p>}
-          <TemplatePictures look={calmLook} onPick={(layout) => onPick(layout, look)} />
+          <TemplatePictures look={calmLook} onPick={(layout) => onPick(layout, look)} own={own} onOwn={onOwn} onReuse={onReuse} />
         </>
       )}
     </Popover>
@@ -267,8 +291,6 @@ function OwnColors({ palette, ink, onPresets, onChange }: OwnColorsProps) {
 
 const pick = (from: Three, parts: (keyof Three)[]): Partial<Three> =>
   Object.fromEntries(parts.map((part) => [part, from[part]]))
-
-const NO_THINGS: Thing[] = []
 
 function Background({ design, art }: { design: Design; art: ArtName }) {
   const slide = useMemo(() => slideWith({ ...design, art }), [design, art])

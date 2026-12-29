@@ -2,20 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createLine } from '../draw/drawing'
 import { setLink } from './links'
 import { isSite } from './saved'
-import {
-  addSlide,
-  changeSlide,
-  copySlide,
-  EMPTY_SITE,
-  moveSlide,
-  removeSlide,
-  renewNames,
-  SAMPLE_SITE,
-  slideToShow,
-  stretchSlide,
-  webPages,
-  type Site,
-} from './site'
+import { addSlide, changeSlide, copySlide, EMPTY_SITE, moveSlide, removeSlide, renewNames, SAMPLE_SITE, slideToShow, stretchSlide, webPages, type Site, addBackdrops, isFree, picturesIn } from './site'
 import { createThing, idsAfter } from './things'
 
 const ink = { color: '#000', size: 6, thinning: 0 }
@@ -120,5 +107,24 @@ describe('saved work', () => {
     idsAfter([{ ...button, id: 5000, strokes: [stroke] }])
     expect(createThing([], 'smooth').id).toBe(5001)
     expect(createLine('M0 0 L9 9', ink).id).toBe(9001)
+  })
+})
+
+describe('your own templates', () => {
+  const page = { file: 'one', width: 1440, height: 900 }
+
+  it('fill a free slide, in their own shape', () => {
+    const { site, id } = addBackdrops(EMPTY_SITE, 'slide-1', [page])
+    expect(id).toBe('slide-1')
+    expect(site.slides).toHaveLength(1)
+    expect(site.slides[0]).toMatchObject({ backdrop: 'one', height: 640 })
+    expect(isFree(site, 'slide-1')).toBe(false)
+    expect(picturesIn(site)).toEqual(new Set(['one']))
+  })
+
+  it('go on new slides, in order, when there is something already', () => {
+    const { site, id } = addBackdrops(SAMPLE_SITE, 'slide-1', [page, { ...page, file: 'two' }])
+    expect(site.slides.map((s) => s.backdrop)).toEqual([undefined, 'one', 'two', undefined, undefined, undefined])
+    expect(id).toBe(site.slides[1].id)
   })
 })

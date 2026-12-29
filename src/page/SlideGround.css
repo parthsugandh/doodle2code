@@ -11,6 +11,16 @@
   background: #eef1f4;
 }
 
+/* Your own template, as wide as the slide. Pulled taller, the slide goes on under it. */
+.ground > .backdrop {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  background: none;
+  pointer-events: none;
+}
+
 .ground > .slide-art {
   display: block;
   min-height: 0;

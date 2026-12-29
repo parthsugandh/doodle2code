@@ -33,6 +33,7 @@ type Props = {
   ground: PagePart | 'empty'
   height: number
   design?: Design
+  backdrop?: string // your own template instead
   links?: Record<string, string>
   words?: Record<string, string> // instead of the sample's own
   pictures?: Record<string, string>
@@ -42,7 +43,7 @@ type Props = {
 
 /** What a slide shows before you draw on it: nothing, the background of its template, or a part of the sample website. */
 export const SlideGround = memo(function SlideGround(props: Props) {
-  const { ground, height, design, links, words, pictures, onTap, onGo } = props
+  const { ground, height, design, backdrop, links, words, pictures, onTap, onGo } = props
   /** Marks a part you can circle, and makes it a real link in the finished website. */
   const part = (id: string, name: string) => ({
     'data-part': id,
@@ -76,7 +77,8 @@ export const SlideGround = memo(function SlideGround(props: Props) {
       style={{ '--height': `${height}px`, background: design && paletteOf(design).paper } as CSSProperties}
       onClick={(event) => onTap?.(event.clientX, event.clientY)}
     >
-      {ground === 'empty' && design && <SlideArt design={design} height={height} />}
+      {backdrop && <Photo className="backdrop" file={backdrop} about="" />}
+      {ground === 'empty' && design && !backdrop && <SlideArt design={design} height={height} />}
 
       {ground === 'top' && (
         <header className="sample-hero">

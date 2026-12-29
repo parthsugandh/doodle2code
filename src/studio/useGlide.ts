@@ -4,9 +4,12 @@ import { flushSync } from 'react-dom'
 const CALM = 90 // ms; a bigger number is slower
 const HELD = 16 // while your finger is on it, only the trembling goes
 
+/** Which edge of the slide stays where on the screen, as far as the page can scroll. */
+export type Hold = { side: 'top' | 'bottom'; y: number; held?: boolean }
+
 /**
- * Lets the slide grow and shrink smoothly towards the zoom you chose. What is halfway down
- * the screen stays there, and at the top you stay at the top.
+ * Lets the slide grow and shrink smoothly towards the zoom you chose. The buttons under it stay
+ * where they are when there is something to scroll, or else the page would push them off the screen.
  */
 export function useGlide(goal: number, view: () => HTMLElement) {
   const [zoom, setZoom] = useState(goal)
@@ -17,18 +20,17 @@ export function useGlide(goal: number, view: () => HTMLElement) {
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   const calm = useRef(CALM)
+  const spot = useRef<Hold>({ side: 'top', y: 0 })
 
   const glideTo = useCallback(
-    (next: number, held = false) => {
+    (next: number, hold?: Hold) => {
+      const sheet = () => view().querySelector('.cell.open .page-frame')!
       target.current = next
-      calm.current = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : held ? HELD : CALM
+      // Tapped again while it is still on its way: hold on to the same place.
+      if (hold || !frame.current) spot.current = hold ?? { side: 'bottom', y: sheet().getBoundingClientRect().bottom }
+      calm.current = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : hold?.held ? HELD : CALM
       if (frame.current) return // on its way already
       const page = view()
-      const sheet = page.querySelector('.page-frame')!
-      const y = page.scrollTop > 0 ? page.clientHeight / 2 : 0
-      const first = sheet.getBoundingClientRect()
-      // Which spot of the slide has to stay there. Always measured from this one, so nothing drifts.
-      const down = (y - first.top) / first.width
       let last = performance.now()
 
       const step = (time: number) => {
@@ -41,8 +43,8 @@ export function useGlide(goal: number, view: () => HTMLElement) {
           setZoom(now.current)
           if (done) setRested(now.current)
         })
-        const box = sheet.getBoundingClientRect()
-        if (y) page.scrollBy({ top: box.top + down * box.width - y, behavior: 'instant' })
+        const { side, y } = spot.current
+        page.scrollBy({ top: sheet().getBoundingClientRect()[side] - y, behavior: 'instant' })
         frame.current = done ? 0 : requestAnimationFrame(step)
       }
       frame.current = requestAnimationFrame(step)

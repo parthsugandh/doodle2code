@@ -60,13 +60,66 @@
   flex: none;
 }
 
-/* With room to spare, the slide lies in the middle of it. */
-.studio:not(.trying) .page-frame {
-  margin-top: auto;
+/* With room to spare, the slides lie in the middle of it. */
+.board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px var(--around);
+  align-items: flex-start;
+  justify-content: center;
+  margin: auto 0;
 }
 
-.studio:not(.trying) .stretch {
-  margin-bottom: auto;
+.cell {
+  position: relative; /* Board measures from here */
+  flex: none;
+}
+
+.cell.open {
+  z-index: 1; /* what is under it may be wider than the slide */
+}
+
+.studio .page-frame {
+  position: relative; /* for its corners */
+}
+
+.many .cell:not(.open) {
+  cursor: pointer;
+}
+
+.studio .many .cell.open .page-frame {
+  box-shadow:
+    0 0 0 3px var(--blue),
+    0 14px 44px #14161c24;
+}
+
+.slide-name {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Between other slides there is only room for its grip. */
+.many .stretch-words {
+  display: none;
+}
+
+.studio .many .stretch {
+  align-content: center;
+  height: 47px;
+  padding: 0 16px;
+}
+
+.many .stretch-grip {
+  width: 40px;
 }
 
 .studio:not(.trying) .canvas > .ground {
@@ -284,39 +337,106 @@ a.brand:active {
   scale: 0.93;
 }
 
-/* How big you see your slide */
-.zoom {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 4;
+/* Under your slide: more room, and how big you see it. It moves along with the slide. */
+.under {
   display: flex;
-  width: 128px;
-  height: 40px;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: var(--line);
-  cursor: nwse-resize;
-  touch-action: none; /* pulling it never scrolls the page */
-  transition:
-    opacity 0.25s,
-    scale 0.35s var(--spring);
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: center;
+  height: 47px;
+  margin-top: 14px;
 }
 
-.zoom.held {
-  scale: 1.06;
+.zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 136px;
+  height: 47px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--line);
+}
+
+.zoom-again {
+  position: absolute;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  touch-action: manipulation;
+}
+
+/* The arrows on the corners of your slide */
+.corner {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -31px; /* the arrow is right on the corner, and most of the room to hold it is outside */
+  touch-action: none; /* pulling it never scrolls the page */
+}
+
+.corner.top {
+  top: 0;
+  align-items: end;
+}
+
+.corner.bottom {
+  bottom: 0;
+  align-items: start;
+}
+
+.corner.left {
+  left: 0;
+  justify-items: end;
+}
+
+.corner.right {
+  right: 0;
+  justify-items: start;
+}
+
+.corner:is(.top.left, .bottom.right) {
+  cursor: nwse-resize;
+}
+
+.corner:is(.top.right, .bottom.left) {
+  cursor: nesw-resize;
+}
+
+.corner .icon {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--line);
+  stroke-width: 2.2;
+  transition: scale 0.35s var(--spring);
+}
+
+.corner:is(.top.right, .bottom.left) .icon {
+  rotate: 90deg;
+}
+
+.corner:active .icon {
+  scale: 1.25;
 }
 
 .studio .zoom button {
   display: grid;
   flex: 1;
   place-items: center;
-  height: 40px;
-  border-radius: 20px;
+  height: 100%;
+  border-radius: 24px;
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  touch-action: none;
+  touch-action: manipulation; /* tapping twice never zooms the screen itself */
   transition: scale 0.35s var(--spring);
 }
 
@@ -333,7 +453,7 @@ a.brand:active {
   opacity: 0.25;
 }
 
-.studio.inking .zoom {
+.studio.inking :is(.zoom, .corner) {
   opacity: 0.25;
   pointer-events: none;
 }
@@ -1225,8 +1345,13 @@ a.brand:active {
     animation: appear 0.25s;
   }
 
-  .page-frame {
+  .trying .page-frame,
+  [data-comes='alone'] .page-frame {
     animation: open-page 0.55s cubic-bezier(0.2, 1.2, 0.35, 1);
+  }
+
+  [data-comes='around'] .page-frame {
+    animation: arrive 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .popover {
@@ -1851,7 +1976,6 @@ a.brand:active {
   display: grid;
   gap: 8px;
   justify-items: center;
-  margin: 14px auto 0;
   padding: 9px 22px 10px;
   border-radius: 24px;
   background: #fff;
@@ -2686,6 +2810,33 @@ a.menu-row {
   text-align: center;
 }
 
+/* Bringing your own is as easy to find as the ready-made ones. */
+.studio .templates .own-template {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 8px 18px;
+  border: 2px dashed #b9bfce;
+  border-radius: 18px;
+  text-align: left;
+}
+
+.own-template small {
+  display: block;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .studio .templates .own-template:hover {
+    border-color: var(--ink);
+  }
+}
+
 .template-picture {
   position: relative;
   display: block;
@@ -2756,6 +2907,12 @@ a.menu-row {
   gap: 18px 16px;
   justify-content: center;
   margin-top: clamp(12px, 3vw, 28px);
+}
+
+.studio .starter .own-template {
+  order: 1; /* under the ready-made ones, where there is room */
+  justify-self: center;
+  margin-top: 6px;
 }
 
 /* Without room for the names of the tubes, only their icons. Their names are still there for VoiceOver. */
@@ -2844,6 +3001,23 @@ a.menu-row {
     overflow-x: auto;
     scrollbar-width: none;
     touch-action: pan-x;
+  }
+
+  .studio .starter .own-template {
+    order: -1;
+    flex: none;
+    flex-direction: column;
+    gap: 4px;
+    width: 148px;
+    height: 104px;
+    margin: 0;
+    padding: 6px;
+    text-align: center;
+  }
+
+  .starter .own-template small {
+    font-size: 11px;
+    line-height: 1.25;
   }
 
   .templates {

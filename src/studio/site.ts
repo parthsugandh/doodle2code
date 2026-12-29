@@ -13,6 +13,7 @@ export type Slide = {
   ground: PagePart | 'empty' // what is on it before you draw
   height: number // in page units; it can always be pulled taller
   starts: boolean // always true for the first slide
+  backdrop?: string // your own template: a picture that fills the slide
   design?: Design // colors and background, on a slide that was empty
   links?: Record<string, string> // from parts that were already on it, by the part's name
   words?: Record<string, string> // yours, instead of the ones that were already on it
@@ -28,7 +29,7 @@ export type Site = {
 /** Every picture of your own that the website shows. */
 export function picturesIn({ slides, things }: Site): Set<string> {
   return new Set([
-    ...slides.flatMap((s) => Object.values(s.pictures ?? {})),
+    ...slides.flatMap((s) => [...Object.values(s.pictures ?? {}), ...(s.backdrop ? [s.backdrop] : [])]),
     ...things.flatMap((t) => (t.content?.type === 'picture' ? [t.content.file] : [])),
   ])
 }
@@ -36,6 +37,7 @@ export function picturesIn({ slides, things }: Site): Set<string> {
 export const MOST_SLIDES = 24
 export const SLIDE_HEIGHT = 720 // about one iPad screen
 const SHORTEST = 360
+const PAGE_WIDTH = 1024 // the same as in PageFrame
 
 export const SAMPLE_SITE: Site = {
   slides: (Object.keys(PAGE_PARTS) as PagePart[]).map((ground, i) => ({
@@ -142,6 +144,29 @@ export function moveSlide(site: Site, id: string, to: number): Site {
 
 export function changeSlide(site: Site, id: string, change: Partial<Slide>): Site {
   return { ...site, slides: site.slides.map((s) => (s.id === id ? { ...s, ...change } : s)) }
+}
+
+/** Whether there is nothing on a slide yet, so that a template can go on it. */
+export const isFree = ({ slides, things }: Site, id: string) => {
+  const slide = slides.find((s) => s.id === id)
+  return slide?.ground === 'empty' && !slide.backdrop && !things.some((t) => t.slide === id)
+}
+
+export type Backdrop = { file: string; width: number; height: number }
+
+/** Puts your own templates on slides: the first on this one while it is still free, each of the others on a new one. */
+export function addBackdrops(site: Site, id: string, backdrops: Backdrop[]): { site: Site; id: string } {
+  let now = { site, id }
+  let first = id
+  for (const [i, { file, width, height }] of backdrops.entries()) {
+    const free = i === 0 && isFree(site, id)
+    if (!free && now.site.slides.length >= MOST_SLIDES) break
+    if (!free) now = addSlide(now.site, now.id)
+    if (i === 0) first = now.id
+    const tall = Math.max(SHORTEST, Math.round((PAGE_WIDTH * height) / width))
+    now = { ...now, site: changeSlide(now.site, now.id, { backdrop: file, height: tall, design: undefined }) }
+  }
+  return { site: now.site, id: first }
 }
 
 /** Pulls a slide taller or shorter, but never so short that it cuts off what you drew. */

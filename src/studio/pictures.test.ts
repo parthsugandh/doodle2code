@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isStale, keepsAsIs } from './pictures'
+import { isStale, keepsAsIs, shrinkBy } from './pictures'
 import { copySlide, picturesIn, SAMPLE_SITE } from './site'
 import { createContent } from './things'
 
@@ -30,4 +30,11 @@ describe('pictures', () => {
     expect(copied.slides[1].pictures).toEqual({ pot: 'b' })
     expect(copied.things).toHaveLength(2)
   })
+})
+
+it('keeps the words on a tall page readable', () => {
+  expect(shrinkBy(1440, 5000, 'photo')).toBeCloseTo(0.41, 2)
+  expect(shrinkBy(1440, 5000, 'page')).toBe(1)
+  expect(shrinkBy(4096, 2000, 'page')).toBe(0.5)
+  expect(2000 * 20_000 * shrinkBy(2000, 20_000, 'page') ** 2).toBeCloseTo(12_000_000, -2)
 })

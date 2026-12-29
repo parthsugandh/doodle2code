@@ -1,5 +1,11 @@
 .page-frame {
   margin-inline: auto;
+}
+
+/* Cuts the sheet off at its sides, but not the corners that lie on it. */
+.sheet-edge {
+  height: 100%;
+  border-radius: inherit;
   /* Clip, unlike hidden, can never be scrolled by accident. Handles may hang off the bottom. */
   overflow: clip visible;
 }
