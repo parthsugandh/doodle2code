@@ -44,7 +44,7 @@ const onScreen = () => {
   const { top, bottom } = root.getBoundingClientRect()
   return !isPaused() && !document.hidden && bottom > 0 && top < innerHeight
 }
-if (!still) setInterval(() => onScreen() && nextLook(), 1500)
+if (!still) setInterval(() => onScreen() && nextLook(), 2600)
 
 function layout() {
   stops = stack.map((card) => parseFloat(getComputedStyle(card).top))

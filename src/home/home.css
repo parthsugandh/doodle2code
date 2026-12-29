@@ -249,7 +249,7 @@ h1 span {
   max-width: 26em;
 }
 #stage {
-  height: 300vh;
+  height: 380vh;
 }
 .pin {
   position: sticky;
@@ -292,7 +292,7 @@ h1 span {
   display: block;
 }
 .tile.pop > span {
-  animation: pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1);
+  animation: pop 0.8s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 .page {
   position: absolute;
@@ -412,7 +412,7 @@ h1 span {
   transition-duration: 0.35s;
 }
 #why {
-  height: 240vh;
+  height: 310vh;
 }
 #why .pin {
   display: flex;
@@ -485,7 +485,7 @@ h1 span {
   opacity: var(--o, 0.14);
 }
 #buttons {
-  height: 260vh;
+  height: 340vh;
 }
 #buttons .pin {
   will-change: clip-path;
@@ -528,7 +528,7 @@ h1 span {
   overflow: visible;
 }
 #scribble {
-  height: 230vh;
+  height: 300vh;
   background: var(--ink);
 }
 #scribble .pin {
@@ -944,7 +944,7 @@ h1 span {
   height: 100%;
 }
 #finale {
-  height: 300vh;
+  height: 360vh;
 }
 #dots {
   position: absolute;
@@ -1015,7 +1015,7 @@ h1 span {
   }
 }
 #plan {
-  height: 280vh;
+  height: 360vh;
 }
 #plan .pin {
   text-align: center;
@@ -1188,7 +1188,7 @@ details p {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
-  animation: trace 3.6s ease-in-out infinite;
+  animation: trace 5s ease-in-out infinite;
 }
 @keyframes trace {
   0% {
@@ -1225,13 +1225,13 @@ nav .cta {
   transform-origin: center;
 }
 .wob {
-  animation: wob 0.9s ease-in-out infinite alternate;
+  animation: wob 1.5s ease-in-out infinite alternate;
 }
 .spin {
-  animation: turn 4s cubic-bezier(0.75, 0, 0.25, 1) infinite;
+  animation: turn 6.5s cubic-bezier(0.75, 0, 0.25, 1) infinite;
 }
 .bob {
-  animation: bob 1s cubic-bezier(0.4, 0, 0.3, 1) infinite alternate;
+  animation: bob 1.7s cubic-bezier(0.4, 0, 0.3, 1) infinite alternate;
 }
 @keyframes wob {
   from {

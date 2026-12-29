@@ -5,6 +5,7 @@ import { COLOR, SHAPE_NAMES, SHAPES } from '../shapes'
 type Body = { el: SVGSVGElement; r: number; x: number; y: number; vx: number; vy: number; turn: number }
 
 const FALL = 0.5
+const PACE = 1000 / 48 // milliseconds for one step, so that it looks the same on fast and slow screens
 const DRAG = 0.985
 const TOUCH = 0.92 // the shapes are not round, so they may sit a little closer
 const REACH = 46 // how close a finger pushes
@@ -14,7 +15,9 @@ const COLORS = [blue, sun, rose, mint, ink, white]
 const root = find('#pile')
 const bodies: Body[] = []
 let finger: [number, number] | null = null
-let resting = 0 // frames in a row in which nothing moved
+let owed = 0 // milliseconds that have passed since the last step
+let before = 0
+let resting = 0 // steps in a row in which nothing moved
 
 root.addEventListener('pointermove', (e) => {
   const box = root.getBoundingClientRect()
@@ -105,14 +108,21 @@ function separate(a: Body, b: Body, bounce: boolean) {
   b.vy -= closing * uy * 0.6
 }
 
-function draw() {
+function draw(now: number) {
+  owed = Math.min(3 * PACE, owed + now - before) // after a break it goes on where it was
+  before = now
   if (!bodies.length) {
     if (root.getBoundingClientRect().top > innerHeight * 0.7) return false
     pourIn()
     if (still) for (let i = 0; i < 500; i++) step()
   } else if (resting > 30 || (still && !finger)) return false
-  if (!still || finger) step()
-  for (const b of bodies) b.el.style.transform = `translate(${b.x - b.r}px,${b.y - b.r}px) rotate(${b.turn}deg)`
+  for (; owed >= PACE; owed -= PACE) step()
+  const ahead = owed / PACE // between two steps, so that it stays smooth
+  for (const b of bodies) {
+    const on = Math.hypot(b.vx, b.vy) > 1.5 ? ahead : 0 // what lies still stays still
+    const [x, y] = [b.x - b.r + b.vx * on, b.y - b.r + b.vy * on]
+    b.el.style.transform = `translate(${x}px,${y}px) rotate(${b.turn}deg)`
+  }
   return !still
 }
 

@@ -163,8 +163,8 @@ export function startMosaic() {
   }
   nextWord()
   const resting = () => !isPaused() && !document.hidden && scrollY < innerHeight && part < 0.05
-  setInterval(() => resting() && nextWord(), 2300)
-  setInterval(() => resting() && performance.now() - born > 2200 && change(pick(tiles)), 620)
+  setInterval(() => resting() && nextWord(), 3400)
+  setInterval(() => resting() && performance.now() - born > 2200 && change(pick(tiles)), 1500)
 }
 
 // Drawing on the mosaic. What you drew takes the place of the tile below it.
