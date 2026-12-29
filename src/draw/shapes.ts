@@ -114,3 +114,19 @@ export function outlineOf(info: ShapeInfo): string {
 
 // Working out a curve takes a while and it is needed often, but a shape never changes: it gets replaced.
 const outlines = new WeakMap<ShapeInfo, string>()
+
+/** Makes a drawing wider or narrower than it is tall. The lines keep their own thickness. */
+export function squeeze(strokes: DrawnStroke[], across: number, down: number): DrawnStroke[] {
+  const own = ([x, y, force]: InkPoint): InkPoint => [x * across, y * down, force]
+  return strokes.map((stroke) => {
+    const points = stroke.points.map(own)
+    if (stroke.shape) {
+      const drawn = stroke.shape.drawn.map(own)
+      const read = readShape(drawn)
+      if (!read) return stroke
+      return { ...redrawShape({ ...stroke.shape, drawn, read, perfect: perfectShape(read) }, stroke), id: stroke.id }
+    }
+    if (!stroke.isLine) return { ...createStroke(points, stroke), id: stroke.id }
+    return { ...stroke, points, path: `M${points.map(([x, y]) => `${x} ${y}`).join(' L')}` }
+  })
+}

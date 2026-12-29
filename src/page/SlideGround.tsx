@@ -37,13 +37,15 @@ type Props = {
   links?: Record<string, string>
   words?: Record<string, string> // instead of the sample's own
   pictures?: Record<string, string>
+  phone?: boolean // a narrow slide, where the sample's parts go below each other
+  added?: ReactNode // there, what you put on the sample gets a place between its own parts
   onTap?: (x: number, y: number) => void // only while you make the website; where on the screen
   onGo?: (slide: string) => void // only in the finished website, where links work
 }
 
 /** What a slide shows before you draw on it: nothing, the background of its template, or a part of the sample website. */
 export const SlideGround = memo(function SlideGround(props: Props) {
-  const { ground, height, design, backdrop, links, words, pictures, onTap, onGo } = props
+  const { ground, height, design, backdrop, links, words, pictures, phone, added, onTap, onGo } = props
   /** Marks a part you can circle, and makes it a real link in the finished website. */
   const part = (id: string, name: string) => ({
     'data-part': id,
@@ -73,12 +75,12 @@ export const SlideGround = memo(function SlideGround(props: Props) {
   }
   return (
     <div
-      className="ground"
+      className={phone ? 'ground on-phone' : 'ground'}
       style={{ '--height': `${height}px`, background: design && paletteOf(design).paper } as CSSProperties}
       onClick={(event) => onTap?.(event.clientX, event.clientY)}
     >
       {backdrop && <Photo className="backdrop" file={backdrop} about="" />}
-      {ground === 'empty' && design && !backdrop && <SlideArt design={design} height={height} />}
+      {ground === 'empty' && design && !backdrop && <SlideArt design={design} height={height} phone={phone} />}
 
       {ground === 'top' && (
         <header className="sample-hero">
@@ -91,6 +93,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
           <p className="sample-lead" {...part('lead', 'Text')} {...change('lead', 'Text')}>
             {linked('lead', say('lead', 'Strategy, design and development from one experienced team.'))}
           </p>
+          {added}
           <div className="hero-picture" {...part('pot', 'Picture')} {...change('pot', 'Picture', 'picture')}>
             {linked('pot', picture('pot', say('title', ''), <Tower />))}
           </div>
@@ -118,6 +121,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
               </li>
             ))}
           </ul>
+          {added}
         </section>
       )}
 
@@ -135,6 +139,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
               ),
             )}
           </p>
+          {added}
         </section>
       )}
 
@@ -146,6 +151,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
           <p {...part('text', 'Text')} {...change('text', 'Text')}>
             {linked('text', say('text', 'Tell us about your project. We reply within one working day.'))}
           </p>
+          {added}
         </section>
       )}
     </div>

@@ -19,6 +19,7 @@ export type Slide = {
   links?: Record<string, string> // from parts that were already on it, by the part's name
   words?: Record<string, string> // yours, instead of the ones that were already on it
   pictures?: Record<string, string> // yours too; empty when you took the picture away
+  asDrawn?: boolean // on a phone it stays as you drew it, instead of being rearranged
 }
 export type Site = {
   name?: string // once you give it one

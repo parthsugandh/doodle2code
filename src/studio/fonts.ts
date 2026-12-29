@@ -157,9 +157,21 @@ export function fontStyle(words: WordStyle): CSSProperties {
   }
 }
 
-/** Waits until the letters are there, because only then can they be measured. */
-export async function fontReady(words: WordStyle & { text: string }) {
+type Written = WordStyle & { text: string }
+
+const askedFor = (words: WordStyle) => {
   const { fontFamily, fontWeight, fontStyle: slant = 'normal' } = fontStyle(words)
-  // Offline, it goes on with the font that the browser shows instead.
-  await document.fonts.load(`${slant} ${fontWeight} 20px ${fontFamily}`, words.text || 'a').catch(() => {})
+  return `${slant} ${fontWeight} 20px ${fontFamily}`
 }
+
+/** Waits until the letters are there, because only then can they be measured. */
+export async function fontReady(words: Written) {
+  // Offline, it goes on with the font that the browser shows instead.
+  await document.fonts.load(askedFor(words), words.text || 'a').catch(() => {})
+}
+
+/** All the words that you added yourself, for their fonts. */
+export const fontsOf = (things: { content?: { type: 'picture' } | ({ type: 'text' } & Written) }[]): Written[] =>
+  things.flatMap(({ content }) => (content?.type === 'text' ? [content] : []))
+export const fontsReady = (all: Written[]) => Promise.all(all.map(fontReady))
+export const haveFonts = (all: Written[]) => all.every((words) => document.fonts.check(askedFor(words), words.text || 'a'))

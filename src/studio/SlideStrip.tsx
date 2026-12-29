@@ -369,6 +369,18 @@ function SlideMenu({ slide, anchor, beside, onClose, ...props }: MenuProps) {
           </p>
         </>
       )}
+      {!slide.backdrop && (
+        <button
+          type="button"
+          className="menu-row"
+          role="switch"
+          aria-checked={!slide.asDrawn}
+          onClick={() => props.onChange(slide.id, { asDrawn: slide.asDrawn ? undefined : true })}
+        >
+          Rearrange on phones
+          <span className="switch" />
+        </button>
+      )}
       <div className="menu-rows">
         {row('Move earlier', () => props.onMove(slide.id, at - 1), at === 0)}
         {row('Move later', () => props.onMove(slide.id, at + 1), at === slides.length - 1)}

@@ -111,6 +111,13 @@ laptop:
 - [ ] A picture of a design from Canva or Figma becomes a slide, and is still there on your other devices
 - [ ] Everything on the home page moves at a calm speed
 
+**The phone layout is built**, and is waiting for a test on an iPad and a phone:
+
+- [ ] A shared link on a phone shows one column with words you can read, and nothing sticks out at the side
+- [ ] Drawings, ink on photos and circled words are still in one piece there
+- [ ] The phone button in See website shows the same on an iPad or a laptop
+- [ ] With "Rearrange on phones" off, a slide stays exactly as drawn
+
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
 - They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { wayDown } from '../page/wayDown'
 import { Logo } from '../studio/Logo'
+import { useNarrow } from '../studio/hands'
 import { showPart } from '../studio/showPart'
 import { webPages, type Site } from '../studio/site'
 import '../studio/studio.css'
@@ -14,6 +15,7 @@ export function Visit({ site }: { site: Site }) {
   const [spot, setSpot] = useState<Spot>(() => ({ slide: location.hash.slice(1), smooth: false }))
   const page = pages.find((slides) => slides.some((slide) => slide.id === spot.slide)) ?? pages[0]
   const scroller = useRef<HTMLElement>(null)
+  const phone = useNarrow()
 
   const goTo = useCallback((slide: string) => {
     history.pushState(null, '', `#${slide}`) // so that the back button works, as on any website
@@ -56,7 +58,7 @@ export function Visit({ site }: { site: Site }) {
   return (
     <div className="studio trying visit">
       <main ref={scroller} className="page-scroll">
-        <Website key={first} slides={page} things={site.things} onGo={goTo} />
+        <Website key={first} slides={page} things={site.things} phone={phone} onGo={goTo} />
       </main>
       <header>
         <a className="brand glass" href="/" draggable={false}>

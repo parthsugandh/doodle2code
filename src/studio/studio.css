@@ -198,6 +198,49 @@
   isolation: isolate;
 }
 
+/* A slide that stays as you drew it, on a phone */
+.as-drawn {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+/* What you put on the sample website, between its own parts */
+.added {
+  position: relative;
+  z-index: 1;
+}
+
+.on-phone + .thing .photo,
+.on-phone ~ .thing .photo,
+.added .photo {
+  object-fit: cover; /* a photo with words on it gets the size of those words */
+}
+
+/* See website, the way it looks on a phone: the page itself becomes one. */
+.as-phone .stage {
+  background: #dfe2ea;
+}
+
+.as-phone .page-scroll {
+  position: absolute;
+  inset: 76px 0 20px;
+  box-sizing: border-box;
+  width: 390px;
+  height: auto;
+  max-height: 844px;
+  margin: auto;
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 9px #14161c,
+    0 30px 70px -10px #14161c59;
+  scrollbar-width: none;
+}
+
+.as-phone .slide .ground,
+.as-phone .page-frame {
+  border-radius: 0;
+}
+
 .stage {
   position: absolute;
   inset: 0;
@@ -295,6 +338,7 @@
 .brand,
 .account,
 .share,
+.see-phone,
 .try {
   position: absolute;
   top: 16px;
@@ -370,8 +414,20 @@ a.brand:active {
   width: 44px;
 }
 
-.share:active {
+.studio .see-phone {
+  right: 212px;
+  justify-content: center;
+  width: 44px;
+}
+
+.share:active,
+.see-phone:active {
   scale: 0.9;
+}
+
+.studio .see-phone[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
 }
 
 .studio .share[aria-expanded='true'] {
@@ -627,14 +683,14 @@ a.brand:active {
   --header-away: 0 -130px; /* its shadow too */
 }
 
-.studio :is(.brand, .account, .share, .try, .web-pages, .strip-mover.at-top) {
+.studio :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
   transition:
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.4s var(--spring),
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(:has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .try, .web-pages, .strip-mover.at-top):not(
+.studio[data-down]:not(.as-phone, :has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
@@ -654,7 +710,7 @@ a.brand:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio :is(.brand, .account, .share, .try, .web-pages, .strip-mover.at-top) {
+  .studio :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
     transition: none;
   }
 }
@@ -2575,7 +2631,7 @@ a.brand:active {
   z-index: 5;
   display: flex;
   box-sizing: border-box;
-  max-width: calc(100% - 406px);
+  max-width: calc(100% - 458px);
   height: 44px;
   padding: 4px;
   overflow-x: auto;

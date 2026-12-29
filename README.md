@@ -54,19 +54,19 @@ get words, pictures and ready-made shapes instead.
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Share | A link that opens your latest version for anyone, without logging in. They can look and tap, not change it. You can turn it off, and the same link comes back when you turn it on again. |
+| On phones | The website rearranges itself for a small screen: columns go below each other and words stay easy to read. What belongs together, such as ink on a photo, moves as one piece. The phone button in See website shows it on a bigger screen, and a switch in a slide's menu keeps that slide exactly as drawn. |
 | Websites and account | Behind the circle with your letter are two sections. Opening one closes the other, and Back closes both. |
 
 ## What comes next
 
-1. A layout for phones
-2. Downloading the website's code: a ZIP with `index.html` and `styles.css`, or copy it
-3. Publishing on an address of your own, with backups and older versions, a title and preview picture, and your own logo
+1. Downloading the website's code: a ZIP with `index.html` and `styles.css`, or copy it
+2. Publishing on an address of your own, with backups and older versions, a title and preview picture, and your own logo
    instead of doodle2code's
-4. Drawing tools that are still missing: colors for the whole website with a warning when text is hard to read, choosing
+3. Drawing tools that are still missing: colors for the whole website with a warning when text is hard to read, choosing
    what sits in front or behind, scribbling over something to delete it, and handwriting that becomes text
-5. More templates, opening a website you already have, Pencil gestures, and movement between slides
-6. Texture, and 3D models from a file
-7. The back end: forms, accounts and payments, set up with simple choices instead of drawing. Also two people drawing on
+4. More templates, opening a website you already have, Pencil gestures, and movement between slides
+5. Texture, and 3D models from a file
+6. The back end: forms, accounts and payments, set up with simple choices instead of drawing. Also two people drawing on
    the same website, and maybe an app.
 
 ## Built with

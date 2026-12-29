@@ -10,8 +10,8 @@ import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
-import { isNarrow, isTablet, thisScreen } from './hands'
+import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { isNarrow, isTablet, thisScreen, useNarrow } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import type { PdfPage } from './pdf'
 import { addPicture, keepNew, type Added } from './pictures'
@@ -105,6 +105,9 @@ export function Studio({ opened }: { opened: Opened }) {
   const [chosenId, choose] = useState<number | null>(null)
   const [drawing, setDrawing] = useState(false)
   const [trying, setTrying] = useState(false)
+  const narrow = useNarrow()
+  const [onPhone, setOnPhone] = useState(false) // See website, the way it looks on a phone
+  const asPhone = trying && onPhone && !narrow
   const [pull, setPull] = useState<Pull | null>(null)
   const [circling, setCircling] = useState(false)
   const [missed, setMissed] = useState(false)
@@ -275,7 +278,7 @@ export function Studio({ opened }: { opened: Opened }) {
       frame = requestAnimationFrame(() => showPart(wanted.current, 'instant'))
     })
     return () => cancelAnimationFrame(frame)
-  }, [shown, trying])
+  }, [shown, trying, asPhone])
 
   // With a keyboard, Backspace does the same as the bin.
   const canDelete = chosen && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
@@ -685,14 +688,14 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
+    <div className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
           {trying ? (
-            <Website key={shown} slides={page} things={site.things} onGo={goTo} />
+            <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} onGo={goTo} />
           ) : (
             <Board many={many} small={glide.many > 2}>
               {ready.map((one) => {
@@ -844,6 +847,18 @@ export function Studio({ opened }: { opened: Opened }) {
             }}
           >
             {account?.initial || <PersonIcon />}
+          </button>
+        )}
+
+        {trying && !narrow && (
+          <button
+            type="button"
+            className="see-phone glass"
+            aria-label="See it on a phone"
+            aria-pressed={asPhone}
+            onClick={() => setOnPhone(!onPhone)}
+          >
+            <PhoneIcon />
           </button>
         )}
 

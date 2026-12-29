@@ -193,3 +193,77 @@
   content: attr(data-empty);
   opacity: 0.35;
 }
+
+/* The sample website on a phone: one part below the other. */
+.on-phone.ground {
+  font-size: 17px;
+}
+
+.on-phone > .sample-hero {
+  padding: 84px 24px 0; /* below the buttons that float at the top */
+}
+
+.on-phone .sample-brand {
+  margin-bottom: 44px;
+  font-size: 19px;
+}
+
+.on-phone h1 {
+  max-width: none;
+  margin-bottom: 16px;
+  font-size: 44px;
+}
+
+.on-phone .sample-lead {
+  font-size: 18px;
+}
+
+.on-phone .hero-picture {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 82%;
+  margin: 36px auto 0;
+}
+
+.on-phone .hero-picture svg {
+  margin-bottom: 0;
+}
+
+.on-phone .hero-picture:empty,
+.on-phone :is(h1, h2, h3, p):empty {
+  display: none;
+}
+
+.on-phone > section {
+  padding: 64px 24px 56px;
+}
+
+.on-phone h2 {
+  margin-bottom: 18px;
+  font-size: 34px;
+}
+
+.on-phone > section > p {
+  font-size: 18px;
+}
+
+.on-phone .sample-pieces {
+  grid-template-columns: 1fr;
+  gap: 32px;
+  margin-top: 24px;
+}
+
+.on-phone .sample-pieces :is(svg, .photo) {
+  height: 320px;
+  margin-bottom: 14px;
+}
+
+.on-phone .added {
+  margin-top: 24px;
+  pointer-events: none;
+}
+
+.on-phone .added > .thing {
+  pointer-events: auto;
+}

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 type Screen = { touch: boolean; width: number; height: number }
 
 const SMALLEST_TABLET = 600 // px along its short side; phones are narrower
@@ -16,3 +18,12 @@ export function thisScreen(): Screen {
 
 /** The same as in studio.css. */
 export const isNarrow = () => innerWidth < 600
+
+const narrow = () => matchMedia('(width < 600px)')
+const watchNarrow = (tell: () => void) => {
+  const screen = narrow()
+  screen.addEventListener('change', tell)
+  return () => screen.removeEventListener('change', tell)
+}
+/** The same, for what has to change when a phone is turned. */
+export const useNarrow = () => useSyncExternalStore(watchNarrow, () => narrow().matches)
