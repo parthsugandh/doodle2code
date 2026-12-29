@@ -30,7 +30,7 @@ import { LinkCard } from './LinkCard'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
 import { useGlide, type Hold } from './useGlide'
-import { firstOnDesk, howMany } from './desk'
+import { firstOnDesk } from './desk'
 import { useNear } from './useNear'
 import { useSync } from './useSync'
 import { useSettings, ZOOM, type Tool } from './settings'
@@ -132,7 +132,10 @@ export function Studio({ opened }: { opened: Opened }) {
   const glide = useGlide(
     settings.zoom,
     useCallback(() => scroller.current!, []),
-    (zoom) => change({ zoom }),
+    (zoom) => {
+      change({ zoom })
+      if (zoom <= 1 && settings.stripHome) dockSlides(settings.stripHome)
+    },
   )
   const { gliding } = glide
   const hovers = useNear(scroller, settings.inSight)
@@ -171,7 +174,7 @@ export function Studio({ opened }: { opened: Opened }) {
     [site.things, slide.id],
   )
   // Zoomed out, the other slides lie around it, and you can work on any of them.
-  const spots = Math.min(howMany(glide.zoom), site.slides.length)
+  const spots = Math.min(glide.many, site.slides.length)
   const many = spots > 1
   const [lastFirst, setLastFirst] = useState(0)
   const first = firstOnDesk(lastFirst, site.slides.indexOf(slide), spots, site.slides.length)
@@ -513,10 +516,9 @@ export function Studio({ opened }: { opened: Opened }) {
 
   function zoomTo(zoom: number, hold?: Hold) {
     glide.glideTo(zoom, hold)
-    // Above 100% there is no room for your slides at the side, so they go to the top until there is.
-    const { strip, stripHome } = settings
+    // Above 100% there is no room for your slides at the side, so they go to the top. They come back once it rests.
+    const { strip } = settings
     if (zoom > 1 && isUpright(strip)) dockSlides('top', strip)
-    else if (zoom <= 1 && stripHome) dockSlides(stripHome)
   }
 
   /** To the home page, once your work is safe. */
@@ -689,7 +691,7 @@ export function Studio({ opened }: { opened: Opened }) {
           {trying ? (
             <Website key={shown} slides={page} things={site.things} onGo={goTo} />
           ) : (
-            <Board many={many} small={glide.zoom < 0.75}>
+            <Board many={many} small={glide.many > 2}>
               {onDesk.map((one) => {
                 const isOpen = one === slide
                 const blank = !one.design && isFree(site, one.id)

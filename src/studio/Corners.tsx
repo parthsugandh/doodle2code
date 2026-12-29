@@ -5,6 +5,7 @@ import type { Goal, Hold } from './useGlide'
 
 type Props = { goal: Goal; onZoom: (zoom: number, hold: Hold) => void }
 
+const stays = (corner: string) => (corner.startsWith('top') ? 'bottom' : 'top')
 const CORNERS = ['top left', 'top right', 'bottom left', 'bottom right']
 
 /**
@@ -12,7 +13,7 @@ const CORNERS = ['top left', 'top right', 'bottom left', 'bottom right']
  * it smaller. Minus and plus do the same for a keyboard, so these stay out of its way.
  */
 export function Corners({ goal, onZoom }: Props) {
-  const pull = useRef<(Pull & { x: number; y: number; edge: number }) | null>(null)
+  const pull = useRef<(Pull & { x: number; y: number; edge: number; moved: boolean }) | null>(null)
 
   function start(event: PointerEvent<HTMLElement>, corner: string) {
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -34,6 +35,7 @@ export function Corners({ goal, onZoom }: Props) {
       across: corner.endsWith('left') ? -across : across,
       down: atTop ? -down : down,
       edge: atTop ? slide.bottom : slide.top,
+      moved: false,
     }
   }
 
@@ -41,12 +43,16 @@ export function Corners({ goal, onZoom }: Props) {
     const from = pull.current
     if (!from) return
     const [dx, dy] = [event.clientX - from.x, event.clientY - from.y]
+    from.moved = true
     // It holds on to the edge that stays, not to your finger, because a finger is never still.
-    const side = corner.startsWith('top') ? 'bottom' : 'top'
-    onZoom(caught(goal.now(), pulledZoom(from, dx, dy)), { side, y: from.edge, held: true })
+    onZoom(caught(goal.now(), pulledZoom(from, dx, dy)), { side: stays(corner), y: from.edge, held: true })
   }
 
-  const end = () => (pull.current = null)
+  function end(corner: string) {
+    const from = pull.current
+    pull.current = null
+    if (from?.moved) onZoom(goal.now(), { side: stays(corner), y: from.edge })
+  }
 
   return CORNERS.map((corner) => (
     <span
@@ -55,8 +61,8 @@ export function Corners({ goal, onZoom }: Props) {
       aria-hidden
       onPointerDown={(event) => start(event, corner)}
       onPointerMove={(event) => move(event, corner)}
-      onPointerUp={end}
-      onPointerCancel={end}
+      onPointerUp={() => end(corner)}
+      onPointerCancel={() => end(corner)}
     >
       <ResizeIcon />
     </span>

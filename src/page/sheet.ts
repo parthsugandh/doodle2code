@@ -31,7 +31,8 @@ export function showAt(page: HTMLElement, zoom: number) {
   }
 }
 
-/** The zoom rests, so studio.css says again how round the corners are. */
-export function letGo(page: HTMLElement) {
+/** The zoom rests: the slides follow the room there is again, and studio.css says how round their corners are. */
+export function letGo(page: HTMLElement, zoom: number) {
+  for (const cell of page.querySelectorAll<HTMLElement>('.cell')) cell.style.width = `${zoom * 100}%`
   for (const ground of page.querySelectorAll<HTMLElement>('.canvas > .ground')) ground.style.borderRadius = ''
 }

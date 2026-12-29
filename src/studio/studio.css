@@ -78,6 +78,12 @@
   margin: auto 0;
 }
 
+/* useGlide: they stay below each other while you pull. */
+.board[data-column] {
+  flex-flow: column nowrap;
+  align-items: center;
+}
+
 .cell {
   position: relative; /* Board measures from here */
   flex: none;

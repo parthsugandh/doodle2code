@@ -7,6 +7,7 @@ import { ZOOM } from './settings'
 const CALM = 90 // ms; a bigger number is slower
 const HELD = 45 // while your finger is on it, only the trembling goes
 const SETTLE = 460 // ms for a slide that has to go somewhere else, because others came or went
+const NEAR = 0.01 // this close to the zoom you chose, other slides may come
 const REST = 180 // ms without moving before the rest of the app hears about it
 
 /** Told on the page after every step, for what has to move along. */
@@ -29,15 +30,23 @@ function orderOf(board: HTMLElement): string {
   return `${tops.length} ${tops.filter((top) => top === tops[0]).length} ${under}`
 }
 
+const isColumn = (board: HTMLElement) => {
+  const [first, second] = board.querySelectorAll<HTMLElement>('.cell')
+  return !!second && first.offsetTop !== second.offsetTop
+}
+
 /**
  * Lets the slide grow and shrink smoothly towards the zoom you chose. The buttons under it stay
  * where they are when there is something to scroll, or else the page would push them off the screen.
  *
- * On its way it only changes the page itself. React hears about it when another slide has to come
- * or go, and when it rests.
+ * On its way it only changes the page itself. Slides around it leave as soon as they no longer fit,
+ * but new ones only come once you let go. Otherwise they would push your slide away from your finger.
  */
 export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: number) => void) {
   const [zoom, setZoom] = useState(start)
+  const [many, setMany] = useState(howMany(start)) // slides on the desk
+  const shown = useRef(many)
+  const holding = useRef(false) // your finger is on it
   const now = useRef(start)
   const target = useRef(start)
   const frame = useRef(0)
@@ -75,6 +84,7 @@ export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: 
       // Tapped again while it is still on its way: hold on to the same place.
       if (hold || !frame.current) spot.current = hold ?? { side: 'bottom', y: sheet().getBoundingClientRect().bottom }
       calm.current = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : hold?.held ? HELD : CALM
+      holding.current = hold?.held ?? false
       clearTimeout(rest.current)
       if (frame.current) return // on its way already
       gliding.current = true
@@ -93,10 +103,21 @@ export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: 
         const share = calm.current ? 1 - Math.exp(-past / calm.current) : 1
         last = time
         const arrived = Math.abs(left) < 0.0005 || share === 1
-        const before = howMany(now.current)
         now.current = arrived ? target.current : now.current + left * share
         showAt(page, now.current / ZOOM.most)
-        if (howMany(now.current) !== before) flushSync(() => setZoom(now.current))
+        // Almost there and let go: the others can set off, while the last bit of the zoom fades out.
+        const settles = !holding.current && Math.abs(target.current - now.current) < NEAR
+        if (settles) delete board.dataset.column
+        const fit = howMany(settles ? target.current : now.current)
+        if (fit < shown.current || (settles && fit !== shown.current)) {
+          shown.current = fit
+          flushSync(() => {
+            setMany(fit)
+            setZoom(now.current)
+          })
+        }
+        // Below each other they stay so, until you let go.
+        if (!settles && isColumn(board)) board.dataset.column = ''
 
         // First scroll so that the edge you hold on to stays where it is.
         const rect = sheet().getBoundingClientRect()
@@ -108,7 +129,7 @@ export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: 
         const top = rect.top - moved.current - scrolled
         // With more or fewer slides around it, the slide gets another place. It glides there from where it was.
         const next = orderOf(board)
-        since += past
+        since += Math.min(past, 34) // making new slides takes a moment, and that is no reason to skip a part
         if (next !== order) [away, since] = [seen - top, 0]
         order = next
         if (since >= SETTLE || !calm.current) away = 0
@@ -127,9 +148,9 @@ export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: 
         rest.current = window.setTimeout(() => {
           flushSync(() => {
             setZoom(now.current)
-            tell.current(now.current)
+            if (!holding.current) tell.current(now.current)
           })
-          letGo(page)
+          letGo(page, now.current / ZOOM.most)
           moved.current = 0
           board.style.translate = ''
           delete page.dataset.gliding
@@ -139,5 +160,5 @@ export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: 
     },
     [view],
   )
-  return { zoom, goal, glideTo, gliding }
+  return { zoom, many, goal, glideTo, gliding }
 }
