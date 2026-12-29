@@ -24,10 +24,13 @@ export function shelfOf(user: string): Shelf {
     async list() {
       const { data } = await cloud
         .from('websites')
-        .select('id, name, updated_at')
+        .select('id, name, updated_at, shares(key, is_on)')
         .order('updated_at', { ascending: false })
         .throwOnError()
-      return data.map(({ id, name, updated_at }) => ({ id, name, updated: updated_at }))
+      return data.map(({ id, name, updated_at, shares }) => {
+        const share = shares as unknown as { key: string; is_on: boolean } | null // each website has one at most
+        return { id, name, updated: updated_at, link: share?.is_on ? share.key : undefined }
+      })
     },
     async read(id) {
       const { data } = await cloud.from('websites').select('revision, site').eq('id', id).maybeSingle().throwOnError()
@@ -56,6 +59,9 @@ export function shelfOf(user: string): Shelf {
     },
     async remove(id) {
       await cloud.from('websites').delete().eq('id', id).throwOnError()
+    },
+    async share(id, on) {
+      await cloud.from('shares').upsert({ website: id, is_on: on }).throwOnError()
     },
     async bring(pictures) {
       if (pictures.size === 0) return true

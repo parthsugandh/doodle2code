@@ -1,7 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { zip, type Entry } from '../studio/zip'
 import { cloud } from './cloud'
-import { keyOfFile } from './fontShelf'
+import { keyOfFile } from './fontFile'
 import { namesIn } from './shelf'
 
 const FOLDERS = ['pictures', 'fonts'] as const
@@ -36,7 +36,7 @@ export async function downloadAll(): Promise<Blob> {
   const { user } = data
   const { data: websites } = await cloud
     .from('websites')
-    .select('name, site, created_at, updated_at')
+    .select('name, site, created_at, updated_at, shares(key, is_on, created_at)')
     .order('created_at')
     .throwOnError()
   const text = (name: string, words: string): Entry => ({ name, bytes: new TextEncoder().encode(words) })

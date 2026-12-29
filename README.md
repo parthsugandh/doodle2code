@@ -46,6 +46,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
+| Share | A link that opens your latest version for anyone, without logging in. They can look and tap, not change it. You can turn it off, and the same link comes back when you turn it on again. |
 | Buttons that answer | Everything a visitor can press gets a deeper shade under the pointer and while pressed. For a button you can choose both colors, and how it moves. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
@@ -213,6 +214,8 @@ laptop:
 - [ ] In See website, everything you can tap answers to it: buttons, linked words, pictures and drawings
 - [ ] At the thickest line, every color still answers to a tap
 - [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
+- [ ] See website > Share turns on a link that opens the website for anyone, without logging in, with its photos and fonts
+- [ ] Turning the link off closes the website for them, and turning it on brings the same link back
 - [x] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides
       of the screen
 - [ ] Minus and plus stay right under the slide, also while you scroll
@@ -228,7 +231,7 @@ The home site comes with a privacy policy, a cookie policy, terms and the licens
 
 **Logging in is a preview**, on its own branch, at `/login/`, `/signup/`, `/forgot/` and `/reset/`. It uses Supabase, on
 the free plan, with everything kept in Mumbai. The rules for who can reach what are in `supabase/migrations`. The address
-and key in `src/account/cloud.ts` are meant to be public; a secret key never belongs in this project. The login page comes
+and key in `src/account/project.ts` are meant to be public; a secret key never belongs in this project. The login page comes
 first: the home page and the drawing page send you there until you are logged in (the small script at the top of both).
 Before it goes live:
 
@@ -248,7 +251,7 @@ What comes next, in order:
 
 1. A layout for phones
 2. Downloading the website's code: a ZIP with `index.html` and `styles.css`, or copy it
-3. Publishing with a link, together with:
+3. Publishing on an address of your own (a link to look at your website is there: `/s/`, in `src/shared/`), together with:
    - backups, and older versions you can go back to, so the work no longer lives in one browser
    - a title, a description and a preview picture, so the website can be found and shared
    - the user's own logo instead of doodle2code's

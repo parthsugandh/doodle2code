@@ -20,7 +20,8 @@ const ready = new Map<string, string>() // the same addresses, for slides that a
 function open(name: string) {
   const known = shown.get(name)
   if (known) return known
-  const address = getPicture(name)
+  const kept = visiting ? Promise.resolve(undefined) : getPicture(name)
+  const address = kept
     .then((file) => file ?? source?.(name) ?? null)
     .then(
       (file) => (file ? URL.createObjectURL(file) : null),
@@ -39,6 +40,13 @@ export const setPictureSource = (next: typeof source) => {
   if (next) watchers.forEach((watcher) => watcher())
 }
 const watchers = new Set<() => void>()
+
+/** For someone who only looks at a shared website: nothing is kept on their device. */
+export function visitPictures(from: NonNullable<typeof source>) {
+  visiting = true
+  setPictureSource(from)
+}
+let visiting = false
 
 export const getPicture = (name: string) => get<Blob>(name, store()).catch(() => undefined)
 export const keepPicture = (name: string, file: Blob) => set(name, file, store()).catch(() => {})

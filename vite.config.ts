@@ -4,7 +4,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // The home site at /, the drawing app at /draw/, the account pages and the legal pages.
+  // The home site at /, the drawing app at /draw/, the account pages, the legal pages,
+  // and /s/ for a website that someone shares.
   appType: 'mpa',
   input: {
     home: resolve(import.meta.dirname, 'index.html'),
@@ -17,6 +18,7 @@ export default defineConfig({
     privacy: resolve(import.meta.dirname, 'privacy/index.html'),
     cookies: resolve(import.meta.dirname, 'cookies/index.html'),
     terms: resolve(import.meta.dirname, 'terms/index.html'),
+    shared: resolve(import.meta.dirname, 's/index.html'),
   },
   plugins: [react()],
 })

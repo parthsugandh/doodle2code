@@ -10,7 +10,7 @@ import {
   ShowIcon,
   SwitchIcon,
 } from './icons'
-import type { Status } from './sync'
+import { PROBLEM } from './problem'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
 
@@ -26,15 +26,6 @@ type Props = {
   inSight?: boolean // the buttons around your slide always show; undefined when they do anyway
   onInSight: (on: boolean) => void
   onClose: () => void
-}
-
-// When something is wrong, it says what that means for your work.
-const PROBLEM: Partial<Record<Status, string>> = {
-  offline: 'Saved on this device. It goes to your account when you’re back online.',
-  full: 'Saved, but not all your pictures fit in your account. Those only show on this device.',
-  big: 'This website is too big for your account. It is only saved on this device.',
-  many: 'Your account is full. Delete a website you no longer need to save this one.',
-  old: 'This website was made with a newer version. Reload the page to go on.',
 }
 
 type Name = 'websites' | 'account'
@@ -159,13 +150,14 @@ const HERE = 'here' // the website on screen, when your account does not have it
 
 function listOf(name: string, account: AccountView | null): Listed[] {
   const rows = account?.rows ?? []
-  const open = { name, note: 'Open now', isOpen: true }
+  const open = { name, isOpen: true }
   const others = rows.map((row) => ({
     id: row.id,
-    ...(row.id === account?.open ? open : { name: row.name, note: `Changed ${ago(row.updated)}`, isOpen: false }),
+    ...(row.id === account?.open ? open : { name: row.name, isOpen: false }),
+    note: `${row.id === account?.open ? 'Open now' : `Changed ${ago(row.updated)}`}${row.link ? ', shared' : ''}`,
     onRemove: () => account!.onRemove(row.id),
   }))
-  return others.some((site) => site.isOpen) ? others : [{ id: HERE, ...open }, ...others]
+  return others.some((site) => site.isOpen) ? others : [{ id: HERE, note: 'Open now', ...open }, ...others]
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, seconds: number][] = [

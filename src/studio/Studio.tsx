@@ -1,7 +1,5 @@
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import icon from '../assets/icon.svg'
-import logo from '../assets/logo.svg'
 import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo } from '../draw/history'
 import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
@@ -12,7 +10,7 @@ import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PictureIcon, PlayIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import type { PdfPage } from './pdf'
@@ -54,6 +52,9 @@ import {
   webPages,
   type Written,
 } from './site'
+import { Logo } from './Logo'
+import { ShareCard } from './ShareCard'
+import { showPart } from './showPart'
 import { MenuCard } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
 import { Stage } from './Stage'
@@ -124,6 +125,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const lastTap = useRef(-Infinity)
   const [openSlide, setOpenSlide] = useState('')
   const [menu, setMenu] = useState<DOMRect | null>(null)
+  const [sharing, setSharing] = useState<DOMRect | null>(null)
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -209,6 +211,7 @@ export function Studio({ opened }: { opened: Opened }) {
     latest.current = site
   }, [site])
   const closePull = useCallback(() => setPull(null), [])
+  const closeSharing = useCallback(() => setSharing(null), [])
   const closeMenu = useCallback(() => setMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
@@ -844,7 +847,20 @@ export function Studio({ opened }: { opened: Opened }) {
           </button>
         )}
 
+        {trying && (
+          <button
+            type="button"
+            className="share glass"
+            aria-label="Share"
+            aria-expanded={sharing !== null}
+            onClick={(event) => setSharing(sharing ? null : event.currentTarget.getBoundingClientRect())}
+          >
+            <ShareIcon />
+          </button>
+        )}
+
         <button type="button" className="try glass" onClick={(event) => {
+            setSharing(null)
             choose(null)
             circle(false)
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
@@ -885,6 +901,8 @@ export function Studio({ opened }: { opened: Opened }) {
           </button>
         </nav>
       )}
+
+      {sharing && <ShareCard anchor={sharing} account={account} onClose={closeSharing} />}
 
       {!trying && (
         <>
@@ -1321,23 +1339,4 @@ function comeInSight(view: HTMLElement, cell: Element) {
   const [from, to] = [parseFloat(getComputedStyle(view).paddingTop), innerHeight - 110] // clear of the tools
   const by = top < from || bottom - top > to - from ? top - from : Math.max(0, bottom - to)
   if (Math.abs(by) > 1) view.scrollBy({ top: by, behavior: 'smooth' })
-}
-
-/** Goes by the layout, not by what is on screen, because the page may still be sliding in. */
-function showPart(id: string, behavior: ScrollBehavior) {
-  const part = document.getElementById(id)
-  const sheet = part?.offsetParent
-  if (!part || !(sheet instanceof HTMLElement)) return
-  const zoom = (sheet.parentElement?.clientWidth ?? sheet.offsetWidth) / sheet.offsetWidth
-  sheet.closest('.page-scroll')?.scrollTo({ top: part.offsetTop * zoom, behavior })
-}
-
-/** On a phone or an upright iPad there is only room for the "d". The same width as in studio.css. */
-function Logo({ alt }: { alt: string }) {
-  return (
-    <picture>
-      <source media="(max-width: 859px)" srcSet={icon} />
-      <img src={logo} alt={alt} />
-    </picture>
-  )
 }

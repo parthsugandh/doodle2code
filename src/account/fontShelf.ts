@@ -1,18 +1,8 @@
 import { del, get, keys, set } from 'idb-keyval'
-import { dropFont, keepFont, keptFonts, onFontsChange, openOwnFonts, type Kept } from '../studio/ownFonts'
+import { dropFont, keepFont, keptFonts, onFontsChange, openOwnFonts } from '../studio/ownFonts'
 import { cloud } from './cloud'
+import { fileOf, fontFrom, keyOfFile } from './fontFile'
 import { isFull, isThere, namesIn } from './shelf'
-
-/** File names in your account can only have plain letters, and names of fonts can have any. */
-export const fileOf = (key: string) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(key)))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '')
-export const keyOfFile = (file: string) =>
-  new TextDecoder().decode(
-    Uint8Array.from(atob(file.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0)),
-  )
 
 /** What to do so that both have the same fonts. `known` were in both the last time. */
 export function compareFonts(here: Set<string>, there: Set<string>, known: Set<string>) {
@@ -79,9 +69,7 @@ export function shareFonts(user: string): () => void {
     for (const key of todo.fetch) {
       const { data, error } = await files.download(`${folder}/${fileOf(key)}`)
       if (error) throw error
-      const [family, weight, slant] = key.split('|')
-      const font: Kept = { family, weight, italic: slant === 'italic', bytes: await data.arrayBuffer() }
-      if (await keepFont(font)) await remember(key, true)
+      if (await keepFont(await fontFrom(fileOf(key), data))) await remember(key, true)
     }
     for (const key of todo.dropHere) {
       await dropFont(key)

@@ -5,6 +5,7 @@ import { freeName, hasWork, printOf, Refused, Sync, type Aside, type Here, type 
 
 /** An account in memory, like the real one: it gives back copies, with the parts in another order. */
 class Account implements Shelf {
+  links = new Map<string, boolean>()
   sites = new Map<string, { name: string; revision: number; saved: Saved; at: number }>()
   online = true
   loseAnswer = false // it arrives, but we never hear so
@@ -21,7 +22,7 @@ class Account implements Shelf {
     this.check()
     return [...this.sites]
       .sort(([, a], [, b]) => b.at - a.at)
-      .map(([id, { name, at }]) => ({ id, name, updated: String(at) }))
+      .map(([id, { name, at }]) => ({ id, name, updated: String(at), ...(this.links.get(id) && { link: `link-${id}` }) }))
   }
   async read(id: string) {
     this.check()
@@ -48,6 +49,11 @@ class Account implements Shelf {
   async remove(id: string) {
     this.check()
     this.sites.delete(id)
+  }
+  async share(id: string, on: boolean) {
+    this.check()
+    if (!this.sites.has(id)) throw new Error('nothing behind the link')
+    this.links.set(id, on)
   }
   async bring() {
     this.check()
@@ -332,6 +338,30 @@ describe('more websites', () => {
     account.online = false
     expect(await sync.remove(sync.link!.id)).toBe(false)
     expect(nameOf(sync.site)).toBe('First')
+  })
+
+  it('shares the open one, also when nothing was changed in it yet', async () => {
+    const sync = phone.open(account)
+    await sync.run()
+    expect(account.sites.size).toBe(0)
+    expect(await sync.share(true)).toBe(true)
+    expect(sync.rows).toMatchObject([{ id: sync.link!.id, link: `link-${sync.link!.id}` }])
+    expect(await sync.share(false)).toBe(true)
+    expect(sync.rows[0].link).toBeUndefined()
+    expect(account.sites.size).toBe(1)
+  })
+
+  it('does not share what could not reach your account', async () => {
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    sync.changed(named(sync.site, 'Newer'))
+    account.online = false
+    expect(await sync.share(true)).toBe(false)
+    expect(account.links.size).toBe(0)
+    account.online = true
+    expect(await sync.share(true)).toBe(true)
+    expect(nameOf([...account.sites.values()][0].saved.site)).toBe('Newer')
   })
 
   it('names them apart', () => {

@@ -123,6 +123,9 @@ async function readKept(): Promise<Kept[]> {
 /** Every file of your fonts that is stored here. */
 export const keptFonts = async () => (await readKept()).map((font) => ({ ...font, key: keyOf(font) }))
 
+/** One that belongs to a website you only look at. It is not kept here. */
+export const visitFont = (font: Kept) => show(font).then(tell, () => {})
+
 /** One that comes from another device. */
 export async function keepFont(font: Kept): Promise<boolean> {
   try {

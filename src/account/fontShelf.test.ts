@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('./cloud', () => ({ cloud: {} }))
-const { compareFonts, fileOf, keyOfFile } = await import('./fontShelf')
+const { compareFonts } = await import('./fontShelf')
+const { fileOf, keyOfFile } = await import('./fontFile')
 const { isFull, isThere } = await import('./shelf')
 
 const set = (letters: string) => new Set(letters)

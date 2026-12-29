@@ -294,6 +294,7 @@
 /* Along the top, around your slides */
 .brand,
 .account,
+.share,
 .try {
   position: absolute;
   top: 16px;
@@ -360,6 +361,63 @@ a.brand:active {
 
 .account:active {
   scale: 0.9;
+}
+
+/* In See website, where the circle with your letter was */
+.studio .share {
+  right: 160px;
+  justify-content: center;
+  width: 44px;
+}
+
+.share:active {
+  scale: 0.9;
+}
+
+.studio .share[aria-expanded='true'] {
+  z-index: 8; /* so that the same button also closes it */
+  background: var(--ink);
+  color: #fff;
+}
+
+.share-link {
+  margin-top: 8px;
+}
+
+.share-link > span {
+  position: absolute; /* for VoiceOver */
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.share-link input {
+  text-overflow: ellipsis;
+}
+
+.share-ways {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.studio .share-ways button {
+  flex: 1;
+  height: 46px;
+  border-radius: 14px;
+  background: #eceef4;
+  font-weight: 600;
+}
+
+.studio .share-ways .share-copy {
+  flex: 2;
+  background: var(--blue);
+  color: #fff;
+}
+
+.share-ways button:active {
+  scale: 0.97;
 }
 
 /* Under your slide: more room, and how big you see it. It moves along with the slide. */
@@ -569,14 +627,14 @@ a.brand:active {
   --header-away: 0 -130px; /* its shadow too */
 }
 
-.studio :is(.brand, .account, .try, .web-pages, .strip-mover.at-top) {
+.studio :is(.brand, .account, .share, .try, .web-pages, .strip-mover.at-top) {
   transition:
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.4s var(--spring),
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(:has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .try, .web-pages, .strip-mover.at-top):not(
+.studio[data-down]:not(:has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
@@ -596,7 +654,7 @@ a.brand:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio :is(.brand, .account, .try, .web-pages, .strip-mover.at-top) {
+  .studio :is(.brand, .account, .share, .try, .web-pages, .strip-mover.at-top) {
     transition: none;
   }
 }
@@ -2517,7 +2575,7 @@ a.brand:active {
   z-index: 5;
   display: flex;
   box-sizing: border-box;
-  max-width: calc(100% - 354px);
+  max-width: calc(100% - 406px);
   height: 44px;
   padding: 4px;
   overflow-x: auto;
@@ -2541,6 +2599,13 @@ a.brand:active {
 .web-pages [aria-current] {
   background: var(--ink);
   color: #fff;
+}
+
+/* Someone who only looks has no buttons at the right. */
+@media (width >= 600px) {
+  .visit .web-pages {
+    max-width: calc(100% - 206px);
+  }
 }
 
 /* The menu next to what you drew */
@@ -3160,6 +3225,11 @@ a.menu-row {
   color: #636878;
   font-size: 15px;
   text-align: center;
+}
+
+/* A visitor cannot do anything about it, so there it is only an empty spot. */
+.visit .photo-gone {
+  font-size: 0;
 }
 
 .text {

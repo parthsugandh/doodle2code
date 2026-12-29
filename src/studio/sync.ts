@@ -2,7 +2,12 @@ import { EMPTY_SITE, picturesIn, SAMPLE_SITE, type Site } from './site'
 import { isSite, ready, VERSION, type Saved } from './saved'
 
 /** One of your websites, as the list in the menu shows it. */
-export type Row = { id: string; name: string; updated: string }
+export type Row = {
+  id: string
+  name: string
+  updated: string
+  link?: string // the end of the link that lets anyone look at it, while that is on
+}
 
 /** Your account. Everything here can fail when there is no internet. */
 export interface Shelf {
@@ -12,6 +17,7 @@ export interface Shelf {
   add(id: string, name: string, saved: Saved): Promise<boolean> // false when it is there already
   change(id: string, revision: number, name: string, saved: Saved): Promise<number | null> // null when another device was first
   remove(id: string): Promise<void>
+  share(id: string, on: boolean): Promise<void> // lets anyone with its link look at it, or stops that
   bring(pictures: Set<string>): Promise<boolean> // false when your account has no room for them
 }
 
@@ -64,6 +70,7 @@ export class Sync {
   private stopped = false
   private running: Promise<void> | null = null
   private again = false
+  private wanted = false // it has to go to your account, also when you did not change anything yet
   private timer: ReturnType<typeof setTimeout> | undefined
   private since = 0
   private readonly user: string
@@ -79,7 +86,7 @@ export class Sync {
 
   /** Is there something here that your account does not have? */
   get unsent() {
-    return this.link ? this.site !== this.sent : hasWork(this.site)
+    return this.link ? this.site !== this.sent : this.wanted || hasWork(this.site)
   }
 
   /** Call this with every change. It is sent after a calm moment. */
@@ -238,6 +245,7 @@ export class Sync {
 
   private async replace(site: Site, link: Link | undefined, same = true) {
     this.site = site
+    this.wanted = false
     this.sent = same ? site : null
     this.onReplace(site)
     // The website first: should it stop halfway, the old link only means that we compare once more.
@@ -293,6 +301,22 @@ export class Sync {
       const done = (await this.shelf.change(id, there.revision, name, saved)) !== null
       await this.refresh()
       return done
+    } catch {
+      return false
+    }
+  }
+
+  /** Turns the link to the website that is open here on or off. The same link comes back every time. */
+  async share(on: boolean): Promise<boolean> {
+    try {
+      if (on) {
+        this.wanted = true
+        if (!(await this.isSafe())) return false // or there would be nothing behind the link
+      }
+      if (!this.link) return false
+      await this.shelf.share(this.link.id, on)
+      await this.refresh()
+      return true
     } catch {
       return false
     }
