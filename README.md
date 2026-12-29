@@ -43,6 +43,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
+| Buttons that answer | Everything a visitor can press gets a deeper shade under the pointer and while pressed. For a button you can choose both colors, and how it moves. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
 | Vector icons and logos | Inline SVG, crisp at any size, colored through CSS instead of baked into a picture. |
 | Shared palette | Every color you use becomes a CSS variable. Recolor once and every element using it changes. |
@@ -195,6 +196,8 @@ laptop:
 - [ ] The row of slides can be dragged to every side, never lies on the tools, and the slide you work on stays in place
 - [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too
 - [ ] Design has every font of the app, and takes your own
+- [ ] A button can have its own color for hover and for pressed, and shrinks, lifts, ripples or stays still
+- [ ] In See website, everything you can tap answers to it: buttons, linked words, pictures and drawings
 - [ ] At the thickest line, every color still answers to a tap
 - [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
 - [ ] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides

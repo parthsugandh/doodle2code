@@ -5,6 +5,7 @@ import { addShape, outlineOf, type Finish } from '../draw/shapes'
 import type { WordStyle } from './fonts'
 import type { InkPoint } from '../ink/stroke'
 import { areaOf, boundsOf, type Point } from '../shape/geometry'
+import type { Touch } from './touch'
 import { joinStrokes } from '../shape/joinStrokes'
 
 export const KINDS = { button: 'Button', icon: 'Icon', box: 'Box' }
@@ -45,6 +46,7 @@ export type Thing = {
   fill: string | null
   look: Look
   motion: Motion
+  touch?: Touch // what it does when someone touches it
   slide: string // the slide it is on
   goesTo: string | null // the slide a tap takes you to
   twin: number // copies of the same drawing on other slides share this number

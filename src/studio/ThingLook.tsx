@@ -4,18 +4,25 @@ import { pointsAlong } from '../shape/flatten'
 import { fontStyle } from './fonts'
 import { Ink } from './Ink'
 import { Photo } from './Photo'
+import type { DrawnStroke } from '../draw/drawing'
+import type { Answer } from './touch'
 import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, wordsStyle, type Thing } from './things'
 
-type LookProps = { thing: Thing; drawsItself?: boolean }
+type LookProps = {
+  thing: Thing
+  drawsItself?: boolean
+  answer?: Answer // when its colors change as someone touches it; studio.css says which one shows
+}
 
 /** How a thing looks, without anything you can press. */
 export function ThingLook(props: LookProps) {
   const { content, scale } = props.thing
+  const { answer } = props
   if (!content) return <Drawing {...props} />
   if (content.type === 'picture') return <Photo file={content.file} about={content.about} />
   const { text, font, color, width } = content
   return (
-    <span className={`text text-${font}`} style={{ ...fontStyle(content), color, width, transform: `scale(${scale})` }}>
+    <span className={`text text-${font}`} style={{ ...fontStyle(content), color: answer ? 'var(--words)' : color, width, transform: `scale(${scale})` }}>
       {text}
     </span>
   )
@@ -25,7 +32,7 @@ export function ThingLook(props: LookProps) {
  * How a drawing looks, without anything you can press: its surface, its ink and its words.
  * Your ink is always drawn sharp. Light and shadow are extra layers, over it and under it.
  */
-function Drawing({ thing, drawsItself }: LookProps) {
+function Drawing({ thing, drawsItself, answer }: LookProps) {
   const { strokes } = thing
   const id = useId()
   const frame = frameOf(strokes)
@@ -35,18 +42,24 @@ function Drawing({ thing, drawsItself }: LookProps) {
 
   // Glass and soft things have no drawn edge: their surface shows where they end.
   const edgeless = look === 'glass' || look === 'soft'
+  const paintedInk = (stroke: DrawnStroke) => {
+    // The edge of a metal thing is metal too.
+    const color = look === 'metal' && face && stroke === body?.stroke ? face : stroke.color
+    if (answer?.ink) return { ...stroke, color: 'var(--ink)' }
+    if (answer?.face && color === face) return { ...stroke, color: 'var(--face)' } // or it would show around it
+    return color === stroke.color ? stroke : { ...stroke, color }
+  }
   const ink = strokes
     .filter((stroke) => !edgeless || stroke !== body?.stroke)
     .map((stroke) => (
       <Ink
         key={stroke.id}
-        // The edge of a metal thing is metal too.
-        stroke={look === 'metal' && face && stroke === body?.stroke ? { ...stroke, color: face } : stroke}
+        stroke={paintedInk(stroke)}
         drawsItself={drawsItself}
       />
     ))
-  const surface = body && face && (
-    <path className="fill" d={body.path} fill={face} opacity={look === 'glass' ? 0.38 : undefined} />
+  const surface = body && (face || answer?.face) && (
+    <path className={look === 'glass' ? 'fill see-through' : 'fill'} d={body.path} style={{ fill: answer?.face ? 'var(--face)' : face! }} />
   )
 
   // How round it looks: a big surface has a softer edge than a thin line.
@@ -165,7 +178,7 @@ function Drawing({ thing, drawsItself }: LookProps) {
           <path className="fill" d={body.path} style={{ fill: 'none' }} stroke="#fff" strokeOpacity="0.8" strokeWidth="2" />
         )}
       </svg>
-      {kindOf(thing) === 'button' && <Words thing={{ ...thing, look }} />}
+      {kindOf(thing) === 'button' && <Words thing={{ ...thing, look }} color={answer?.words && 'var(--words)'} />}
     </>
   )
 }
@@ -219,11 +232,11 @@ export function ThingCopy({ thing }: { thing: Thing }) {
   )
 }
 
-function Words({ thing }: { thing: Thing }) {
+function Words({ thing, color: own }: { thing: Thing; color?: string | null }) {
   const words = wordsStyle(thing)
   const { x, y, size } = words
   const neon = thing.look === 'neon'
-  const color = neon ? lighter(words.color, 0.72) : words.color
+  const color = own && !neon ? own : neon ? lighter(words.color, 0.72) : words.color
   const frame = frameOf(thing.strokes)
   const style: CSSProperties = {
     left: (x - frame.left) * thing.scale,

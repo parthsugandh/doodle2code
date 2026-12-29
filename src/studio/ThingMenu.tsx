@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { changeShape, type Finish } from '../draw/shapes'
@@ -20,8 +20,9 @@ import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
 import { isWeb } from './links'
-import { LookPicker, MotionPicker } from './LookPicker'
+import { FeelPicker, LookPicker, MomentPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
+import { answers, colorAt, withTouch, type Moment } from './touch'
 import { kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
@@ -48,7 +49,10 @@ const TOOLS = 108 // the room the tools take up at their edge of the screen
 export function ThingMenu({ thing, places, settings, onSettings, onChange, onWrite, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [moment, setMoment] = useState<Moment>('rest')
   const kind = kindOf(thing)
+  const canPress = answers(thing)
+  const at = canPress ? moment : 'rest'
   const { content } = thing
   const ready = readyOf(thing)
   const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => !content || m !== 'draw')
@@ -80,6 +84,15 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       removeEventListener('resize', follow)
     }
   })
+
+  // While you choose the color for a moment, your button shows it.
+  const shows = panel?.name === 'fill' ? at : 'rest'
+  useEffect(() => {
+    const element = document.querySelector<HTMLElement>(`.canvas [data-thing="${thing.id}"]`)
+    if (!element || shows === 'rest') return
+    element.dataset.shows = shows
+    return () => void delete element.dataset.shows
+  }, [shows, thing.id])
 
   const opener = (name: Panel['name']) => ({
     pressed: panel?.name === name,
@@ -248,21 +261,33 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
 
       {panel?.name === 'fill' && (
         <ColorPicker
-          title="Fill"
+          title={canPress ? 'Color' : 'Fill'}
           anchor={panel.anchor}
-          color={thing.fill ?? settings.color}
+          color={at === 'rest' ? (thing.fill ?? settings.color) : colorAt(thing, at)}
           presets={settings.presets}
           recent={settings.recent}
-          onPick={(fill) => onChange(recolor(thing, fill), `fill ${thing.id}`)}
+          onPick={(color) =>
+            onChange(at === 'rest' ? recolor(thing, color) : withTouch(thing, { [at]: color }), `${at} ${thing.id}`)
+          }
           onPresets={(presets) => onSettings({ presets })}
-          onNone={() => onChange({ ...thing, fill: null })}
+          onNone={
+            at === 'rest'
+              ? () => onChange({ ...thing, fill: null })
+              : thing.touch?.[at]
+                ? () => onChange(withTouch(thing, { [at]: undefined }))
+                : undefined
+          }
+          noneText={at === 'rest' ? undefined : 'Follow the normal color'}
           onClose={close}
-        />
+        >
+          {canPress && <MomentPicker thing={thing} value={at} onChange={setMoment} />}
+        </ColorPicker>
       )}
 
       {panel?.name === 'look' && (
         <Popover title="Effects" anchor={panel.anchor} width={320} onClose={close}>
           <LookPicker thing={thing} onPick={(look) => onChange({ ...thing, look })} />
+          {canPress && <FeelPicker thing={thing} onPick={(feel) => onChange(withTouch(thing, { feel }))} />}
         </Popover>
       )}
 

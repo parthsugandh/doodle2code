@@ -150,6 +150,8 @@
   color: inherit;
   pointer-events: auto;
   text-decoration: none;
+  transition: opacity 0.24s ease-out;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sample-pieces .part-link,
@@ -157,14 +159,15 @@
   display: block;
 }
 
-.part-link:active {
-  opacity: 0.6;
-}
-
 @media (hover: hover) {
   .part-link:hover {
     opacity: 0.75;
   }
+}
+
+.part-link:active {
+  opacity: 0.55;
+  transition-duration: 0.07s;
 }
 
 .hero-picture .photo {

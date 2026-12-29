@@ -54,7 +54,7 @@ export function discToSquare(u: number, v: number): [number, number] {
 }
 
 /** How bright a colour looks, from 0 to 1 (the WCAG way). */
-function brightness(hex: string) {
+export function brightness(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4

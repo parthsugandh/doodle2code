@@ -1242,12 +1242,95 @@ a.brand:active {
   touch-action: none;
 }
 
-.thing button.thing-body {
-  transition: scale 0.4s var(--spring);
+/* What a visitor can press answers to it: with a shade of its color, and by moving a little.
+   The colors come from touch.ts. */
+.thing-body[data-feel] {
+  --face: var(--face-rest);
+  --ink: var(--ink-rest);
+  --words: var(--words-rest);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.thing button.thing-body:active {
-  scale: 0.96;
+.thing-body[data-feel] :is(path, .words, .text) {
+  transition: 0.24s ease-out;
+  transition-property: fill, stroke, color, opacity;
+}
+
+/* Going in is quick, so that it feels like your finger does it. */
+.thing-body[data-press] :is(path, .words, .text) {
+  transition-duration: 0.07s;
+}
+
+.thing-body[data-feel][data-over],
+[data-shows='over'] .thing-body[data-feel] {
+  --face: var(--face-over);
+  --ink: var(--ink-over);
+  --words: var(--words-over);
+  --see: 0.54;
+}
+
+.studio .thing-body[data-feel][data-press],
+[data-shows='press'] .thing-body[data-feel] {
+  --face: var(--face-press);
+  --ink: var(--ink-press);
+  --words: var(--words-press);
+  --see: 0.72;
+}
+
+/* A picture has no color to change. */
+.thing-body[data-feel] .photo {
+  transition: filter 0.24s ease-out;
+}
+
+.thing-body[data-over] .photo {
+  filter: brightness(1.06);
+}
+
+.thing-body[data-press] .photo {
+  filter: brightness(0.86);
+}
+
+/* Colored glass. The more you touch it, the more color it has. */
+.see-through {
+  opacity: var(--see, 0.38);
+}
+
+.ripple {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thing-body[data-feel] {
+    transition:
+      scale 0.4s var(--spring),
+      translate 0.4s var(--spring),
+      filter 0.3s ease-out;
+  }
+
+  .thing-body[data-feel='shrink'][data-press] {
+    scale: 0.96;
+  }
+
+  .thing-body[data-feel='lift'][data-over] {
+    translate: 0 -5px;
+  }
+
+  /* A shadow would stop glass from blurring what is behind it. */
+  .thing-body[data-feel='lift'][data-over]:not(:has(.glass-pane)) {
+    filter: drop-shadow(0 10px 12px #14161c38);
+  }
+
+  .studio .thing-body[data-feel='lift'][data-press]:is(*, [data-over]) {
+    filter: none;
+    translate: 0 3px;
+    transition-duration: 0.09s;
+  }
 }
 
 .chosen::before {
@@ -1346,6 +1429,15 @@ a.brand:active {
   overflow: visible;
   isolation: auto;
   background: repeating-linear-gradient(115deg, #ffb49a 0 14px, #8fb4ff 14px 30px, #ffe2a3 30px 42px);
+}
+
+/* Small, to leave room for the colors under them. */
+.moments {
+  margin: 4px 0 12px;
+}
+
+.moments .look-picture {
+  height: 56px;
 }
 
 .look-thing {
@@ -3196,6 +3288,11 @@ a.menu-row {
 
 /* Phones. The same width as in hands.ts. */
 @media (max-width: 599px) {
+  /* Wide and low, so that everything fits under your slide. */
+  .color-dots {
+    grid-template-columns: repeat(auto-fit, 50px);
+  }
+
   .studio {
     --header: 132px; /* also when your slides are not up here, so the page never moves */
     --around: 14px;

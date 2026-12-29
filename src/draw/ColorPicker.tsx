@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ColorWheel } from './ColorWheel'
 import { parseHex } from './color'
 import { Popover, Segments } from './Popover'
@@ -15,11 +15,13 @@ type Props = {
   onPick: (color: string) => void
   onPresets: (presets: string[]) => void
   onNone?: () => void // for colours you can do without, such as a fill
+  noneText?: string
+  children?: ReactNode // above the colors
   onClose: () => void
 }
 
 export function ColorPicker(props: Props) {
-  const { title, anchor, beside, color, presets, recent, onPick, onPresets, onNone, onClose } = props
+  const { title, anchor, beside, color, presets, recent, onPick, onPresets, onNone, noneText = 'No fill', onClose, children } = props
   const [tab, setTab] = useState<keyof typeof TABS>('presets')
   const [editing, setEditing] = useState(false)
   const isPreset = presets.includes(color)
@@ -40,6 +42,7 @@ export function ColorPicker(props: Props) {
         )
       }
     >
+      {children}
       {tab === 'presets' && (
         <div className="color-dots">
           {presets.map((preset) => (
@@ -109,7 +112,7 @@ export function ColorPicker(props: Props) {
 
       {onNone && (
         <button type="button" className="menu-row" onClick={onNone}>
-          No fill
+          {noneText}
         </button>
       )}
       <Segments label="Ways to choose" options={TABS} value={tab} onChange={setTab} />

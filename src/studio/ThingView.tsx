@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { memo, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { LinkArrowIcon } from './icons'
 import { isNarrow } from './hands'
 import type { Pull } from './LinkLayer'
@@ -6,6 +6,9 @@ import { LinkTo } from './LinkTo'
 import { stretches, stretchFrom } from './readyShapes'
 import { ThingLook } from './ThingLook'
 import { kindOf, placeOf, resize, type Thing } from './things'
+import { answerOf, answers, answerStyle } from './touch'
+import { Ripple } from './Ripple'
+import { usePress } from './usePress'
 
 type Props = {
   thing: Thing
@@ -35,9 +38,19 @@ export const ThingView = memo(function ThingView(props: Props) {
   const kind = kindOf(thing)
   const place = placeOf(thing)
 
-  function tap() {
+  const canPress = answers(thing)
+  const answer = useMemo(() => (canPress ? answerOf(thing) : undefined), [canPress, thing])
+  const feel = thing.touch?.feel ?? 'shrink'
+  const { ripple, press, release } = usePress(feel === 'ripple')
+
+  function tap(event: MouseEvent<HTMLElement>) {
     if (dragged.current) return
-    setPlays((n) => n + 1)
+    // The keyboard and VoiceOver press it without a finger.
+    if (canPress && event.detail === 0) {
+      press(event.currentTarget)
+      release(event.currentTarget)
+    }
+    if (thing.motion !== 'none') setPlays((n) => n + 1)
     if (!trying) onChoose(thing.id, byPencil.current)
   }
 
@@ -45,6 +58,7 @@ export const ThingView = memo(function ThingView(props: Props) {
   function startDrag(event: PointerEvent<HTMLElement>) {
     dragged.current = false
     byPencil.current = event.pointerType === 'pen'
+    if (canPress) press(event.currentTarget, event)
     if (trying || !chosen || event.pointerType === 'pen') return
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -59,15 +73,27 @@ export const ThingView = memo(function ThingView(props: Props) {
     const { x, y, from, zoom, name } = drag.current
     const [dx, dy] = [event.clientX - x, event.clientY - y]
     if (Math.hypot(dx, dy) > SLOP) dragged.current = true
+    // Moving it is not pressing it, and you want to see its own color then.
+    if (dragged.current) release(event.currentTarget as HTMLElement)
     if (dragged.current) onChange(change(from, dx / zoom, dy / zoom), name)
   }
 
-  const endDrag = () => (drag.current = null)
+  const endDrag = (event: PointerEvent) => {
+    drag.current = null
+    release(event.currentTarget as HTMLElement)
+  }
+
+  const moving = (
+    <span key={`${thing.motion} ${plays}`} className={`motion motion-${thing.motion}`}>
+      <ThingLook thing={thing} answer={answer} drawsItself={thing.motion === 'draw'} />
+    </span>
+  )
 
   const look = (
-    <span key={`${thing.motion} ${plays}`} className={`motion motion-${thing.motion}`}>
-      <ThingLook thing={thing} drawsItself={thing.motion === 'draw'} />
-    </span>
+    <>
+      {moving}
+      {feel === 'ripple' && canPress && <Ripple thing={thing} circle={ripple} />}
+    </>
   )
 
   /** Leans towards the finger, as if it were a card held in the middle. */
@@ -82,6 +108,8 @@ export const ThingView = memo(function ThingView(props: Props) {
   function straighten(event: PointerEvent<HTMLElement>) {
     event.currentTarget.style.removeProperty('--turn')
     event.currentTarget.style.removeProperty('--lean')
+    delete event.currentTarget.dataset.over
+    release(event.currentTarget)
   }
 
   const events = {
@@ -93,7 +121,12 @@ export const ThingView = memo(function ThingView(props: Props) {
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
+    // A mouse, or a Pencil held above the screen. Safari's own :hover also stays on after a tap.
+    onPointerEnter: (event: PointerEvent<HTMLElement>) => {
+      if (trying && canPress && event.pointerType !== 'touch') event.currentTarget.dataset.over = ''
+    },
     onPointerLeave: straighten,
+    ...(answer && { 'data-feel': feel, style: answerStyle(answer) }),
   }
 
   return (
