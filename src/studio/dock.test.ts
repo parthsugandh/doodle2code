@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cornerFor, edgeFor, restingPlace, sizeAt, spotAt, type Spot } from './dock'
+import { cornerFor, edgeFor, makeRoom, restingPlace, sizeAt, spotAt, stripAt, stripLength, stripPlace, type Edge, type Spot } from './dock'
 
 describe('where the tools land', () => {
   const at = (x: number, y: number) => spotAt(x, y, 1000, 800)
@@ -26,12 +26,50 @@ describe('where the tools land', () => {
     const spots: Spot[] = ['top', 'bottom', 'left', 'right', 'top-left', 'bottom-right']
     for (const [width, height] of [[1180, 750], [744, 1060], [1133, 660], [1366, 950]]) {
       for (const spot of spots) {
-        const size = sizeAt(spot, { width, height }, false)
-        const [x, y] = restingPlace(spot, { width, height })
+        const size = sizeAt(spot, { width, height, header: 76 }, false)
+        const [x, y] = restingPlace(spot, { width, height, header: 76 })
         expect(x - size.width / 2).toBeGreaterThanOrEqual(12)
         expect(x + size.width / 2).toBeLessThanOrEqual(width - 12)
         expect(y - size.height / 2).toBeGreaterThanOrEqual(76)
         expect(y + size.height / 2).toBeLessThanOrEqual(height - 12)
+      }
+    }
+  })
+})
+
+describe('where your slides land', () => {
+  const ipad = { width: 1180, height: 820, header: 76 }
+
+  it('lies along the closest side, and on a phone only at the top or bottom', () => {
+    expect(stripAt(40, 400, ipad)).toBe('left')
+    expect(stripAt(1100, 300, ipad)).toBe('right')
+    expect(stripAt(600, 700, ipad)).toBe('bottom')
+    expect(stripAt(20, 300, { width: 390, height: 844 })).toBe('top')
+  })
+
+  it('goes to the other side of the tools', () => {
+    expect(makeRoom('bottom', 'bottom', 'strip')).toEqual({ spot: 'top', strip: 'bottom' })
+    expect(makeRoom('left', 'left', 'tools')).toEqual({ spot: 'left', strip: 'right' })
+    expect(makeRoom('top', 'top', 'tools')).toEqual({ spot: 'top', strip: 'top' })
+  })
+
+  it('never lies on the tools, on a circle of them in a corner, or off the screen', () => {
+    const edges: Edge[] = ['top', 'bottom', 'left', 'right']
+    const corners: Spot[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+    for (const [width, height] of [[1180, 750], [744, 1060], [1366, 950]]) {
+      const screen = { width, height, header: 76 }
+      for (const edge of edges) for (const tools of [...edges, ...corners]) for (const slides of [1, 4, 24]) {
+        const { spot, strip } = makeRoom(tools, edge, 'strip')
+        const length = stripLength(slides, strip === 'left' || strip === 'right', slides < 24)
+        const row = stripPlace(strip, length, spot, screen)
+        const [x, y] = restingPlace(spot, screen)
+        const size = sizeAt(spot, screen, false)
+        const apart = Math.abs(row.x - x) >= (row.width + size.width) / 2 || Math.abs(row.y - y) >= (row.height + size.height) / 2
+        expect(apart, `${edge} with the tools ${spot}, ${slides} slides, ${width}`).toBe(true)
+        expect(row.x - row.width / 2).toBeGreaterThanOrEqual(10)
+        expect(row.x + row.width / 2).toBeLessThanOrEqual(width - 10)
+        expect(row.y - row.height / 2).toBeGreaterThanOrEqual(10)
+        expect(row.y + row.height / 2).toBeLessThanOrEqual(height - 10)
       }
     }
   })

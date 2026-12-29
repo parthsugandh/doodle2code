@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Finish } from '../draw/shapes'
-import type { Spot } from './dock'
+import type { Edge, Spot } from './dock'
 
 /** The thinnest and thickest each tool can be. */
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
@@ -22,7 +22,9 @@ const DEFAULTS = {
   size: 6,
   eraser: 32,
   finish: 'smooth' as Finish,
-  spot: 'bottom' as Spot,
+  spot: 'bottom' as Spot, // of the tools
+  strip: 'top' as Edge, // where your slides lie
+  inSight: false, // the arrows, zoom and "Pull for more room", also when you are not near them
   zoom: 1,
   draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so
 }

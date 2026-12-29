@@ -5,7 +5,7 @@ type Props = {
   title: string
   anchor: DOMRect // where the button it belongs to is on screen
   beside?: boolean // next to upright tools instead of above or below the button
-  corner?: { left?: number; right?: number } // up in a corner instead, clear of the keyboard
+  corner?: { left?: number; right?: number; below?: number } // up in a corner instead, clear of the keyboard and of what is below
   width: number
   action?: ReactNode // a button in the top right corner
   onClose: () => void
@@ -64,7 +64,8 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
   if (sheet) {
     place = sheet
   } else if (corner) {
-    place = { top: TOP, ...corner, maxHeight: innerHeight - TOP - EDGE }
+    const { below = 0, ...side } = corner
+    place = { top: TOP, ...side, maxHeight: innerHeight - TOP - EDGE - below }
   } else if (beside) {
     const room = SIDE + GAP
     place = { top: '50%', translate: '0 -50%', maxHeight: innerHeight - 2 * EDGE }

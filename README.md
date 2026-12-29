@@ -39,6 +39,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
+| Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Templates and colors are in it too, under Design. |
+| Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Real buttons | A real link or button with your drawn outline behind a typed label, so it stays clickable and readable. |
@@ -47,7 +49,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Suggested scheme | Proposes matching colors from the ones you've used, with a contrast check for text. |
 | Edit basics | Select, move, resize, delete, undo and redo, and a simple layer list. |
 | Save and export | Autosave on the device (built), download a ZIP with `index.html` and `styles.css`, or copy the code. |
-| Start from scratch | Begin with a template or an empty website instead of the sample one, under Websites. |
+| Start from scratch | Begin with a template or an empty website instead of the sample one, behind the circle with your letter. |
 | Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
 | Your own template | Bring a design from Canva, Figma or anywhere else as a PDF or a picture. Every page of a PDF becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. The file is opened on your own device and goes nowhere. |
 | Zoom | Pull an arrow on a corner of your slide, or use minus and plus under it, to work on it smaller or bigger, from 50% to 120%. Below 100% you see two slides and below 75% four, and you can work on any of them right away. Visitors never notice. |
@@ -189,7 +191,10 @@ laptop:
 - [ ] A PDF from Canva becomes slides, and its words can be changed
 - [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
 - [ ] The logo always goes to the home page, and your last change is still there when you come back
-- [ ] Websites, Design and Account each open with one tap
+- [ ] The circle with your letter opens your websites and your account, and Design opens from the row of slides
+- [ ] The row of slides can be dragged to every side, and never lies on the tools
+- [ ] At the thickest line, every color still answers to a tap
+- [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
 - [ ] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides
       of the screen
 - [ ] Minus and plus stay right under the slide, also while you scroll

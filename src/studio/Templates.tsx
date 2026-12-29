@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
+import type { Edge } from './dock'
 import {
   ARTS,
   paletteOf,
@@ -117,6 +118,7 @@ export function Starter({ asleep, draws, ...pictures }: StarterProps) {
 type CardProps = {
   design: Design | undefined // of the slide you are on
   look: Look | null // what the website uses already
+  strip: Edge // where your slides lie, to stay clear of them
   ownBackground: boolean // off for the sample's slides, which have their own
   fills: boolean // whether a template goes on this slide or on a new one
   ink: { presets: string[]; recent: string[] } // colors to choose from
@@ -134,7 +136,7 @@ const TABS = { layout: 'Layout', background: 'Background' }
 
 /** Everything about how a slide is set up: colors, letters, layout and background. */
 export function TemplatesCard(props: CardProps) {
-  const { design, look: first, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
+  const { design, look: first, strip, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const [look, setLook] = useState(first)
   const now = design ?? look
@@ -156,7 +158,7 @@ export function TemplatesCard(props: CardProps) {
   }
 
   return (
-    <Popover title="Design" anchor={new DOMRect()} corner={{ right: 14 }} width={372} onClose={onClose}>
+    <Popover title="Design" anchor={new DOMRect()} corner={{ right: strip === 'right' ? 108 : 14, below: strip === 'bottom' ? 74 : 0 }} width={372} onClose={onClose}>
       <OwnColors palette={plain.palette} ink={ink} onPresets={onPresets} onChange={recolor} />
       <p className="note">Or take a ready-made mix</p>
       <div className="palettes" role="group" aria-label="Colors">

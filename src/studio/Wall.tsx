@@ -37,7 +37,7 @@ const Tiles = memo(
     useEffect(() => {
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
-          const covers = document.querySelectorAll('.canvas > .ground, .brand, .slides, .tubes button, .try')
+          const covers = document.querySelectorAll('.canvas > .ground, .brand, .slides, .account, .try')
           setOpen(openTiles(grid, [...covers].map((cover) => cover.getBoundingClientRect())))
         })
       })

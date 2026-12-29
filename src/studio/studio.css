@@ -54,10 +54,25 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--header) var(--around) 120px;
+  transition: padding 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio:not(.trying) .page-scroll > * {
   flex: none;
+}
+
+/* The tools at the top: the page starts below them. */
+.studio.tools-top:not(.trying) .page-scroll {
+  padding-top: calc(var(--header) + 84px);
+}
+
+/* Your slides at a side: the slide you work on moves over for them. */
+.studio.strip-left:not(.trying) .page-scroll {
+  padding-left: calc(92px + var(--around));
+}
+
+.studio.strip-right:not(.trying) .page-scroll {
+  padding-right: calc(92px + var(--around));
 }
 
 /* With room to spare, the slides lie in the middle of it. */
@@ -248,7 +263,7 @@
 
 /* Along the top, around your slides */
 .brand,
-.tubes,
+.account,
 .try {
   position: absolute;
   top: 16px;
@@ -289,43 +304,32 @@ a.brand:active {
   height: 26px;
 }
 
-.tubes {
-  right: 176px;
-  gap: 8px;
+/* You, as a letter: your websites and your account */
+.studio .account {
+  right: 172px;
+  justify-content: center;
+  width: 44px;
+  background: var(--blue);
+  box-shadow: var(--line);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 650;
+  transition:
+    scale 0.4s var(--spring),
+    background 0.2s;
 }
 
-/* So that you can go from one to the other with one tap. */
-.tubes.open {
+/* So that the same button also closes it. */
+.account.open {
   z-index: 8;
 }
 
-.studio .tubes button {
-  display: flex;
-  align-items: center;
-  height: 44px;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: var(--line);
-  font-weight: 600;
-}
-
-.studio .tubes button {
-  gap: 7px;
-  justify-content: center;
-  padding: 0 15px 0 11px;
-  transition:
-    scale 0.4s var(--spring),
-    background 0.2s,
-    color 0.2s;
-}
-
-.studio .tubes [aria-expanded='true'] {
+.studio .account[aria-expanded='true'] {
   background: var(--ink);
-  color: #fff;
 }
 
-.studio .tubes button:active {
-  scale: 0.93;
+.account:active {
+  scale: 0.9;
 }
 
 /* Under your slide: more room, and how big you see it. It moves along with the slide. */
@@ -375,28 +379,24 @@ a.brand:active {
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: -31px; /* the arrow is right on the corner, and most of the room to hold it is outside */
+  margin: -33px; /* just outside the corner, where the arrow covers nothing */
   touch-action: none; /* pulling it never scrolls the page */
 }
 
 .corner.top {
   top: 0;
-  align-items: end;
 }
 
 .corner.bottom {
   bottom: 0;
-  align-items: start;
 }
 
 .corner.left {
   left: 0;
-  justify-items: end;
 }
 
 .corner.right {
   right: 0;
-  justify-items: start;
 }
 
 .corner:is(.top.left, .bottom.right) {
@@ -408,32 +408,18 @@ a.brand:active {
 }
 
 .corner .icon {
-  box-sizing: border-box;
-  width: 26px;
-  height: 26px;
-  padding: 4px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: var(--line);
-  stroke-width: 2.2;
-  opacity: 0;
-  scale: 0.4;
-  transition:
-    opacity 0.2s,
-    scale 0.35s var(--spring);
-}
-
-/* Only when you are at the corner. A finger can hold it there too. */
-.corner.near .icon {
-  opacity: 1;
-  scale: 1;
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff); /* so that you also see it on black */
+  stroke-width: 2.6;
 }
 
 .corner:is(.top.right, .bottom.left) .icon {
   rotate: 90deg;
 }
 
-.corner.near:active .icon {
+.corner:active .icon {
   scale: 1.25;
 }
 
@@ -470,9 +456,52 @@ a.brand:active {
   opacity: 0.25;
 }
 
-.studio.inking :is(.zoom, .corner) {
-  opacity: 0.25;
+.corner .icon,
+.studio .stretch,
+.zoom {
+  transition:
+    opacity 0.25s,
+    scale 0.35s var(--spring);
+}
+
+.studio.inking :is(.zoom, .stretch, .corner .icon) {
+  opacity: 0;
   pointer-events: none;
+}
+
+/* With a mouse, or a Pencil that is noticed above the screen, all of this only shows when you
+   are near it (see useNear.ts). The arrows can always be held, also when you do not see them. */
+.studio[data-calm] :is(.zoom, .stretch, .corner .icon):not(:has(:focus-visible), :focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.studio[data-calm='on']:not(.inking) {
+  .under {
+    position: relative;
+  }
+
+  /* Next to the arrow you are at */
+  .zoom {
+    position: absolute;
+    top: 7px;
+    right: 22px;
+  }
+
+  &[data-side='left'] .zoom {
+    right: auto;
+    left: 22px;
+  }
+
+  &:is([data-near^='top'], [data-near^='bottom']) .zoom,
+  &[data-near='middle'] .stretch,
+  &[data-near='top left'] .corner.top.left .icon,
+  &[data-near='top right'] .corner.top.right .icon,
+  &[data-near='bottom left'] .corner.bottom.left .icon,
+  &[data-near='bottom right'] .corner.bottom.right .icon {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .studio .try {
@@ -504,22 +533,29 @@ a.brand:active {
   --header-away: 0 -130px; /* its shadow too */
 }
 
-.studio :is(.brand, .slides, .tubes, .try, .web-pages) {
+.studio :is(.brand, .account, .try, .web-pages, .strip-mover.at-top) {
   transition:
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.4s var(--spring),
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(:has(.circling, .popover, .lifting)) :is(.brand, .slides, .tubes, .try, .web-pages):not(
+.studio[data-down]:not(:has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
   translate: var(--header-away);
 }
 
+.studio .strip-mover {
+  --glide: cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.7s var(--glide),
+    translate 0.35s var(--glide);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .studio :is(.brand, .slides, .tubes, .try, .web-pages) {
+  .studio :is(.brand, .account, .try, .web-pages, .strip-mover.at-top) {
     transition: none;
   }
 }
@@ -537,7 +573,8 @@ a.brand:active {
 
 /* The tools. The mover is a point that says where their middle is; the palette grows and
    shrinks around it. So changing shape never pulls the tools away from your finger. */
-.mover {
+.mover,
+.strip-mover {
   --glide: cubic-bezier(0.22, 1, 0.36, 1); /* sets off at once, then settles softly */
   position: absolute;
   top: 0;
@@ -547,6 +584,15 @@ a.brand:active {
   height: 0;
   transition: transform 0.7s var(--glide);
   will-change: transform;
+}
+
+.strip-mover {
+  z-index: 5;
+}
+
+/* The same button also closes it. */
+.strip-mover.open {
+  z-index: 8;
 }
 
 .palette {
@@ -911,13 +957,16 @@ a.brand:active {
   stroke-width: 0.75;
 }
 
+/* At the thickest this lies over the first colors, so it must never catch a tap. */
 .bead-place {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   will-change: transform;
 }
 
 .bead {
+  pointer-events: auto;
   position: absolute;
   top: 50%;
   left: 0;
@@ -1020,6 +1069,11 @@ a.brand:active {
     opacity: 0;
     scale: 0.7;
   }
+}
+
+.swatches {
+  position: relative;
+  z-index: 1; /* above the bead of the slider next to it */
 }
 
 .swatch {
@@ -1148,6 +1202,10 @@ a.brand:active {
 
 .hint.at-bottom {
   bottom: 114px;
+}
+
+.strip-bottom .hint {
+  bottom: 88px;
 }
 
 
@@ -1633,26 +1691,137 @@ a.brand:active {
   transform-origin: 0 0;
 }
 
-/* Your slides, along the top */
+/* Your slides. They float too, along any side of the screen. */
 .slides {
   position: absolute;
-  top: 10px;
-  left: 196px;
-  z-index: 5;
-  display: flex;
-  max-width: calc(100% - 196px - 176px - 360px);
-  height: 56px;
+  overflow: hidden;
   border-radius: 20px;
+  touch-action: none; /* pulling it never scrolls the page */
+  translate: -50% -50%;
+  transition:
+    width 0.6s var(--glide),
+    height 0.6s var(--glide),
+    scale 0.4s var(--glide),
+    border-radius 0.4s;
+}
+
+.slides.carried {
+  scale: 1.06;
+  cursor: grabbing;
+}
+
+/* These keep their shape while the row around them changes. */
+.strip-parts,
+.strip-held {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  translate: -50% -50%;
+}
+
+.strip-parts {
+  transition: opacity 0.25s 0.16s ease-out;
+}
+
+.carried .strip-parts {
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+.upright .strip-parts {
+  flex-direction: column;
+}
+
+.studio .strip-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 56px;
+  cursor: grab;
+}
+
+.strip-grip::after {
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: #14161c2e;
+  content: '';
+}
+
+.upright .strip-grip {
+  width: 80px;
+  height: 20px;
+}
+
+.upright .strip-grip::after {
+  width: 26px;
+  height: 4px;
 }
 
 .slide-row {
+  position: relative; /* tiles are measured from here */
   display: flex;
+  flex: 1;
   align-items: center;
-  padding: 0 4px 0 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 6px;
   overflow: auto hidden;
-  border-radius: 20px 0 0 20px;
   scrollbar-width: none;
+}
+
+.studio .slide-row,
+.studio .slide-row button {
   touch-action: pan-x;
+}
+
+.upright .slide-row {
+  flex-direction: column;
+  padding: 6px 0;
+  overflow: hidden auto;
+}
+
+.studio .upright .slide-row,
+.studio .upright .slide-row button {
+  touch-action: pan-y;
+}
+
+.studio .slide-design {
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  width: 56px;
+  height: 56px;
+  padding-right: 6px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  touch-action: none;
+  transition: scale 0.4s var(--spring);
+}
+
+.slide-design .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.upright .slide-design {
+  width: 80px;
+  height: 52px;
+  padding: 0 0 4px;
+}
+
+.slide-design:active {
+  scale: 0.92;
+}
+
+.slide-design[aria-expanded='true'] {
+  color: var(--blue);
 }
 
 .studio .slide-tile {
@@ -1664,7 +1833,6 @@ a.brand:active {
   border-radius: 11px;
   background: #fff;
   box-shadow: 0 0 0 1px #1010104d;
-  touch-action: pan-x;
   transition:
     scale 0.35s var(--spring),
     rotate 0.45s var(--spring),
@@ -1699,6 +1867,11 @@ a.brand:active {
   height: 56px;
 }
 
+.upright .slide-row .join {
+  width: 80px;
+  height: 20px;
+}
+
 .join span {
   width: 14px;
   height: 4px;
@@ -1716,14 +1889,30 @@ a.brand:active {
   background: var(--blue);
 }
 
+.upright .join span {
+  width: 4px;
+  height: 10px;
+}
+
+.upright .join.apart span {
+  width: 34px;
+  height: 3px;
+}
+
 .lifting .join {
   opacity: 0.25;
 }
 
 .studio .slide-add {
   flex: none;
-  width: 48px;
+  width: 44px;
   height: 56px;
+  touch-action: none;
+}
+
+.studio .upright .slide-add {
+  width: 80px;
+  height: 44px;
 }
 
 .slide-add svg {
@@ -2187,6 +2376,41 @@ a.brand:active {
   text-align: center;
 }
 
+/* Under your websites, apart from them */
+.menu-foot {
+  margin-top: 14px;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin-left: auto;
+  border-radius: 12px;
+  background: #c9ccd6;
+  transition: background 0.2s;
+}
+
+.switch::after {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 18px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: translate 0.35s var(--spring);
+}
+
+[aria-checked='true'] > .switch {
+  background: var(--blue);
+}
+
+[aria-checked='true'] > .switch::after {
+  translate: 16px;
+}
+
+.menu-row[role='switch'],
 a.menu-row {
   display: flex;
   align-items: center;
@@ -2936,29 +3160,6 @@ a.menu-row {
   margin-top: 6px;
 }
 
-/* Without room for the names of the tubes, only their icons. Their names are still there for VoiceOver. */
-@media (max-width: 1079px) {
-  .slides {
-    max-width: calc(100% - 196px - 176px - 160px);
-  }
-}
-
-@media (min-width: 600px) and (max-width: 1079px) {
-  .studio .tubes button {
-    width: 44px;
-    padding: 0;
-  }
-
-  .tubes span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* An upright iPad: only the "d", so there is more room for your slides. */
 @media (max-width: 859px) {
   .studio .brand {
@@ -2967,11 +3168,6 @@ a.menu-row {
 
   .studio .brand img {
     width: 26px;
-  }
-
-  .slides {
-    left: 76px;
-    max-width: calc(100% - 76px - 176px - 160px);
   }
 }
 
@@ -2989,8 +3185,16 @@ a.menu-row {
 /* Phones. The same width as in hands.ts. */
 @media (max-width: 599px) {
   .studio {
-    --header: 132px;
+    --header: 78px;
     --around: 14px;
+  }
+
+  .studio.strip-top {
+    --header: 132px;
+  }
+
+  .corner {
+    margin: -27px; /* so that the arrows stay on the screen */
   }
 
   /* Up here you can still see it when a menu opens from below. */
@@ -2998,15 +3202,8 @@ a.menu-row {
     margin-top: 0;
   }
 
-  .tubes {
-    top: 76px;
-    right: 12px;
-    left: 12px;
-  }
-
-  .studio .tubes button {
-    flex: 1;
-    padding: 0 10px 0 6px;
+  .studio .account {
+    right: 64px;
   }
 
   /* One row that you swipe through: the slide is only as tall as this. */
@@ -3095,11 +3292,6 @@ a.menu-row {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .slides {
-    left: 64px;
-    max-width: calc(100% - 64px - 64px);
   }
 
   .thing-menu {

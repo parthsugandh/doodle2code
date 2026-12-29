@@ -51,7 +51,6 @@ export function StretchHandle({ height, onStretch }: Props) {
     <button
       type="button"
       className="stretch"
-      aria-label="Make this slide taller"
       onPointerDown={start}
       onPointerMove={move}
       onPointerUp={end}

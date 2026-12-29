@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Popover } from '../draw/Popover'
-import { CheckIcon, DeleteIcon, DownloadIcon, LeaveIcon, PersonIcon, SwitchIcon } from './icons'
+import { CheckIcon, DeleteIcon, DownloadIcon, LeaveIcon, PersonIcon, ShowIcon, SwitchIcon } from './icons'
 import type { Status } from './sync'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
 
-type WebsitesProps = {
+type Props = {
   anchor: DOMRect
   saving: boolean
   account: AccountView | null // null while nobody is logged in
@@ -14,6 +14,8 @@ type WebsitesProps = {
   onOpen: (id: string) => void // another website from your account
   onEmpty: () => void
   onSample: () => void
+  inSight?: boolean // the buttons around your slide always show; undefined when they do anyway
+  onInSight: (on: boolean) => void
   onClose: () => void
 }
 
@@ -26,12 +28,26 @@ const PROBLEM: Partial<Record<Status, string>> = {
   old: 'This website was made with a newer version. Reload the page to go on.',
 }
 
-/** Your websites, and whether the one on screen is saved. */
-export function WebsitesCard(props: WebsitesProps) {
-  const { anchor, saving, account, name, onRename, onOpen, onEmpty, onSample, onClose } = props
+/** Behind the circle with your letter: your websites, and your account. */
+export function MenuCard(props: Props) {
+  const { anchor, saving, account, name, onRename, onOpen, onEmpty, onSample, inSight, onInSight, onClose } = props
+  const [inAccount, setInAccount] = useState(false)
   const problem = account
     ? PROBLEM[account.status]
     : !saving && 'This browser is not saving your work. Leaving or reloading will lose it.'
+
+  if (inAccount && account) {
+    const back = (
+      <button type="button" className="popover-action" onClick={() => setInAccount(false)}>
+        Back
+      </button>
+    )
+    return (
+      <Popover title="Account" anchor={anchor} width={320} action={back} onClose={onClose}>
+        <Account account={account} />
+      </Popover>
+    )
+  }
   return (
     <Popover title="Websites" anchor={anchor} width={320} onClose={onClose}>
       {problem ? (
@@ -53,23 +69,26 @@ export function WebsitesCard(props: WebsitesProps) {
         onSample={onSample}
       />
       {!account && <p className="note">A new one replaces this one. Undo brings it back.</p>}
-    </Popover>
-  )
-}
-
-type AccountProps = { anchor: DOMRect; account: AccountView | null; onClose: () => void }
-
-export function AccountCard({ anchor, account, onClose }: AccountProps) {
-  return (
-    <Popover title="Account" anchor={anchor} width={300} onClose={onClose}>
-      {account ? (
-        <Account account={account} />
-      ) : (
-        <a className="menu-link" href="/login/">
-          <PersonIcon />
-          Log in or sign up
-        </a>
-      )}
+      <div className="menu-rows menu-foot">
+        {inSight !== undefined && (
+          <button type="button" className="menu-row" role="switch" aria-checked={inSight} onClick={() => onInSight(!inSight)}>
+            <ShowIcon />
+            Always show slide controls
+            <span className="switch" />
+          </button>
+        )}
+        {account ? (
+          <button type="button" className="menu-row" onClick={() => setInAccount(true)}>
+            <PersonIcon />
+            Account
+          </button>
+        ) : (
+          <a className="menu-row" href="/login/">
+            <PersonIcon />
+            Log in or sign up
+          </a>
+        )}
+      </div>
     </Popover>
   )
 }

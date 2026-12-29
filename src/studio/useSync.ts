@@ -7,6 +7,7 @@ import type { News, Row, Status } from './sync'
 /** Your account, as the menu shows it. */
 export type AccountView = {
   email: string
+  initial: string
   status: Status
   rows: Row[]
   open: string | undefined // the website on screen
@@ -60,9 +61,10 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
   const onRename = useCallback((id: string, name: string) => connected!.sync.rename(id, name), [connected])
   const onRemove = useCallback((id: string) => connected!.sync.remove(id), [connected])
   if (!connected) return null
-  const { sync, email, settle, logOut, downloadAll, deleteAccount } = connected
+  const { sync, email, initial, settle, logOut, downloadAll, deleteAccount } = connected
   return {
     email,
+    initial,
     status: sync.status,
     rows: sync.rows,
     open: sync.link?.id,

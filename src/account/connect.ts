@@ -4,6 +4,7 @@ import type { Site } from '../studio/site'
 import { Sync } from '../studio/sync'
 import { cloud } from './cloud'
 import { forgetFonts, shareFonts } from './fontShelf'
+import { initialOf } from './initial'
 import { fetchPicture, shelfOf, tidyAccount } from './shelf'
 
 const LOOK = 15_000 // ms between looks at what your other devices did, while the app is on screen
@@ -11,6 +12,7 @@ const LOOK = 15_000 // ms between looks at what your other devices did, while th
 export type Connected = {
   sync: Sync
   email: string
+  initial: string // the letter on your account button
   settle: () => Promise<boolean> // gives the last changes a moment, and tells whether your account has them all
   logOut: () => Promise<void>
   downloadAll: () => Promise<Blob>
@@ -30,13 +32,14 @@ export function connect(site: Site, onLoggedOut: () => void): Promise<Connected>
       if (user || !session) return
       user = session.user.id
       const sync = new Sync(site, user, here, shelfOf(user))
-      const { email = 'your account' } = session.user
+      const { email = 'your account', user_metadata: google } = session.user
       // The login code has to finish before it can answer again.
       setTimeout(() => {
         stop = keepLooking(sync, session.user.id)
         resolve({
           sync,
           email,
+          initial: initialOf(google?.full_name ?? google?.name, session.user.email ?? ''),
           settle: async () => {
             await settle(sync)
             return !sync.unsent

@@ -12,8 +12,7 @@ import { NEAR_TOP, wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { isUpright } from './dock'
-import { ButtonIcon, HideIcon, LinkArrowIcon, PictureIcon, PlayIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PictureIcon, PlayIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import { addPicture, keepNew, type Added } from './pictures'
@@ -31,6 +30,7 @@ import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
 import { useGlide, type Hold } from './useGlide'
 import { firstOnDesk, howMany } from './desk'
+import { useNear } from './useNear'
 import { useSync } from './useSync'
 import { useSettings, ZOOM, type Tool } from './settings'
 import {
@@ -53,13 +53,13 @@ import {
   webPages,
   type Written,
 } from './site'
-import { AccountCard, WebsitesCard } from './SiteMenu'
+import { MenuCard } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
 import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import { Board, Cell } from './Board'
 import { Corners } from './Corners'
-import { headerFor } from './dock'
+import { isUpright, makeRoom, stripOn, type Edge, type Spot } from './dock'
 import './studio.css'
 import type { News } from './sync'
 import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
@@ -67,7 +67,6 @@ import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
-import { Tubes, type TubeName } from './Tubes'
 import { Wall } from './Wall'
 import { Website } from './Website'
 import { Zoom } from './Zoom'
@@ -112,7 +111,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const pictureFor = useRef<string | null>(null) // a picture on the slide to replace; null adds a new one
   const lastTap = useRef(-Infinity)
   const [openSlide, setOpenSlide] = useState('')
-  const [menu, setMenu] = useState<{ name: 'Websites' | 'Account'; anchor: DOMRect } | null>(null)
+  const [menu, setMenu] = useState<DOMRect | null>(null)
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -120,6 +119,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const scroller = useRef<HTMLElement>(null)
   const glide = useGlide(settings.zoom, useCallback(() => scroller.current!, []))
   const { gliding } = glide
+  const hovers = useNear(scroller, settings.inSight)
   const [desk, setDesk] = useState('') // the slide the wall around it was made for
   // The header makes room while you scroll down. Straight on the page, so scrolling never waits for React.
   useEffect(() => {
@@ -398,7 +398,17 @@ export function Studio({ opened }: { opened: Opened }) {
 
   const yours = useMemo(() => ownTemplates(site), [site])
 
+  function toggleDesigning() {
+    if (designing) setDesigning(null)
+    else openDesigning()
+  }
+
+  /** Your slides and the tools never lie on top of each other. */
+  const settle = (tools: Spot, strip: Edge, moved: 'tools' | 'strip') =>
+    change(makeRoom(tools, stripOn(strip, innerWidth), moved))
+
   function openDesigning() {
+    setMenu(null)
     choose(null)
     circle(false)
     setAdding(null)
@@ -649,7 +659,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
+    <div className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={glide.rested} asleep={drawing} born={born} />
       )}
@@ -754,7 +764,12 @@ export function Studio({ opened }: { opened: Opened }) {
               current={slide.id}
               onOpen={open}
               onAdd={() => addAnd((all) => addSlide(all, slide.id))}
-              onDesign={openDesigning}
+              edge={settings.strip}
+              tools={settings.spot}
+              onEdge={(strip) => settle(settings.spot, strip, 'strip')}
+              designing={designing !== null}
+              aside={menu !== null}
+              onDesign={toggleDesigning}
               onCopy={(id) => addAnd((all) => copySlide(all, id))}
               onDelete={(id) => {
                 const left = removeSlide(site, id)
@@ -782,6 +797,23 @@ export function Studio({ opened }: { opened: Opened }) {
           <Logo alt="doodle2code, back to the home page" />
           {!trying && !saving && <span className="unsaved">Not saved</span>}
         </a>
+
+        {!trying && (
+          <button
+            type="button"
+            className={menu || designing ? 'account open' : 'account'}
+            aria-label="Your websites and account"
+            aria-expanded={menu !== null}
+            onClick={(event) => {
+              choose(null)
+              circle(false)
+              setDesigning(null)
+              setMenu(menu ? null : event.currentTarget.getBoundingClientRect())
+            }}
+          >
+            {account?.initial || <PersonIcon />}
+          </button>
+        )}
 
         <button type="button" className="try glass" onClick={(event) => {
             choose(null)
@@ -827,22 +859,9 @@ export function Studio({ opened }: { opened: Opened }) {
 
       {!trying && (
         <>
-          <Tubes
-            open={designing ? 'Design' : (menu?.name ?? null)}
-            onOpen={(name: TubeName, anchor) => {
-              choose(null)
-              circle(false)
-              if (name === 'Design') openDesigning()
-              else setMenu({ name, anchor })
-            }}
-            onClose={() => {
-              setMenu(null)
-              setDesigning(null)
-            }}
-          />
-          {menu?.name === 'Websites' && (
-            <WebsitesCard
-              anchor={menu.anchor}
+          {menu && (
+            <MenuCard
+              anchor={menu}
               saving={saving}
               account={account}
               name={site.name ?? account?.name ?? 'My website'}
@@ -850,10 +869,11 @@ export function Studio({ opened }: { opened: Opened }) {
               onOpen={(id) => void switchTo(account!.onOpen(id))}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
+              inSight={hovers ? settings.inSight : undefined}
+              onInSight={(inSight) => change({ inSight })}
               onClose={closeMenu}
             />
           )}
-          {menu?.name === 'Account' && <AccountCard anchor={menu.anchor} account={account} onClose={closeMenu} />}
           {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
@@ -905,7 +925,10 @@ export function Studio({ opened }: { opened: Opened }) {
               circle(false)
               setTool(next)
             }}
-            onChange={change}
+            onChange={(part) => {
+              change(part)
+              if (part.spot) settle(part.spot, settings.strip, 'tools')
+            }}
             onAdd={(anchor) => {
               circle(false)
               setAdding(anchor)
@@ -966,6 +989,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <TemplatesCard
               design={slide.design}
               look={siteLook}
+              strip={settings.strip}
               ownBackground={slide.ground === 'empty'}
               fills={designing.fills !== null}
               ink={settings}
@@ -1013,6 +1037,7 @@ export function Studio({ opened }: { opened: Opened }) {
           {changing && 'thing' in changing && written?.content?.type === 'text' && (
             <WordsCard
               spot={settings.spot}
+              strip={settings.strip}
               title="Words"
               anchor={changing.anchor}
               words={written.content.text}
@@ -1033,6 +1058,7 @@ export function Studio({ opened }: { opened: Opened }) {
           {changing && 'part' in changing && changing.kind === 'words' && (
             <WordsCard
               spot={settings.spot}
+              strip={settings.strip}
               title={changing.name}
               anchor={changing.anchor}
               words={slide.words?.[changing.part] ?? changing.words}
@@ -1263,7 +1289,7 @@ function beside(box: DOMRect, need = CARD): DOMRect {
 /** Scrolls to a slide on the desk, unless you already see all of it, or as much as fits. */
 function comeInSight(view: HTMLElement, cell: Element) {
   const { top, bottom } = cell.getBoundingClientRect()
-  const [from, to] = [headerFor(innerWidth), innerHeight - 110] // clear of the tools
+  const [from, to] = [parseFloat(getComputedStyle(view).paddingTop), innerHeight - 110] // clear of the tools
   const by = top < from || bottom - top > to - from ? top - from : Math.max(0, bottom - to)
   if (Math.abs(by) > 1) view.scrollBy({ top: by, behavior: 'smooth' })
 }

@@ -1,15 +1,24 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { SHAPES } from '../mosaic/shapes'
 import { Popover, Segments } from '../draw/Popover'
+import { carriedStrip, isUpright, stripAt, stripLength, stripOn, stripPlace, type Edge, type Spot } from './dock'
+import { TemplateIcon } from './icons'
 import { MOST_SLIDES, type Site, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
+import { useCarry } from './useCarry'
+import { useStage } from './useScreen'
 
 type Props = {
   site: Site
   current: string
   onOpen: (id: string) => void
   onAdd: () => void
-  onDesign: () => void // templates, colors and background
+  edge: Edge // the side of the screen it lies along
+  tools: Spot // where the tools are, to stay clear of them
+  onEdge: (edge: Edge) => void
+  designing: boolean
+  aside: boolean // another card is open; one tap goes from there to Design
+  onDesign: () => void // opens templates, colors and background, or closes them
   onCopy: (id: string) => void
   onDelete: (id: string) => void
   onMove: (id: string, to: number) => void
@@ -18,73 +27,119 @@ type Props = {
 
 const HOLD = 280 // ms to hold a picture before it comes loose; sooner than that, you scroll
 const SLOP = 6
+const ACROSS = 10 // px away from the row, and it is not a scroll
 const JOINS = { joined: 'Joined', starts: 'New web page' }
+
+const NEXT: Record<Edge, Edge> = { top: 'right', right: 'bottom', bottom: 'left', left: 'top' }
 
 type Lift = { id: string; from: number; to: number; shift: number }
 
 /**
  * Your slides, in order. Tap one to open it, and tap it again for more. Hold and drag to
  * move it. The mark between two slides says whether they join into one long page.
+ *
+ * The row itself floats, like the tools: pull it away by its grip, or by a slide, and it lies
+ * down along another side of the screen.
  */
 export function SlideStrip(props: Props) {
-  const { site, current, onOpen, onAdd, onMove, onChange } = props
+  const { site, current, tools, designing, aside, onOpen, onAdd, onMove, onChange, onEdge, onDesign } = props
   const { slides } = site
   const strip = useRef<HTMLDivElement>(null)
-  const hold = useRef<{ timer: number; x: number; middles: number[] } | null>(null)
+  const hold = useRef<{ timer: number; at: number; middles: number[] } | null>(null)
   const loose = useRef<Lift | null>(null)
   const justDropped = useRef(false)
   const [lift, setLift] = useState<Lift | null>(null)
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
   const slide = slides.find((s) => s.id === current)
 
+  const screen = useStage(props.edge)
+  const edge = stripOn(props.edge, screen.width)
+  const upright = isUpright(edge)
+  const canAdd = slides.length < MOST_SLIDES
+  const placeOn = (side: Edge) =>
+    stripPlace(side, stripLength(slides.length, isUpright(side), canAdd), tools, screen)
+  const { mover, opening, carriedTo, isCarrying, letGo, events } = useCarry<Edge>({
+    restAt: (carried) => {
+      const { x, y } = placeOn(carried ?? edge)
+      return [x, y]
+    },
+    spotAt: (x, y) => stripAt(x, y, screen),
+    onLand: onEdge,
+    onPickUp: () => {
+      clearTimeout(hold.current?.timer)
+      hold.current = null
+    },
+    // Along the row you scroll through your slides, or put them in another order.
+    picksUp: (dx, dy, from) => {
+      if (loose.current) return false
+      if (!from.closest('.slide-row')) return true
+      const [across, along] = upright ? [dx, dy] : [dy, dx]
+      return Math.abs(across) > ACROSS && Math.abs(across) > 1.5 * Math.abs(along)
+    },
+  })
+  const shown = carriedTo ?? edge
+  const { width, height } = placeOn(edge)
+  const isUp = useRef(upright)
+  useEffect(() => {
+    isUp.current = upright
+  }, [upright])
+
   function show(next: Lift | null) {
     loose.current = next
     setLift(next)
   }
 
+  // Brings the open slide to the middle of the row. Only the row may scroll, and nothing around it.
   useEffect(() => {
-    strip.current
-      ?.querySelector('[aria-current]')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-  }, [current, slides.length])
+    const row = strip.current!
+    const tile = row.querySelector<HTMLElement>('[aria-current]')
+    if (!tile) return
+    row.scrollTo({
+      left: tile.offsetLeft + (tile.offsetWidth - row.clientWidth) / 2,
+      top: tile.offsetTop + (tile.offsetHeight - row.clientHeight) / 2,
+      behavior: 'smooth',
+    })
+  }, [current, slides.length, edge])
 
   // Once a picture is loose, the strip must not scroll under it. React cannot stop a scroll
   // from its own touch events, so listen here directly.
   useEffect(() => {
     const element = strip.current
-    const keepStill = (event: TouchEvent) => loose.current && event.preventDefault()
+    const keepStill = (event: TouchEvent) => (loose.current || isCarrying()) && event.preventDefault()
     element?.addEventListener('touchmove', keepStill, { passive: false })
     return () => {
       element?.removeEventListener('touchmove', keepStill)
       clearTimeout(hold.current?.timer)
     }
+    // oxlint-disable-next-line react/exhaustive-deps -- it only looks at refs
   }, [])
 
   function press(event: PointerEvent<HTMLButtonElement>, id: string, from: number) {
     justDropped.current = false
-    const { currentTarget: button, pointerId, clientX: x } = event
+    const { currentTarget: button, pointerId } = event
     const middles = [...strip.current!.querySelectorAll('.slide-tile')].map((tile) => {
       const box = tile.getBoundingClientRect()
-      return box.left + box.width / 2
+      return upright ? box.top + box.height / 2 : box.left + box.width / 2
     })
     const timer = window.setTimeout(() => {
+      letGo() // it is this slide you are moving, not all of them
       button.setPointerCapture(pointerId)
       show({ id, from, to: from, shift: 0 })
     }, HOLD)
-    hold.current = { timer, x, middles }
+    hold.current = { timer, at: upright ? event.clientY : event.clientX, middles }
   }
 
   function drag(event: PointerEvent) {
     if (!hold.current) return
-    const { x, timer, middles } = hold.current
-    const shift = event.clientX - x
+    const { at, timer, middles } = hold.current
+    const shift = (upright ? event.clientY : event.clientX) - at
     if (!loose.current) {
       if (Math.abs(shift) > SLOP) clearTimeout(timer)
       return
     }
     const { id, from } = loose.current
     const middle = middles[from] + shift
-    // Its new place: how many of the others are to the left of it.
+    // Its new place: how many of the others come before it.
     const to = middles.filter((m, i) => i !== from && m < middle).length
     show({ id, from, to, shift })
   }
@@ -108,15 +163,37 @@ export function SlideStrip(props: Props) {
   /** The others step aside to show where it will land. */
   function shiftOf(index: number) {
     if (!lift) return undefined
-    if (index === lift.from) return `${lift.shift}px`
-    if (index > lift.from && index <= lift.to) return '-90px'
-    if (index < lift.from && index >= lift.to) return '90px'
-    return undefined
+    let by = 0
+    if (index === lift.from) by = lift.shift
+    else if (index > lift.from && index <= lift.to) by = upright ? -64 : -90
+    else if (index < lift.from && index >= lift.to) by = upright ? 64 : 90
+    return by ? (upright ? `0 ${by}px` : `${by}px`) : undefined
   }
 
   return (
     <>
-      <nav className="slides glass" aria-label="Slides">
+      <div ref={mover} className={`strip-mover at-${shown}${designing || aside ? ' open' : ''}`} style={opening}>
+      <nav
+        className={`slides glass${isUpright(shown) ? ' upright' : ''}${carriedTo ? ' carried' : ''}`}
+        aria-label="Slides"
+        style={carriedTo ? carriedStrip(carriedTo) : { width, height }}
+        {...events}
+      >
+        <div className="strip-held" aria-hidden="true">
+          {carriedTo && slide && (
+            <span className="slide-tile" aria-current="true">
+              <SlidePicture slide={slide} things={site.things} />
+            </span>
+          )}
+        </div>
+        <div className="strip-parts" style={{ width, height }} inert={carriedTo !== null}>
+        <button
+          type="button"
+          className="strip-grip"
+          aria-label="Move your slides to another side of the screen"
+          // With a finger you pull it. This is for a keyboard or VoiceOver.
+          onClick={(event) => event.detail === 0 && onEdge(NEXT[edge])}
+        />
         <div ref={strip} className={lift ? 'slide-row lifting' : 'slide-row'}>
           {slides.map((s, i) => (
             <Fragment key={s.id}>
@@ -151,7 +228,7 @@ export function SlideStrip(props: Props) {
             </Fragment>
           ))}
         </div>
-        {slides.length < MOST_SLIDES && (
+        {canAdd && (
           <button type="button" className="slide-add" aria-label="Add a slide" onClick={onAdd}>
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <path d={SHAPES.flower} />
@@ -159,18 +236,24 @@ export function SlideStrip(props: Props) {
             </svg>
           </button>
         )}
+        <button type="button" className="slide-design" aria-expanded={designing} onClick={onDesign}>
+          <TemplateIcon />
+          Design
+        </button>
+        </div>
       </nav>
+      </div>
 
       {anchor && slide && (
-        <SlideMenu {...props} slide={slide} anchor={anchor} onClose={() => setAnchor(null)} />
+        <SlideMenu {...props} slide={slide} anchor={anchor} beside={upright} onClose={() => setAnchor(null)} />
       )}
     </>
   )
 }
 
-type MenuProps = Props & { slide: Slide; anchor: DOMRect; onClose: () => void }
+type MenuProps = Props & { slide: Slide; anchor: DOMRect; beside: boolean; onClose: () => void }
 
-function SlideMenu({ slide, anchor, onClose, ...props }: MenuProps) {
+function SlideMenu({ slide, anchor, beside, onClose, ...props }: MenuProps) {
   const { slides } = props.site
   const at = slides.indexOf(slide)
   const row = (label: string, act: () => void, disabled = false, className = 'menu-row') => (
@@ -187,7 +270,7 @@ function SlideMenu({ slide, anchor, onClose, ...props }: MenuProps) {
     </button>
   )
   return (
-    <Popover title={`Slide ${at + 1}`} anchor={anchor} width={290} onClose={onClose}>
+    <Popover title={`Slide ${at + 1}`} anchor={anchor} beside={beside} width={290} onClose={onClose}>
       <label className="field">
         Name
         <input
@@ -214,7 +297,6 @@ function SlideMenu({ slide, anchor, onClose, ...props }: MenuProps) {
         </>
       )}
       <div className="menu-rows">
-        {row('Template and colors', props.onDesign)}
         {row('Move earlier', () => props.onMove(slide.id, at - 1), at === 0)}
         {row('Move later', () => props.onMove(slide.id, at + 1), at === slides.length - 1)}
         {row('Copy slide', () => props.onCopy(slide.id), slides.length >= MOST_SLIDES)}

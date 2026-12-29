@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import type { MouseEvent } from 'react'
 import { cornerFor, edgeFor, isCorner, isUpright, restingPlace, sizeAt, spotAt, type Spot } from './dock'
 import {
   AddIcon,
@@ -18,7 +18,8 @@ import { InkSlider } from './InkSlider'
 import { SHAPES, type ShapeName } from '../mosaic/shapes'
 import { isNarrow } from './hands'
 import { SIZES, type Settings, type Tool } from './settings'
-import { useScreen } from './useScreen'
+import { useCarry } from './useCarry'
+import { useStage } from './useScreen'
 
 type Props = {
   draws: boolean // without a Pencil, there are things to add instead of tools to draw with
@@ -41,25 +42,7 @@ type Props = {
   onMoreColors: (anchor: DOMRect) => void
 }
 
-const SLOP = 6
 const DABS: ShapeName[] = ['circle', 'arch', 'square', 'leaf', 'quarter'] // the shape of each color
-const STEADY = 24 // move this far before the shape may change again, so it never flickers
-const CATCH_UP = 80 // ms; how gently the tools glide under your finger when picked up
-
-type Drag = {
-  pointerId: number
-  x: number // where the finger is now
-  y: number
-  startX: number
-  startY: number
-  gapX: number // from the finger to the middle of the tools, when picked up
-  gapY: number
-  pickedUp: number
-  turnedX: number // where the shape last changed
-  turnedY: number
-  to: Spot | null // null until it has really moved
-  frame: number
-}
 
 /**
  * The floating tools. Pick them up and they melt into a small pill under your finger,
@@ -68,96 +51,17 @@ type Drag = {
 export function Palette(props: Props) {
   const { draws, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
-  const mover = useRef<HTMLDivElement>(null)
-  const drag = useRef<Drag | null>(null)
-  const dragged = useRef(false)
-  const [carriedTo, setCarriedTo] = useState<Spot | null>(null)
-  const screen = useScreen()
-
-  const shown = carriedTo ?? (tucked ? cornerFor(spot) : spot)
-  const small = isCorner(shown)
-  const closed = small || carriedTo !== null
-  const [restX, restY] = restingPlace(shown, screen)
-  // Start in place, instead of gliding in from the corner of the screen.
-  const [opening] = useState({ transform: `translate3d(${restX}px, ${restY}px, 0)` })
-
-  // At rest, CSS glides the tools to their place. While you carry them, `follow` below
-  // moves them instead, without React and without CSS, so nothing sits between them and
-  // your finger.
-  useLayoutEffect(() => {
-    if (carriedTo === null) place(restX, restY)
-  }, [carriedTo, restX, restY])
-
-  useEffect(() => () => cancelAnimationFrame(drag.current?.frame ?? 0), [])
-
-  function place(x: number, y: number) {
-    if (mover.current) mover.current.style.transform = `translate3d(${x}px, ${y}px, 0)`
-  }
-
-  /** Runs once per screen refresh while you carry the tools. */
-  function follow(now: number) {
-    const d = drag.current
-    if (!d) return
-    // You pick the tools up anywhere along the bar. That gap to the middle melts away
-    // smoothly; what is left is exactly where your finger is.
-    const left = Math.exp(-(now - d.pickedUp) / CATCH_UP)
-    place(d.x + d.gapX * left, d.y + d.gapY * left)
-    d.frame = requestAnimationFrame(follow)
-  }
-
-  function down(event: PointerEvent<HTMLDivElement>) {
-    const { clientX: x, clientY: y, pointerId } = event
-    if (drag.current && drag.current.pointerId !== pointerId) return // a second finger
-    dragged.current = false
-    drag.current = {
-      pointerId,
-      ...{ x, y, startX: x, startY: y, turnedX: x, turnedY: y },
-      ...{ gapX: 0, gapY: 0, pickedUp: 0, to: null, frame: 0 },
-    }
-    // You can pick the tools up anywhere, even by a button. Until you move it is still a
-    // tap, so the button holds on to the touch; otherwise it would never be pressed.
-    const control = !small && (event.target as Element).closest('button, [role=slider]')
-    const holder = control || event.currentTarget
-    holder.setPointerCapture(pointerId)
-  }
-
-  function move(event: PointerEvent<HTMLDivElement>) {
-    const d = drag.current
-    if (!d || d.pointerId !== event.pointerId || !event.buttons) return
-    d.x = event.clientX
-    d.y = event.clientY
-    const to = spotAt(d.x, d.y, screen.width, screen.height)
-
-    if (d.to === null) {
-      if (Math.hypot(d.x - d.startX, d.y - d.startY) <= SLOP) return
-      // From here on, every move is ours, even when a quick flick leaves the tools behind.
-      event.currentTarget.setPointerCapture(event.pointerId)
-      dragged.current = true
-      // Start from where the tools are right now, even if they were still gliding.
-      const box = event.currentTarget.getBoundingClientRect()
-      d.gapX = box.left + box.width / 2 - d.x
-      d.gapY = box.top + box.height / 2 - d.y
-      d.pickedUp = performance.now()
-      if (mover.current) mover.current.style.transition = 'none'
-      follow(d.pickedUp)
-    } else if (to === d.to || Math.hypot(d.x - d.turnedX, d.y - d.turnedY) < STEADY) {
-      return
-    }
-    // Only a new shape needs React. That happens a few times per drag, not on every move.
-    Object.assign(d, { to, turnedX: d.x, turnedY: d.y })
-    setCarriedTo(to)
-  }
-
-  function up(event: PointerEvent<HTMLDivElement>) {
-    const d = drag.current
-    if (!d || d.pointerId !== event.pointerId) return
-    cancelAnimationFrame(d.frame)
-    drag.current = null
-    if (mover.current) mover.current.style.transition = ''
-    if (d.to) onChange({ spot: d.to })
-    else if (small && event.type === 'pointerup') onChange({ spot: edgeFor(spot) })
-    setCarriedTo(null)
-  }
+  const screen = useStage(settings.strip)
+  const resting = tucked ? cornerFor(spot) : spot
+  const { mover, opening, carriedTo, letGo, events } = useCarry<Spot>({
+    restAt: (carried) => restingPlace(carried ?? resting, screen),
+    spotAt: (x, y) => spotAt(x, y, screen.width, screen.height),
+    onLand: (to) => onChange({ spot: to }),
+    onTap: () => isCorner(resting) && onChange({ spot: edgeFor(spot) }),
+    whole: isCorner(resting),
+  })
+  const shown = carriedTo ?? resting
+  const closed = isCorner(shown) || carriedTo !== null
 
   const [min, max] = SIZES[tool]
   const size = tool === 'pencil' ? settings.size : settings.eraser
@@ -167,14 +71,7 @@ export function Palette(props: Props) {
       <div
         className={`palette glass at-${shown}${closed ? ' closed' : ''}${carriedTo ? ' carried' : ''}`}
         style={sizeAt(shown, screen, carriedTo !== null, !draws)}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-        onClickCapture={(event) => {
-          // Letting go after a drag must not also press the button you held it by.
-          if (dragged.current && event.detail > 0) event.stopPropagation()
-        }}
+        {...events}
       >
         <button
           type="button"
@@ -273,7 +170,7 @@ export function Palette(props: Props) {
                 value={size}
                 color={tool === 'pencil' ? color : null}
                 upright={isUpright(carriedTo ?? spot)}
-                onSlide={() => (drag.current = null)}
+                onSlide={letGo}
                 onChange={(value) => onChange(tool === 'pencil' ? { size: value } : { eraser: value })}
               />
 

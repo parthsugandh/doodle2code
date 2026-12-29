@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
-import type { Spot } from './dock'
+import type { Edge, Spot } from './dock'
 import type { Settings } from './settings'
 import {
   BIGGEST_WORDS,
@@ -26,6 +26,7 @@ type Props = {
   title: string
   anchor: DOMRect // the words themselves
   spot: Spot // where the tools are
+  strip: Edge // where your slides lie
   words: string
   onWords: (words: string) => void
   /** Only for words you added yourself; the sample's words keep their own style. */
@@ -47,11 +48,11 @@ const KINDS_OF_WORDS = { heading: 'Heading', body: 'Text' }
 
 /** Type, and the words on the slide change as you go. */
 export function WordsCard(props: Props) {
-  const { title, anchor, spot, words, text, scale = 1, palette, onWords, onStyle, onColor, onPresets, onLink, onOriginal, onDelete, onClose } = props
+  const { title, anchor, spot, strip, words, text, scale = 1, palette, onWords, onStyle, onColor, onPresets, onLink, onOriginal, onDelete, onClose } = props
   const [picking, setPicking] = useState<DOMRect | null>(null) // the button that opened all colors
   // With room to spare, stay out of the way: up in the corner that the words are not in.
   const side = anchor.left + anchor.width / 2 > innerWidth / 2 + 1 ? 'left' : 'right'
-  const corner = innerWidth >= ROOMY ? { [side]: spot === side ? 108 : 16 } : undefined
+  const corner = innerWidth >= ROOMY ? { [side]: spot === side || strip === side ? 108 : 16 } : undefined
   return (
     <>
       <Popover title={title} anchor={anchor} corner={corner} width={320} onClose={onClose}>
