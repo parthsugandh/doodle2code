@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import icon from '../assets/icon.svg'
 import logo from '../assets/logo.svg'
@@ -29,7 +29,7 @@ import { fontReady, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
-import { useGlide, type Hold } from './useGlide'
+import { useGlide } from './useGlide'
 import { firstOnDesk } from './desk'
 import { useNear } from './useNear'
 import { useSync } from './useSync'
@@ -134,7 +134,10 @@ export function Studio({ opened }: { opened: Opened }) {
     useCallback(() => scroller.current!, []),
     (zoom) => {
       change({ zoom })
-      if (zoom <= 1 && settings.stripHome) dockSlides(settings.stripHome)
+      // Above 100% there is no room for your slides at the side, so they go to the top until there is.
+      const { strip, stripHome } = settings
+      if (zoom > 1 && isUpright(strip)) dockSlides('top', strip)
+      else if (zoom <= 1 && stripHome) dockSlides(stripHome)
     },
   )
   const { gliding } = glide
@@ -179,7 +182,11 @@ export function Studio({ opened }: { opened: Opened }) {
   const [lastFirst, setLastFirst] = useState(0)
   const first = firstOnDesk(lastFirst, site.slides.indexOf(slide), spots, site.slides.length)
   if (first !== lastFirst) setLastFirst(first)
+  // The slides you would see at 50% are made ahead, while nothing else happens. So when there is room for them
+  // they are there at once.
+  const ahead = firstOnDesk(first, site.slides.indexOf(slide), 4, site.slides.length)
   const onDesk = site.slides.slice(first, first + spots)
+  const ready = site.slides.filter((s, i) => (i >= ahead && i < ahead + 4) || glide.leaving.has(s.id))
   const pages = useMemo(() => webPages(site.slides), [site.slides])
   const page = pages.find((p) => p.includes(slide)) ?? pages[0]
   const chosen = things.find((t) => t.id === chosenId)
@@ -514,13 +521,6 @@ export function Studio({ opened }: { opened: Opened }) {
     }, designing?.step)
   }
 
-  function zoomTo(zoom: number, hold?: Hold) {
-    glide.glideTo(zoom, hold)
-    // Above 100% there is no room for your slides at the side, so they go to the top. They come back once it rests.
-    const { strip } = settings
-    if (zoom > 1 && isUpright(strip)) dockSlides('top', strip)
-  }
-
   /** To the home page, once your work is safe. */
   async function goHome() {
     const kept = await saveNow()
@@ -684,7 +684,7 @@ export function Studio({ opened }: { opened: Opened }) {
   return (
     <div className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
-        <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={glide.zoom} asleep={drawing} born={born} />
+        <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
@@ -692,89 +692,95 @@ export function Studio({ opened }: { opened: Opened }) {
             <Website key={shown} slides={page} things={site.things} onGo={goTo} />
           ) : (
             <Board many={many} small={glide.many > 2}>
-              {onDesk.map((one) => {
+              {ready.map((one) => {
                 const isOpen = one === slide
+                const shown = onDesk.includes(one)
+                const leaving = shown ? undefined : glide.leaving.get(one.id)
+                const zoom = (leaving?.zoom ?? glide.zoom) / ZOOM.most
                 const blank = !one.design && isFree(site, one.id)
                 return (
-                  <Cell
-                    key={one.id}
-                    slide={one.id}
-                    open={isOpen}
-                    many={many}
-                    width={glide.zoom / ZOOM.most}
-                    onOpen={() => {
-                      choose(null)
-                      setOpenSlide(one.id)
-                    }}
-                  >
-                    <PageFrame
-                      zoom={glide.zoom / ZOOM.most}
-                      corners={isOpen && <Corners goal={glide.goal} onZoom={zoomTo} />}
+                  <Activity key={one.id} mode={shown || leaving ? 'visible' : 'hidden'}>
+                    <Cell
+                      slide={one.id}
+                      shown={shown}
+                      leaving={leaving}
+                      open={isOpen}
+                      many={many}
+                      width={zoom}
+                      onOpen={() => {
+                        choose(null)
+                        setOpenSlide(one.id)
+                      }}
                     >
-                      <Canvas
-                        things={isOpen ? things : site.things.filter((t) => t.slide === one.id)}
-                        style={style}
-                        eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
-                        onStart={startDrawing}
-                        onStroke={finishStroke}
-                        onErased={(left) => {
-                          stopDrawing()
-                          setThings(left)
-                        }}
+                      <PageFrame
+                        zoom={zoom}
+                        corners={isOpen && <Corners goal={glide.goal} onPull={glide.pullTo} onLetGo={glide.glideTo} />}
                       >
-                        {(shown) => (
+                        <Canvas
+                          things={isOpen ? things : site.things.filter((t) => t.slide === one.id)}
+                          style={style}
+                          eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
+                          onStart={startDrawing}
+                          onStroke={finishStroke}
+                          onErased={(left) => {
+                            stopDrawing()
+                            setThings(left)
+                          }}
+                        >
+                          {(shown) => (
+                            <>
+                              <SlideGround
+                                ground={one.ground}
+                                height={one.height}
+                                design={one.design}
+                                backdrop={one.backdrop}
+                                links={one.links}
+                                words={one.words}
+                                pictures={one.pictures}
+                                onTap={tapSlide}
+                              />
+                              {blank && (
+                                <Starter
+                                  look={siteLook}
+                                  asleep={drawing}
+                                  draws={draws}
+                                  onPick={(layout) => pickTemplate(layout, siteLook)}
+                                  onOwn={askForTemplate}
+                                />
+                              )}
+                              {shown.map((thing) => (
+                                <ThingView
+                                  key={thing.id}
+                                  thing={thing}
+                                  chosen={thing.id === chosenId && tool === 'pencil' && !circling}
+                                  drawing={thing.id === chosenId && drawing}
+                                  trying={false}
+                                  onChoose={chooseThing}
+                                  onChange={changeThing}
+                                  linkName={linkName(site, thing.goesTo)}
+                                  onGo={goTo}
+                                  onPull={setPull}
+                                />
+                              ))}
+                            </>
+                          )}
+                        </Canvas>
+                      </PageFrame>
+                      <div className="under">
+                        {isOpen ? (
                           <>
-                            <SlideGround
-                              ground={one.ground}
+                            <StretchHandle
                               height={one.height}
-                              design={one.design}
-                              backdrop={one.backdrop}
-                              links={one.links}
-                              words={one.words}
-                              pictures={one.pictures}
-                              onTap={tapSlide}
+                              onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
                             />
-                            {blank && (
-                              <Starter
-                                look={siteLook}
-                                asleep={drawing}
-                                draws={draws}
-                                onPick={(layout) => pickTemplate(layout, siteLook)}
-                                onOwn={askForTemplate}
-                              />
-                            )}
-                            {shown.map((thing) => (
-                              <ThingView
-                                key={thing.id}
-                                thing={thing}
-                                chosen={thing.id === chosenId && tool === 'pencil' && !circling}
-                                drawing={thing.id === chosenId && drawing}
-                                trying={false}
-                                onChoose={chooseThing}
-                                onChange={changeThing}
-                                linkName={linkName(site, thing.goesTo)}
-                                onGo={goTo}
-                                onPull={setPull}
-                              />
-                            ))}
+                            <Zoom goal={glide.goal} onZoom={glide.glideTo} />
                           </>
+                        ) : (
+                          <p className="slide-name">{one.name || 'Untitled'}</p>
                         )}
-                      </Canvas>
-                    </PageFrame>
-                    <div className="under">
-                      {isOpen ? (
-                        <>
-                          <StretchHandle
-                            height={one.height}
-                            onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
-                          />
-                          <Zoom goal={glide.goal} onZoom={zoomTo} />
-                        </>
-                      ) : (
-                        <p className="slide-name">{one.name || 'Untitled'}</p>
-                      )}
-                    </div>
-                  </Cell>
+                      </div>
+                    </Cell>
+                  </Activity>
                 )
               })}
             </Board>

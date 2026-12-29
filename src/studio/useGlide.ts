@@ -1,60 +1,56 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
-import { letGo, showAt } from '../page/sheet'
 import { howMany } from './desk'
-import { ZOOM } from './settings'
 
-const CALM = 90 // ms; a bigger number is slower
-const HELD = 45 // while your finger is on it, only the trembling goes
-const SETTLE = 460 // ms for a slide that has to go somewhere else, because others came or went
-const NEAR = 0.01 // this close to the zoom you chose, other slides may come
+const HELD = 45 // ms; only the trembling of your finger goes
 const REST = 180 // ms without moving before the rest of the app hears about it
+const MOVE = { duration: 420, easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)', id: 'glide' }
+const ROUND = 20 // px on the screen, as in studio.css
 
 /** Told on the page after every step, for what has to move along. */
 export const ZOOMED = 'zoomed'
 
-/** Which edge of the slide stays where on the screen, as far as the page can scroll. */
-export type Hold = { side: 'top' | 'bottom'; y: number; held?: boolean }
+/** The point of the slide that stays where it is while you pull: 0 is left or top, 1 is right or bottom. */
+export type Hold = { x: number; y: number }
 
 /** The zoom you chose. The slide may still be on its way to it. */
 export type Goal = { now: () => number; listen: (heard: () => void) => () => void }
 export const useGoal = (goal: Goal) => useSyncExternalStore(goal.listen, goal.now)
 
-/** From 1 to 0, with a gentle start and end. */
-const easeOff = (part: number) => 1 - part ** 3 * (part * (part * 6 - 15) + 10)
+/** Where the slides were, so that those that no longer fit can fade out there. */
+export type Leaving = Map<string, { left: number; top: number; width: number; zoom: number }>
+const NONE: Leaving = new Map()
 
-/** How the slides lie on the desk: how many there are, how many in a row, and how tall what is under them is. */
-function orderOf(board: HTMLElement): string {
-  const tops = [...board.querySelectorAll<HTMLElement>('.cell')].map((cell) => cell.offsetTop)
-  const under = board.querySelector<HTMLElement>('.cell.open .under')?.offsetHeight
-  return `${tops.length} ${tops.filter((top) => top === tops[0]).length} ${under}`
-}
+const cellsOf = (page: HTMLElement) => [...page.querySelectorAll<HTMLElement>('.cell:not(.leaving)')]
+const partOf = (cell: HTMLElement, part: string) => cell.querySelector<HTMLElement>(`:scope > ${part}`)!
+const glides = (page: HTMLElement) => page.getAnimations({ subtree: true }).filter((a) => a.id === MOVE.id)
 
-const isColumn = (board: HTMLElement) => {
-  const [first, second] = board.querySelectorAll<HTMLElement>('.cell')
-  return !!second && first.offsetTop !== second.offsetTop
+/** Puts everything where it is going. */
+export const endGlide = (page: HTMLElement) => glides(page).forEach((glide) => glide.finish())
+
+/** The arrows on the corners always look the same size. */
+function counter(frame: HTMLElement, by: (corner: HTMLElement) => void) {
+  for (const corner of frame.querySelectorAll<HTMLElement>(':scope > .corner')) by(corner)
 }
 
 /**
- * Lets the slide grow and shrink smoothly towards the zoom you chose. The buttons under it stay
- * where they are when there is something to scroll, or else the page would push them off the screen.
+ * Lets the slide grow and shrink smoothly towards the zoom you chose.
  *
- * On its way it only changes the page itself. Slides around it leave as soon as they no longer fit,
- * but new ones only come once you let go. Otherwise they would push your slide away from your finger.
+ * While you pull it, the slide is only stretched, like a photo you lifted off the desk. Nothing is
+ * laid out again, and nothing else comes, goes or moves. Once you let go, or when you tap minus or
+ * plus, everything gets its new place at once, and glides there from where it was.
  */
 export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: number) => void) {
   const [zoom, setZoom] = useState(start)
-  const [many, setMany] = useState(howMany(start)) // slides on the desk
-  const shown = useRef(many)
-  const holding = useRef(false) // your finger is on it
-  const now = useRef(start)
+  const [leaving, setLeaving] = useState(NONE)
+  const laid = useRef(start) // the zoom everything is laid out for
+  const now = useRef(start) // and the one you see
   const target = useRef(start)
+  const hold = useRef<Hold | null>(null)
   const frame = useRef(0)
   const rest = useRef(0)
   const gliding = useRef(false)
-  const calm = useRef(CALM)
-  const spot = useRef<Hold>({ side: 'top', y: 0 })
-  const moved = useRef(0) // how far the desk is from its own place, so that nothing jumps
+  const spot = useRef<{ side: 'top' | 'bottom'; y: number }>({ side: 'bottom', y: 0 })
   const listeners = useRef(new Set<() => void>())
   const tell = useRef(onRest)
   useEffect(() => {
@@ -76,89 +72,164 @@ export function useGlide(start: number, view: () => HTMLElement, onRest: (zoom: 
     },
   }))
 
-  const glideTo = useCallback(
-    (next: number, hold?: Hold) => {
-      const sheet = () => view().querySelector('.cell.open .page-frame')!
-      target.current = next
-      for (const heard of listeners.current) heard()
-      // Tapped again while it is still on its way: hold on to the same place.
-      if (hold || !frame.current) spot.current = hold ?? { side: 'bottom', y: sheet().getBoundingClientRect().bottom }
-      calm.current = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : hold?.held ? HELD : CALM
-      holding.current = hold?.held ?? false
-      clearTimeout(rest.current)
-      if (frame.current) return // on its way already
-      gliding.current = true
-      const page = view()
-      page.dataset.gliding = ''
-      const board = page.querySelector<HTMLElement>('.board')!
-      let last = performance.now()
-      let order = orderOf(board)
-      let seen = sheet().getBoundingClientRect().top // where the slide was in the last frame
-      let away = moved.current // how far it was from its place when it set off to it
-      let since = 0 // ms
+  const begin = useCallback((next: number) => {
+    target.current = next
+    for (const heard of listeners.current) heard()
+    clearTimeout(rest.current)
+    gliding.current = true
+  }, [])
 
+  /** Your finger pulls a corner. */
+  const pullTo = useCallback(
+    (next: number, held: Hold) => {
+      const page = view()
+      const isNew = !hold.current
+      begin(next)
+      hold.current = held
+      if (isNew) {
+        cancelAnimationFrame(frame.current)
+        frame.current = 0
+        endGlide(page)
+        page.dataset.gliding = 'held'
+      }
+      if (frame.current) return // it follows already
+      const calm = !matchMedia('(prefers-reduced-motion: reduce)').matches
+      let last = performance.now()
       const step = (time: number) => {
         const left = target.current - now.current
-        const past = Math.max(8, time - last)
-        const share = calm.current ? 1 - Math.exp(-past / calm.current) : 1
+        const share = calm ? 1 - Math.exp(-Math.max(8, time - last) / HELD) : 1
         last = time
         const arrived = Math.abs(left) < 0.0005 || share === 1
         now.current = arrived ? target.current : now.current + left * share
-        showAt(page, now.current / ZOOM.most)
-        // Almost there and let go: the others can set off, while the last bit of the zoom fades out.
-        const settles = !holding.current && Math.abs(target.current - now.current) < NEAR
-        if (settles) delete board.dataset.column
-        const fit = howMany(settles ? target.current : now.current)
-        if (fit < shown.current || (settles && fit !== shown.current)) {
-          shown.current = fit
-          flushSync(() => {
-            setMany(fit)
-            setZoom(now.current)
-          })
-        }
-        // Below each other they stay so, until you let go.
-        if (!settles && isColumn(board)) board.dataset.column = ''
-
-        // First scroll so that the edge you hold on to stays where it is.
-        const rect = sheet().getBoundingClientRect()
-        const { side, y } = spot.current
-        const off = rect[side] - moved.current - y
-        const from = page.scrollTop
-        page.scrollBy({ top: off, behavior: 'instant' })
-        const scrolled = page.scrollTop - from
-        const top = rect.top - moved.current - scrolled
-        // With more or fewer slides around it, the slide gets another place. It glides there from where it was.
-        const next = orderOf(board)
-        since += Math.min(past, 34) // making new slides takes a moment, and that is no reason to skip a part
-        if (next !== order) [away, since] = [seen - top, 0]
-        order = next
-        if (since >= SETTLE || !calm.current) away = 0
-        const apart = away * easeOff(since / SETTLE)
-        // A page only scrolls in whole dots. The desk itself makes up for the rest.
-        const dots = Math.abs(off - scrolled) <= 1 ? scrolled - off : 0
-        moved.current = apart + dots
-        board.style.translate = `0 ${moved.current}px`
-        seen = top + moved.current
+        lift(page, now.current / laid.current, held)
         page.dispatchEvent(new Event(ZOOMED))
-        const done = arrived && away === 0
-        frame.current = done ? 0 : requestAnimationFrame(step)
-        if (!done) return
-        // The page only tells that it scrolled at the start of the next frame.
-        requestAnimationFrame(() => (gliding.current = frame.current !== 0))
-        rest.current = window.setTimeout(() => {
-          flushSync(() => {
-            setZoom(now.current)
-            if (!holding.current) tell.current(now.current)
-          })
-          letGo(page, now.current / ZOOM.most)
-          moved.current = 0
-          board.style.translate = ''
-          delete page.dataset.gliding
-        }, REST)
+        frame.current = arrived ? 0 : requestAnimationFrame(step)
       }
       frame.current = requestAnimationFrame(step)
     },
-    [view],
+    [begin, view],
   )
-  return { zoom, many, goal, glideTo, gliding }
+
+  /** To this zoom, with every slide in its own place. */
+  const glideTo = useCallback(
+    (next: number) => {
+      const page = view()
+      const cells = cellsOf(page)
+      const open = cells.find((cell) => cell.classList.contains('open'))!
+      const pulled = hold.current
+      cancelAnimationFrame(frame.current)
+
+      // The buttons under the slide stay under your finger, also when you tap again while they move.
+      const seen = partOf(open, '.page-frame').getBoundingClientRect()
+      if (pulled) spot.current = pulled.y === 1 ? { side: 'bottom', y: seen.bottom } : { side: 'top', y: seen.top }
+      else if (glides(page).length === 0) spot.current = { side: 'bottom', y: seen.bottom }
+      const before = new Map(cells.map((cell) => [cell.dataset.slide!, placeOf(cell)]))
+      const spots = new Map(
+        cells.map((cell) => [
+          cell.dataset.slide!,
+          { left: cell.offsetLeft, top: cell.offsetTop, width: cell.offsetWidth, zoom: laid.current },
+        ]),
+      )
+
+      const board = page.querySelector<HTMLElement>('.board')!
+      const desk = board.getBoundingClientRect()
+
+      begin(next)
+      page.dataset.gliding = ''
+      hold.current = null
+      for (const glide of glides(page)) glide.cancel()
+      letDown(open)
+      const fewer = howMany(next) < howMany(laid.current)
+      laid.current = now.current = next
+      const calm = !matchMedia('(prefers-reduced-motion: reduce)').matches
+      flushSync(() => {
+        setZoom(next)
+        setLeaving(calm && fewer ? spots : NONE)
+      })
+      const after = cellsOf(page)
+      const { side, y } = spot.current
+      // Without those that leave, or the page would be longer now than when they are gone, and jump back then.
+      board.dataset.measuring = ''
+      page.scrollTop += partOf(open, '.page-frame').getBoundingClientRect()[side] - y
+      delete board.dataset.measuring
+      // Slides that leave fade out where you saw them, also when the desk itself moved.
+      const moved = board.getBoundingClientRect()
+      board.style.setProperty('--left-behind', `${desk.left - moved.left}px ${desk.top - moved.top}px`)
+      if (calm) for (const cell of after) glideFrom(before.get(cell.dataset.slide!), cell)
+
+      // The first picture of slides that come takes the longest, so everything sets off after it.
+      const all = glides(page)
+      for (const glide of all) glide.pause()
+      let wait = 2
+      const step = () => {
+        page.dispatchEvent(new Event(ZOOMED))
+        if (wait > 0 && --wait === 0) for (const glide of all) if (glide.playState === 'paused') glide.play()
+        frame.current = 0
+        if (glides(page).length > 0) {
+          frame.current = requestAnimationFrame(step)
+          return
+        }
+        // The page only tells that it scrolled at the start of the next frame.
+        requestAnimationFrame(() => (gliding.current = frame.current !== 0 || hold.current !== null))
+        delete page.dataset.gliding
+        setLeaving(NONE)
+        rest.current = window.setTimeout(() => tell.current(target.current), REST)
+      }
+      frame.current = requestAnimationFrame(step)
+    },
+    [begin, view],
+  )
+  return { zoom, many: howMany(zoom), leaving, goal, pullTo, glideTo, gliding }
+}
+
+/** Shows the open slide this many times its size, without laying anything out again. */
+function lift(page: HTMLElement, by: number, { x, y }: Hold) {
+  const open = page.querySelector<HTMLElement>('.cell.open')!
+  const [frame, under] = [partOf(open, '.page-frame'), partOf(open, '.under')]
+  const { offsetWidth: width, offsetHeight: height } = frame
+  frame.style.transformOrigin = `${x * 100}% ${y * 100}%`
+  frame.style.transform = `scale(${by})`
+  under.style.transform = `translate(${(0.5 - x) * width * (by - 1)}px, ${(1 - y) * height * (by - 1)}px)`
+  counter(frame, (corner) => (corner.style.transform = `scale(${1 / by})`))
+  // Its round corners would be stretched too. Painting them takes a moment, so only when you would see it.
+  const round = ROUND / by
+  if (Math.abs(round - (parseFloat(frame.style.borderRadius) || ROUND)) * by < 0.7) return
+  frame.style.borderRadius = `${round}px`
+  const ground = frame.querySelector<HTMLElement>('.canvas > .ground')
+  if (ground) ground.style.borderRadius = `${round / Number(frame.style.getPropertyValue('--scale'))}px`
+}
+
+function letDown(open: HTMLElement) {
+  const frame = partOf(open, '.page-frame')
+  const ground = frame.querySelector<HTMLElement>('.canvas > .ground')
+  for (const part of [frame, partOf(open, '.under'), ground]) {
+    if (part) part.style.transform = part.style.transformOrigin = part.style.borderRadius = ''
+  }
+  counter(frame, (corner) => (corner.style.transform = ''))
+}
+
+function placeOf(cell: HTMLElement) {
+  return {
+    frame: partOf(cell, '.page-frame').getBoundingClientRect(),
+    under: partOf(cell, '.under').getBoundingClientRect(),
+  }
+}
+
+/** From where you saw it to where it is now. */
+function glideFrom(from: ReturnType<typeof placeOf> | undefined, cell: HTMLElement) {
+  if (!from) return // it is new, and studio.css lets it come in
+  const to = placeOf(cell)
+  const by = from.frame.width / to.frame.width
+  const [right, down] = [from.frame.left - to.frame.left, from.frame.top - to.frame.top]
+  if (Math.abs(by - 1) > 0.0005 || Math.hypot(right, down) > 0.3) {
+    const frame = partOf(cell, '.page-frame')
+    const start = `translate(${right}px, ${down}px) scale(${by})`
+    frame.animate({ transform: [start, 'none'], transformOrigin: ['0 0', '0 0'] }, MOVE)
+    counter(frame, (corner) => corner.animate({ transform: [`scale(${1 / by})`, 'none'] }, MOVE))
+  }
+  const across = from.under.left + from.under.width / 2 - to.under.left - to.under.width / 2
+  const lower = from.under.top - to.under.top
+  if (Math.hypot(across, lower) > 0.3) {
+    partOf(cell, '.under').animate({ transform: [`translate(${across}px, ${lower}px)`, 'none'] }, MOVE)
+  }
 }

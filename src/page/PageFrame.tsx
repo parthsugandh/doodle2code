@@ -39,7 +39,6 @@ export function PageFrame({ zoom = 1, corners, children }: Props) {
     return () => observer.disconnect()
   }, [])
 
-  // While you zoom, showAt changes these straight on the page.
   const { scale, height, transform } = sheetAt(size.full, size.tall, zoom)
   return (
     <div

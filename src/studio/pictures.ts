@@ -14,6 +14,7 @@ const MOST_PIXELS = 12_000_000 // more than this, and an iPad cannot redraw it
 const DAY = 86_400_000
 
 const shown = new Map<string, Promise<string | null>>()
+const ready = new Map<string, string>() // the same addresses, for slides that are made ahead
 
 /** The address of a picture, for as long as the app is open. */
 function open(name: string) {
@@ -27,7 +28,7 @@ function open(name: string) {
     )
   shown.set(name, address)
   // It may still come, from your account.
-  void address.then((found) => found === null && shown.delete(name))
+  void address.then((found) => (found === null ? shown.delete(name) : ready.set(name, found)))
   return address
 }
 
@@ -55,7 +56,7 @@ export function usePicture(name: string): string | null | undefined {
       watchers.delete(look)
     }
   }, [name])
-  return found?.name === name ? found.address : undefined
+  return found?.name === name ? found.address : ready.get(name)
 }
 
 export type Added = { file: string; width: number; height: number; saved: boolean }

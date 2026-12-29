@@ -70,18 +70,13 @@
 
 /* With room to spare, the slides lie in the middle of it. */
 .board {
+  position: relative; /* for slides that leave */
   display: flex;
   flex-wrap: wrap;
   gap: 20px var(--around);
   align-items: flex-start;
   justify-content: center;
   margin: auto 0;
-}
-
-/* useGlide: they stay below each other while you pull. */
-.board[data-column] {
-  flex-flow: column nowrap;
-  align-items: center;
 }
 
 .cell {
@@ -140,17 +135,39 @@
   box-shadow: 0 14px 44px #14161c24;
 }
 
-/* While you zoom, the slide is stretched like a photo. It gets sharp again as soon as it rests. */
-.page-scroll[data-gliding] :is(.sheet, .sheet-shadow) {
+/* While you pull it, the slide is stretched like a photo. It gets sharp again once you let go. */
+.page-scroll[data-gliding='held'] .cell.open > :is(.page-frame, .under) {
   will-change: transform;
+}
+
+.page-scroll[data-gliding='held'] .cell:not(.open) {
+  opacity: 0.45;
 }
 
 .page-scroll[data-gliding] {
   overflow-anchor: none; /* useGlide already keeps the slide in its place */
+}
 
-  .board {
-    will-change: translate;
-  }
+/* It steps back while you hold another one. */
+.many .cell:not(.open) {
+  transition: opacity 0.25s;
+}
+
+/* No more room for it. */
+.studio .cell.leaving {
+  position: absolute;
+  translate: var(--left-behind);
+  opacity: 0;
+  pointer-events: none;
+  animation: leave 0.24s;
+}
+
+[data-measuring] > .leaving {
+  display: none;
+}
+
+@keyframes leave {
+  from { opacity: 0.6; }
 }
 
 /* The desk: a mosaic around the slide. It steps back while you draw. */
@@ -392,7 +409,9 @@ a.brand:active {
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: -33px; /* just outside the corner, where the arrow covers nothing */
+  --out: 33px; /* just outside the corner, where the arrow covers nothing */
+  margin: calc(-1 * var(--out));
+  transform-origin: var(--at-x, var(--out)) var(--at-y, var(--out)); /* the point of the slide itself, for when it is stretched */
   touch-action: none; /* pulling it never scrolls the page */
 }
 
@@ -401,6 +420,8 @@ a.brand:active {
 }
 
 .corner.bottom {
+  --at-y: calc(44px - var(--out));
+
   bottom: 0;
 }
 
@@ -409,6 +430,8 @@ a.brand:active {
 }
 
 .corner.right {
+  --at-x: calc(44px - var(--out));
+
   right: 0;
 }
 
@@ -1638,7 +1661,7 @@ a.brand:active {
   }
 
   [data-comes='around'] .page-frame {
-    animation: arrive 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: arrive 0.4s 0.05s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .popover {
@@ -3656,7 +3679,7 @@ a.menu-row {
   }
 
   .corner {
-    margin: -27px; /* so that the arrows stay on the screen */
+    --out: 27px; /* so that the arrows stay on the screen */
   }
 
   /* Up here you can still see it when a menu opens from below. */
