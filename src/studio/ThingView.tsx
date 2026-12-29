@@ -1,12 +1,13 @@
 import { memo, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
-import { LinkArrowIcon } from './icons'
+import { LinkArrowIcon, TurnIcon } from './icons'
 import { isNarrow } from './hands'
 import type { Pull } from './LinkLayer'
 import { LinkTo } from './LinkTo'
 import { stretches, stretchFrom } from './readyShapes'
+import { turnBy, turnsItself } from './solids'
 import { ThingLook } from './ThingLook'
 import { kindOf, placeOf, resize, type Thing } from './things'
-import { answerOf, answers, answerStyle } from './touch'
+import { answerOf, answers, answerStyle, feelOf } from './touch'
 import { Ripple } from './Ripple'
 import { usePress } from './usePress'
 
@@ -24,6 +25,13 @@ type Props = {
 }
 
 const PAGE_WIDTH = 1024 // the same as in PageFrame
+const DEGREE = 1.6 // screen pixels you pull to turn it by one degree
+const ARROWS: Record<string, [tip: number, turn: number]> = {
+  ArrowUp: [-10, 0],
+  ArrowDown: [10, 0],
+  ArrowLeft: [0, -10],
+  ArrowRight: [0, 10],
+}
 const SLOP = 5 // a finger may slip this far, in screen pixels, and still be tapping
 
 /** Real HTML: a button is a <button>, and the ink is SVG inside it. */
@@ -40,7 +48,7 @@ export const ThingView = memo(function ThingView(props: Props) {
 
   const canPress = answers(thing)
   const answer = useMemo(() => (canPress ? answerOf(thing) : undefined), [canPress, thing])
-  const feel = thing.touch?.feel ?? 'shrink'
+  const feel = feelOf(thing)
   const { ripple, press, release } = usePress(feel === 'ripple')
 
   function tap(event: MouseEvent<HTMLElement>) {
@@ -83,9 +91,13 @@ export const ThingView = memo(function ThingView(props: Props) {
     release(event.currentTarget as HTMLElement)
   }
 
+  const ownMotion = turnsItself(thing)
   const moving = (
-    <span key={`${thing.motion} ${plays}`} className={`motion motion-${thing.motion}`}>
-      <ThingLook thing={thing} answer={answer} drawsItself={thing.motion === 'draw'} />
+    <span
+      key={ownMotion && trying ? thing.motion : `${thing.motion} ${plays}`}
+      className={`motion motion-${ownMotion ? 'none' : thing.motion}`}
+    >
+      <ThingLook thing={thing} answer={answer} plays={trying ? 'always' : plays > 0 ? 'once' : undefined} drawsItself={thing.motion === 'draw'} />
     </span>
   )
 
@@ -98,7 +110,7 @@ export const ThingView = memo(function ThingView(props: Props) {
 
   /** Leans towards the finger, as if it were a card held in the middle. */
   function lean(event: PointerEvent<HTMLElement>) {
-    if (!trying || thing.motion !== 'tilt') return
+    if (!trying || thing.solid || thing.motion !== 'tilt') return
     const box = event.currentTarget.getBoundingClientRect()
     const across = (event.clientX - box.left) / box.width - 0.5
     const down = (event.clientY - box.top) / box.height - 0.5
@@ -171,6 +183,32 @@ export const ThingView = memo(function ThingView(props: Props) {
         >
           <LinkArrowIcon />
           {linkName !== null && <span>{linkName}</span>}
+        </button>
+      )}
+      {chosen && !drawing && !trying && thing.solid && (
+        <button
+          type="button"
+          className="turn-handle"
+          aria-label="Turn it"
+          onPointerDown={(event) => {
+            byPencil.current = false
+            event.stopPropagation() // this is not ink, even from the Pencil
+            event.currentTarget.setPointerCapture(event.pointerId)
+            const { clientX: x, clientY: y } = event
+            drag.current = { x, y, from: thing, zoom: DEGREE, name: `turn ${event.timeStamp}` }
+          }}
+          onPointerMove={(event) => moveTo(event, (from, dx, dy) => turnBy(from, dy, dx))}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onKeyDown={(event) => {
+            const by = ARROWS[event.key]
+            if (!by) return
+            event.preventDefault()
+            event.stopPropagation()
+            onChange(turnBy(thing, ...by), `turn ${thing.id}`)
+          }}
+        >
+          <TurnIcon />
         </button>
       )}
       {chosen && !trying && (

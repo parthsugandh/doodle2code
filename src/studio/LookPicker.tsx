@@ -1,6 +1,7 @@
 import { Segments } from '../draw/Popover'
+import { SURFACES, turnsItself } from './solids'
 import { ThingLook } from './ThingLook'
-import { answerOf, answerStyle, FEELS, MOMENTS, type Feel, type Moment } from './touch'
+import { answerOf, answerStyle, FEELS, feelOf, MOMENTS, SOLID_FEELS, type Feel, type Moment } from './touch'
 import { canLook, LOOKS, MOTIONS, placeOf, type Look, type Motion, type Thing } from './things'
 
 const ROOM = [68, 38] // the drawing fits in this, in the middle of its picture
@@ -10,10 +11,11 @@ export function LookPicker({ thing, onPick }: { thing: Thing; onPick: (look: Loo
   const { width, height } = placeOf({ ...thing, scale: 1 })
   const scale = Math.min(ROOM[0] / width, ROOM[1] / height)
   const anyClosed = canLook('glass', thing.strokes)
+  const names = thing.solid ? SURFACES : LOOKS
   return (
     <>
       <div className="looks" role="group" aria-label="Effects">
-        {(Object.keys(LOOKS) as Look[]).map((look) => (
+        {(Object.keys(names) as Look[]).map((look) => (
           <button
             key={look}
             type="button"
@@ -27,7 +29,7 @@ export function LookPicker({ thing, onPick }: { thing: Thing; onPick: (look: Loo
                 <ThingLook thing={{ ...thing, look, scale }} />
               </span>
             </span>
-            {LOOKS[look]}
+            {names[look]}
           </button>
         ))}
       </div>
@@ -49,8 +51,8 @@ export function MotionPicker({ thing, motions, onPick }: MotionProps) {
           <button key={motion} type="button" aria-pressed={motion === thing.motion} onClick={() => onPick(motion)}>
             <span className="look-picture" aria-hidden="true">
               <span className="look-thing" style={{ width: width * scale, height: height * scale }}>
-                <span className={`motion motion-${motion}`}>
-                  <ThingLook thing={{ ...thing, scale }} drawsItself={motion === 'draw'} />
+                <span className={`motion motion-${turnsItself({ ...thing, motion }) ? 'none' : motion}`}>
+                  <ThingLook thing={{ ...thing, scale, motion }} plays="always" drawsItself={motion === 'draw'} />
                 </span>
               </span>
             </span>
@@ -58,7 +60,11 @@ export function MotionPicker({ thing, motions, onPick }: MotionProps) {
           </button>
         ))}
       </div>
-      <p className="note">Plays when someone taps it. Float never stops.</p>
+      <p className="note">
+        {thing.solid
+          ? 'Turn and Float never stop. Follow looks at your visitor’s mouse or finger.'
+          : 'Plays when someone taps it. Float never stops.'}
+      </p>
     </>
   )
 }
@@ -68,7 +74,7 @@ export function FeelPicker({ thing, onPick }: { thing: Thing; onPick: (feel: Fee
   return (
     <>
       <p className="note">When someone presses it</p>
-      <Segments label="When pressed" options={FEELS} value={thing.touch?.feel ?? 'shrink'} onChange={onPick} />
+      <Segments label="When pressed" options={thing.solid ? SOLID_FEELS : FEELS} value={feelOf(thing)} onChange={onPick} />
     </>
   )
 }

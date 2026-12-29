@@ -1359,6 +1359,37 @@ a.brand:active {
   touch-action: none;
 }
 
+/* Pull it to turn something in 3D. */
+.studio .turn-handle {
+  position: absolute;
+  bottom: -30px;
+  left: -30px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--blue);
+  cursor: grab;
+  touch-action: none;
+}
+
+.turn-handle::before {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--blue),
+    0 3px 8px #14161c40;
+  content: '';
+}
+
+.turn-handle .icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+
 .resize::after {
   width: 14px;
   height: 14px;
@@ -1390,6 +1421,52 @@ a.brand:active {
 /* Too small to see in the pictures of your slides, and blurring takes work. */
 .thing-copy .glass-pane {
   display: none;
+}
+
+/* A shape in 3D. The canvas is bigger than the shape, so there is room to turn. */
+.solid {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.solid canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.thing-body[data-feel] .solid canvas {
+  transition: color 0.24s ease-out;
+}
+
+.thing-body[data-press] .solid canvas {
+  transition-duration: 0.07s;
+}
+
+.solid-shadow {
+  position: absolute;
+  right: 6%;
+  bottom: -11%;
+  left: 6%;
+  height: 20%;
+  background: radial-gradient(closest-side, #14161c4d, #14161c1f 55%, transparent);
+}
+
+.solid-glass .solid-shadow {
+  opacity: 0.55;
+}
+
+/* Something that glows lights up what is around it. */
+.solid-neon .solid-shadow {
+  inset: -32%;
+  height: auto;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  opacity: 0.45;
 }
 
 /* The looks, each shown on your own drawing */
@@ -3511,7 +3588,7 @@ a.menu-row {
   }
 
   /* The page is shown so small here that these would be too small to touch. */
-  .studio .link-handle,
+  .studio :is(.link-handle, .turn-handle),
   .resize {
     scale: 2;
   }
@@ -3525,7 +3602,8 @@ a.menu-row {
     content: none;
   }
 
-  .resize {
+  .resize,
+  .turn-handle {
     z-index: 4;
   }
 

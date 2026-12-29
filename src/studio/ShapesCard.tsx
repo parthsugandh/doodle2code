@@ -3,12 +3,14 @@ import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { BRIGHT, COLOR } from '../mosaic/shapes'
 import { BUTTON_STYLES, createButton } from './buttonStyles'
-import { createReady, outlineFor, READY_SHAPES, type ReadyShape, type ReadyUse } from './readyShapes'
+import { createReady, outlineFor, READY_SHAPES, type ReadyShape } from './readyShapes'
+import { createSolid, SOLIDS, type SolidShape } from './solids'
 import { Swatches } from './Swatches'
 import { ThingLook } from './ThingLook'
 import { placeOf, type Thing } from './things'
 
-const USES: Record<ReadyUse, string> = { button: 'Buttons', icon: 'Plain shapes' }
+const USES = { button: 'Buttons', icon: 'Plain', solid: '3D' }
+type Use = keyof typeof USES
 const DRAWN = {
   square: [44, 44],
   rectangle: [76, 34],
@@ -28,9 +30,9 @@ type Props = {
   onClose: () => void
 }
 
-/** Ready-made buttons in every style, and plain shapes. */
+/** Ready-made buttons in every style, plain shapes, and shapes in 3D. */
 export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick, onClose }: Props) {
-  const [use, setUse] = useState<ReadyUse>('button')
+  const [use, setUse] = useState<Use>('button')
   const [color, setColor] = useState(colors[0])
   const [picking, setPicking] = useState<DOMRect | null>(null)
   // One color more than fits in the row would start a second one.
@@ -42,6 +44,13 @@ export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick,
         <Segments label="What it is" options={USES} value={use} onChange={setUse} />
         <Swatches label="Color" colors={choices} value={color} onPick={setColor} more={picking !== null} onMore={(at) => setPicking(picking ? null : at)} />
         <div className="ready-shapes">
+          {use === 'solid' &&
+            (Object.keys(SOLIDS) as SolidShape[]).map((shape) => (
+              <button key={shape} type="button" onClick={() => onPick((slide, spot) => createSolid(shape, color, slide, spot))}>
+                <ButtonPicture thing={createSolid(shape, color, '', [0, 0])} />
+                {SOLIDS[shape]}
+              </button>
+            ))}
           {use === 'button'
             ? BUTTON_STYLES.map((style) => (
                 <button
@@ -53,7 +62,7 @@ export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick,
                   <ButtonPicture thing={createButton(style, color, '', [0, 0])} />
                 </button>
               ))
-            : (Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
+            : use === 'icon' && (Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
                 const [width, height] = DRAWN[shape]
                 return (
                   <button

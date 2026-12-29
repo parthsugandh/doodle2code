@@ -651,7 +651,7 @@ export function Studio({ opened }: { opened: Opened }) {
       const tapped = thingAt(things, [x, y])
       // A tap chooses a thing. On the chosen thing it is a dot, such as an eye.
       if (!tapped) return tapSlide(...toScreen([x, y]))
-      if (tapped.id !== chosen?.id || tapped.content) return choose(tapped.id)
+      if (tapped.id !== chosen?.id || tapped.content || tapped.solid) return choose(tapped.id)
     }
     const added = addStroke(things, chosen?.id ?? null, points, style, settings.finish, slide.id)
     setThings(added.things)

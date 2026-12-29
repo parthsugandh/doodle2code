@@ -1,10 +1,12 @@
 import { useId, useMemo, type CSSProperties } from 'react'
-import { lighter } from '../draw/color'
+import { brightness, lighter } from '../draw/color'
 import { pointsAlong } from '../shape/flatten'
 import { fontStyle } from './fonts'
 import { Ink } from './Ink'
 import { Photo } from './Photo'
 import type { DrawnStroke } from '../draw/drawing'
+import { SolidLook } from './SolidLook'
+import { isKey, type SolidShape } from './solids'
 import type { Answer } from './touch'
 import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, wordsStyle, type Thing } from './things'
 
@@ -12,12 +14,15 @@ type LookProps = {
   thing: Thing
   drawsItself?: boolean
   answer?: Answer // when its colors change as someone touches it; studio.css says which one shows
+  plays?: 'once' | 'always' // the motion of a solid; studio.css does all the others
+  small?: boolean
 }
 
 /** How a thing looks, without anything you can press. */
 export function ThingLook(props: LookProps) {
   const { content, scale } = props.thing
   const { answer } = props
+  if (props.thing.solid) return <SolidThing {...props} />
   if (!content) return <Drawing {...props} />
   if (content.type === 'picture') return <Photo file={content.file} about={content.about} />
   const { text, font, color, width } = content
@@ -27,6 +32,29 @@ export function ThingLook(props: LookProps) {
     </span>
   )
 }
+
+function SolidThing({ thing, answer, plays, small }: LookProps) {
+  const isButton = kindOf(thing) === 'button'
+  let moves: 'no' | 'once' | 'always' | 'sways' | 'follows' = 'no'
+  if (plays && thing.motion === 'tilt') moves = plays === 'once' ? 'no' : 'follows'
+  // A button that turned all the way around could not be read.
+  else if (plays && thing.motion === 'turn') moves = plays === 'once' ? 'once' : isButton ? 'sways' : 'always'
+  return (
+    <SolidLook
+      thing={thing}
+      colored={Boolean(answer?.face)}
+      moves={moves}
+      small={small}
+      words={
+        isButton && <Words thing={thing} color={answer?.words && 'var(--words)'} fit={isKey(thing.solid!.shape) ? 1 : FITS[thing.solid!.shape]} />
+      }
+      flat={<Drawing thing={thing} answer={answer} />}
+    />
+  )
+}
+
+/** How much of its width has room for words. */
+const FITS: Partial<Record<SolidShape, number>> = { cube: 0.72, ball: 0.85, cylinder: 0.7, cone: 0.55, pyramid: 0.6, ring: 0.5 }
 
 /**
  * How a drawing looks, without anything you can press: its surface, its ink and its words.
@@ -227,23 +255,24 @@ export function ThingCopy({ thing }: { thing: Thing }) {
   const { left, top, width, height } = placeOf(thing)
   return (
     <span className={`thing-copy thing-${kindOf(thing)}`} style={{ left, top, width, height }}>
-      <ThingLook thing={thing} />
+      <ThingLook thing={thing} small />
     </span>
   )
 }
 
-function Words({ thing, color: own }: { thing: Thing; color?: string | null }) {
+function Words({ thing, color: own, fit = 1 }: { thing: Thing; color?: string | null; fit?: number }) {
   const words = wordsStyle(thing)
   const { x, y, size } = words
-  const neon = thing.look === 'neon'
+  const neon = thing.look === 'neon' && !thing.solid
+  const shiny = thing.solid && thing.look === 'metal' && brightness(words.color) > 0.5 // or they are lost in a reflection
   const color = own && !neon ? own : neon ? lighter(words.color, 0.72) : words.color
   const frame = frameOf(thing.strokes)
   const style: CSSProperties = {
     left: (x - frame.left) * thing.scale,
     top: (y - frame.top) * thing.scale,
-    fontSize: size * thing.scale,
+    fontSize: size * thing.scale * fit,
     color,
-    textShadow: neon ? `0 0 0.12em ${words.color}, 0 0 0.45em ${words.color}` : undefined,
+    textShadow: neon ? `0 0 0.12em ${words.color}, 0 0 0.45em ${words.color}` : shiny ? '0 0.03em 0.12em #14161c80' : undefined,
   }
   return (
     <span className="words" style={style}>

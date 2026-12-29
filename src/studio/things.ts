@@ -5,6 +5,7 @@ import { addShape, outlineOf, type Finish } from '../draw/shapes'
 import type { WordStyle } from './fonts'
 import type { InkPoint } from '../ink/stroke'
 import { areaOf, boundsOf, type Point } from '../shape/geometry'
+import type { Solid } from './solids'
 import type { Touch } from './touch'
 import { joinStrokes } from '../shape/joinStrokes'
 
@@ -47,6 +48,7 @@ export type Thing = {
   look: Look
   motion: Motion
   touch?: Touch // what it does when someone touches it
+  solid?: Solid // in 3D; its strokes are then the flat shape under it
   slide: string // the slide it is on
   goesTo: string | null // the slide a tap takes you to
   twin: number // copies of the same drawing on other slides share this number
@@ -142,7 +144,7 @@ export function addStroke(
   const { left, top, right, bottom } = boundsOf(points)
   const drawn = { left, top, width: right - left, height: bottom - top }
   const near = (t: Thing) =>
-    !t.content && t.kind !== 'box' && touches(placeOf(t), drawn, t.id === chosenId ? NEARBY : 0)
+    !t.content && !t.solid && t.kind !== 'box' && touches(placeOf(t), drawn, t.id === chosenId ? NEARBY : 0)
   // The last side of a shape may join up two sides that are far apart, so far seen as two things.
   const meets = things.filter((t) => near(t) || continues(t, points, style))
 
@@ -180,18 +182,18 @@ function draw(strokes: DrawnStroke[], points: InkPoint[], style: StrokeStyle, fi
 const isMoved = ({ x, y, scale }: Thing) => x !== 0 || y !== 0 || scale !== 1
 
 function continues(thing: Thing, points: InkPoint[], { color, size }: StrokeStyle) {
-  if (isMoved(thing) || thing.kind === 'box') return false
+  if (isMoved(thing) || thing.solid || thing.kind === 'box') return false
   return thing.strokes.some(
     ({ shape, ...s }) =>
       shape && !shape.read.closed && s.color === color && s.size === size && joinStrokes(shape.drawn, points),
   )
 }
 
-/** Rubs out ink wherever it is on the page. Things with no ink left are gone. Pictures and words stay. */
+/** Rubs out ink wherever it is on the page. Things with no ink left are gone. Pictures, words and solids stay. */
 export function eraseThings(things: Thing[], from: Point, to: Point, radius: number): Thing[] {
   let changed = false
   const left = things.flatMap((thing) => {
-    if (thing.content) return [thing]
+    if (thing.content || thing.solid) return [thing]
     const { x, y, scale } = thing
     const own = ([px, py]: Point): Point => [(px - x) / scale, (py - y) / scale]
     const strokes = erase(thing.strokes, own(from), own(to), radius / scale)
@@ -203,12 +205,12 @@ export function eraseThings(things: Thing[], from: Point, to: Point, radius: num
 }
 
 /**
- * Removes the picture or words that the eraser started on. Ink on top of them, or a picture
+ * Removes the picture, words or solid that the eraser started on. Ink on top of them, or a picture
  * behind everything, keeps them safe. Returns the same list if there was nothing to remove.
  */
 export function eraseAdded(things: Thing[], [left, top]: Point, radius: number): Thing[] {
   const hit = things.findLast((t) => touches(placeOf(t), { left, top, width: 0, height: 0 }, radius))
-  return hit?.content && kindOf(hit) !== 'box' ? things.filter((t) => t !== hit) : things
+  return (hit?.content || hit?.solid) && kindOf(hit) !== 'box' ? things.filter((t) => t !== hit) : things
 }
 
 /** The box around all the ink, including the thickness of the lines. */
@@ -276,7 +278,7 @@ export function kindOf({ kind, strokes, content }: Pick<Thing, 'kind' | 'strokes
 }
 
 /** Size, place and colour of a button's words, in the drawing's own units, to fit its outline. */
-export function wordsStyle(thing: Pick<Thing, 'words' | 'fill' | 'look' | 'strokes'>) {
+export function wordsStyle(thing: Pick<Thing, 'words' | 'fill' | 'look' | 'strokes' | 'solid'>) {
   const { words, fill, look, strokes } = thing
   const body = bodyOf(strokes)
   const frame = frameOf(strokes)
@@ -284,7 +286,7 @@ export function wordsStyle(thing: Pick<Thing, 'words' | 'fill' | 'look' | 'strok
   const letters = Math.max(words.length, 4)
   const face = faceOf(thing)
   // Neon letters glow in your colour, and so does ink on clear glass or a pale surface.
-  const ownInk = look === 'neon' || (!fill && (look === 'glass' || look === 'soft'))
+  const ownInk = !thing.solid && (look === 'neon' || (!fill && (look === 'glass' || look === 'soft')))
   return {
     x: box.left + box.width / 2,
     y: box.top + box.height / 2,

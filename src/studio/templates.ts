@@ -281,6 +281,7 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
       strokes: thing.strokes.map((s) => ({ ...s, color: recolored(s.color, before, after) })),
     }
     const [from, to] = [was.button, now.button]
+    if (thing.solid) return next
     if (kindOf(thing) === 'button' && readyOf(thing) === from) return reshape(next, to)
     // Boxes have straight or round corners, never the ends of a pill.
     const corner = (ready: typeof from) => (ready === 'rectangle' ? 'rectangle' : 'rounded')

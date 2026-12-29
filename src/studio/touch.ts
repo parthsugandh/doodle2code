@@ -4,6 +4,13 @@ import { bodyOf, faceOf, kindOf, wordsStyle, type Thing } from './things'
 /** How a button moves when you press it. */
 export const FEELS = { shrink: 'Shrink', lift: 'Lift', ripple: 'Ripple', still: 'Still' }
 export type Feel = keyof typeof FEELS
+/** A solid gives way instead. A flat ring would not lie on it. */
+export const SOLID_FEELS = { shrink: 'Push in', lift: 'Lift', still: 'Still' } as Record<Feel, string>
+
+export function feelOf({ touch, solid }: Pick<Thing, 'touch' | 'solid'>): Feel {
+  const feel = touch?.feel ?? 'shrink'
+  return solid && feel === 'ripple' ? 'shrink' : feel
+}
 
 /** The moments a button has colors for. */
 export const MOMENTS = { rest: 'Normal', over: 'Hover', press: 'Pressed' }

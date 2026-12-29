@@ -53,9 +53,9 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
   const kind = kindOf(thing)
   const canPress = answers(thing)
   const at = canPress ? moment : 'rest'
-  const { content } = thing
+  const { content, solid } = thing
   const ready = readyOf(thing)
-  const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => !content || m !== 'draw')
+  const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => (!content && !solid) || m !== 'draw')
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll
   // or drag, so set the position directly instead of drawing everything again.
@@ -168,7 +168,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
             <PlainButton label="Fill color" text="Color" {...opener('fill')}>
               <span className={thing.fill ? 'fill-dot' : 'fill-dot none'} style={{ color: thing.fill ?? '#fff' }} />
             </PlainButton>
-            <PlainButton label="Effects" text="Effects" {...opener('look')}>
+            <PlainButton label="Effects" text={thing.solid ? 'Surface' : 'Effects'} {...opener('look')}>
               <LookIcon />
             </PlainButton>
           </>
@@ -272,7 +272,9 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
           onPresets={(presets) => onSettings({ presets })}
           onNone={
             at === 'rest'
-              ? () => onChange({ ...thing, fill: null })
+              ? thing.solid
+                ? undefined
+                : () => onChange({ ...thing, fill: null })
               : thing.touch?.[at]
                 ? () => onChange(withTouch(thing, { [at]: undefined }))
                 : undefined
@@ -285,7 +287,7 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       )}
 
       {panel?.name === 'look' && (
-        <Popover title="Effects" anchor={panel.anchor} width={320} onClose={close}>
+        <Popover title={thing.solid ? 'Surface' : 'Effects'} anchor={panel.anchor} width={320} onClose={close}>
           <LookPicker thing={thing} onPick={(look) => onChange({ ...thing, look })} />
           {canPress && <FeelPicker thing={thing} onPick={(feel) => onChange(withTouch(thing, { feel }))} />}
         </Popover>
