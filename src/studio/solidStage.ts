@@ -576,7 +576,7 @@ const nameOf = (spec: Spec, canvas: HTMLCanvasElement, words: HTMLElement | null
 
 /** Shows a solid on a canvas, until you call `stop`. */
 export function show(canvas: HTMLCanvasElement, words: HTMLElement | null, spec: Spec) {
-  const body = canvas.closest('.thing-body')
+  const body = canvas.closest('.thing-body, .thing') // the second is in the files of a finished website
   const now = performance.now()
   let drawn = nameOf(spec, canvas, words)
   const actor: Actor = { spec, canvas, words, body, inSight: true, began: now, until: 0, push: 0, lean: [0, 0], aim: [0, 0] }

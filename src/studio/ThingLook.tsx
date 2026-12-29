@@ -6,6 +6,7 @@ import { Ink } from './Ink'
 import { Photo } from './Photo'
 import type { DrawnStroke } from '../draw/drawing'
 import { SolidLook } from './SolidLook'
+import { movesOf } from './solidSpec'
 import type { SolidShape } from './solids'
 import type { Answer } from './touch'
 import type { Wrap } from './wrapping'
@@ -37,16 +38,11 @@ export function ThingLook(props: LookProps) {
 function SolidThing({ thing, answer, plays, small }: LookProps) {
   const isButton = kindOf(thing) === 'button'
   const { shape, wrap } = thing.solid!
-  const readable = wrap && wrap.way !== 'once' // from every side
-  let moves: 'no' | 'once' | 'always' | 'sways' | 'follows' = 'no'
-  if (plays && thing.motion === 'tilt') moves = plays === 'once' ? 'no' : 'follows'
-  // A button that turned all the way around could not be read.
-  else if (plays && thing.motion === 'turn') moves = plays === 'once' ? 'once' : isButton && !readable ? 'sways' : 'always'
   return (
     <SolidLook
       thing={thing}
       colored={Boolean(answer?.face)}
-      moves={moves}
+      moves={movesOf(thing, plays)}
       small={small}
       words={
         wrap ? (

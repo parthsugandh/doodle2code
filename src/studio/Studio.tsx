@@ -54,6 +54,7 @@ import {
 } from './site'
 import { Logo } from './Logo'
 import { ShareCard } from './ShareCard'
+import { CodeCard } from './CodeCard'
 import { showPart } from './showPart'
 import { MenuCard } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
@@ -129,6 +130,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [openSlide, setOpenSlide] = useState('')
   const [menu, setMenu] = useState<DOMRect | null>(null)
   const [sharing, setSharing] = useState<DOMRect | null>(null)
+  const [coding, setCoding] = useState(false) // Share turned into the code
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -214,7 +216,10 @@ export function Studio({ opened }: { opened: Opened }) {
     latest.current = site
   }, [site])
   const closePull = useCallback(() => setPull(null), [])
-  const closeSharing = useCallback(() => setSharing(null), [])
+  const closeSharing = useCallback(() => {
+    setSharing(null)
+    setCoding(false)
+  }, [])
   const closeMenu = useCallback(() => setMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
@@ -868,14 +873,14 @@ export function Studio({ opened }: { opened: Opened }) {
             className="share glass"
             aria-label="Share"
             aria-expanded={sharing !== null}
-            onClick={(event) => setSharing(sharing ? null : event.currentTarget.getBoundingClientRect())}
+            onClick={(event) => (sharing ? closeSharing() : setSharing(event.currentTarget.getBoundingClientRect()))}
           >
             <ShareIcon />
           </button>
         )}
 
         <button type="button" className="try glass" onClick={(event) => {
-            setSharing(null)
+            closeSharing()
             choose(null)
             circle(false)
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
@@ -917,7 +922,16 @@ export function Studio({ opened }: { opened: Opened }) {
         </nav>
       )}
 
-      {sharing && <ShareCard anchor={sharing} account={account} onClose={closeSharing} />}
+      {sharing && !coding && <ShareCard anchor={sharing} account={account} onCode={() => setCoding(true)} onClose={closeSharing} />}
+      {sharing && coding && (
+        <CodeCard
+          anchor={sharing}
+          site={site}
+          name={site.name ?? account?.name ?? 'My website'}
+          onBack={() => setCoding(false)}
+          onClose={closeSharing}
+        />
+      )}
 
       {!trying && (
         <>

@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js'
+import { plain } from '../studio/saveFile'
 import { zip, type Entry } from '../studio/zip'
 import { cloud } from './cloud'
 import { keyOfFile } from './fontFile'
@@ -55,9 +56,6 @@ const aboutYou = (user: User) => ({
   logsInWith: user.identities?.map(({ provider }) => provider),
   fromGoogle: user.user_metadata, // your name and photo, when you log in with Google
 })
-
-/** A name that is safe for a file on any computer. */
-export const plain = (name: string) => name.replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').trim() || 'My website'
 
 async function filesOf(user: string): Promise<Entry[]> {
   const todo: { path: string; name: (type: string, bytes: Uint8Array) => string }[] = []

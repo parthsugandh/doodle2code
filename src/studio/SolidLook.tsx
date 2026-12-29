@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { ForFiles } from './forFiles'
 import type { Spec } from './solidStage'
-import { drawingOf, sizeIn } from './solidDrawing'
-import { deepOf, isKey } from './solids'
-import { faceOf, frameOf, kindOf, type Thing } from './things'
+import { colorOf, specOf } from './solidSpec'
+import { kindOf, type Thing } from './things'
 
 type Stage = typeof import('./solidStage')
 
@@ -30,7 +30,11 @@ type Props = {
 }
 
 /** A solid with its words on it. */
-export function SolidLook({ thing, colored, moves, small, words, flat }: Props) {
+export function SolidLook(props: Props) {
+  return useContext(ForFiles) ? <Frame {...props} /> : <Live {...props} />
+}
+
+function Live({ thing, colored, moves, small, words, flat }: Props) {
   const own = useRef<HTMLSpanElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const shown = useRef<ReturnType<Stage['show']> | null>(null)
@@ -42,33 +46,12 @@ export function SolidLook({ thing, colored, moves, small, words, flat }: Props) 
     return () => void (gone = true)
   }, [state])
 
-  const { strokes, scale } = thing
-  const { shape, turn } = thing.solid!
-  const color = faceOf(thing) ?? strokes[0].color
-
   // Straight away and not a moment later, so that it never blinks.
   useLayoutEffect(() => {
     if (!state || state === 'none' || !canvas.current || !own.current) return
     const pixels = Math.min(devicePixelRatio, 2)
     const seen = small ? inSteps(own.current.getBoundingClientRect().height / own.current.offsetHeight) : 1
-    const { unit, wide, tall } = sizeIn(frameOf(strokes))
-    const isFlat = isKey(shape) || shape === 'own'
-    const gives = kindOf(thing) !== 'button' || thing.touch?.feel === 'still' ? 0 : isFlat ? 0.62 : shape === 'cube' ? 0.3 : 0
-    const spec: Spec = {
-      shape,
-      wide,
-      tall,
-      deep: deepOf(thing),
-      drawing: shape === 'own' ? drawingOf(strokes) : null,
-      color,
-      look: thing.look,
-      wrap: thing.solid!.wrap ?? null,
-      turn,
-      moves,
-      unit: unit * scale,
-      detail: pixels * SHARP * seen,
-      pushes: gives,
-    }
+    const spec = specOf(thing, moves, pixels * SHARP * seen)
     const written = own.current.querySelector<HTMLElement>('.words')
     if (shown.current) shown.current.update(spec, written)
     else shown.current = state.show(canvas.current, written, spec)
@@ -82,6 +65,13 @@ export function SolidLook({ thing, colored, moves, small, words, flat }: Props) 
   )
 
   if (state === 'none') return flat
+  return <Frame own={own} canvas={canvas} thing={thing} colored={colored} words={words} />
+}
+
+type FrameProps = Pick<Props, 'thing' | 'colored' | 'words'> & { own?: Ref<HTMLSpanElement>; canvas?: Ref<HTMLCanvasElement> }
+
+function Frame({ thing, colored, words, own, canvas }: FrameProps) {
+  const color = colorOf(thing)
   return (
     <span ref={own} className={`solid solid-${thing.look}${kindOf(thing) === 'button' ? ' solid-button' : ''}`} style={{ '--glow': color } as CSSProperties}>
       <span className="solid-shadow" />

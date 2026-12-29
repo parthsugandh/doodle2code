@@ -118,6 +118,14 @@ laptop:
 - [ ] The phone button in See website shows the same on an iPad or a laptop
 - [ ] With "Rearrange on phones" off, a slide stays exactly as drawn
 
+**Downloading the code is built**, and is waiting for a test on a laptop and an iPad. A script compared it with See
+website, slide by slide: every template, look, motion and 3D shape, on a laptop, an iPad and a phone.
+
+- [ ] See website > Share > Get the code shows the files, and Copy this file copies one
+- [ ] The ZIP opens, and index.html in it looks the same as See website
+- [ ] Buttons, links between pages and 3D work in it
+- [ ] On an iPad the ZIP arrives in Files
+
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
 - They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any

@@ -13,6 +13,7 @@ import {
 import { PROBLEM } from './problem'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
+import { saveFile } from './saveFile'
 
 type Props = {
   anchor: DOMRect
@@ -187,12 +188,7 @@ function Account({ account }: { account: AccountView }) {
     setStep('packing')
     setFailed('')
     try {
-      const address = URL.createObjectURL(await account.onDownload())
-      const link = document.createElement('a')
-      link.href = address
-      link.download = 'doodle2code.zip'
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(address), 60_000)
+      saveFile(await account.onDownload(), 'doodle2code.zip')
     } catch {
       setFailed('That did not work. Check your internet and try again.')
     }

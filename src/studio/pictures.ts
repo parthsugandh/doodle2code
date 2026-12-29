@@ -51,6 +51,14 @@ let visiting = false
 export const getPicture = (name: string) => get<Blob>(name, store()).catch(() => undefined)
 export const keepPicture = (name: string, file: Blob) => set(name, file, store()).catch(() => {})
 
+/** The picture itself, from this device or from your account. */
+export async function pictureFile(name: string): Promise<Blob | null> {
+  const kept = visiting ? undefined : await getPicture(name)
+  if (kept) return kept
+  const address = await open(name)
+  return address ? (await fetch(address)).blob() : null
+}
+
 /** undefined while it is opening, and null when it is gone. */
 export function usePicture(name: string): string | null | undefined {
   const [found, setFound] = useState<{ name: string; address: string | null }>()

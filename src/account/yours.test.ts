@@ -1,7 +1,8 @@
+import { plain } from '../studio/saveFile'
 import { expect, it, vi } from 'vitest'
 
 vi.mock('./cloud', () => ({ cloud: {} }))
-const { fontEnding, plain } = await import('./yours')
+const { fontEnding } = await import('./yours')
 
 it('makes names that are safe for files', () => {
   expect(plain('Shop: a/b "new"')).toBe('Shop  a b  new')

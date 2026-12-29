@@ -476,6 +476,91 @@ a.brand:active {
   scale: 0.97;
 }
 
+.studio .code-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink);
+}
+
+/* Your website as files */
+.code {
+  display: flex;
+  flex-direction: column;
+  height: min(52vh, 460px);
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #14161c;
+}
+
+/* On a phone the buttons under it have to stay in sight. */
+@media (width < 600px) {
+  .code {
+    height: min(33vh, 460px);
+  }
+}
+
+.code-files {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.studio .code-files button {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  color: #a9aebd;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.studio .code-files [aria-pressed='true'] {
+  background: #2a2e3a;
+  color: #fff;
+}
+
+.code pre {
+  flex: 1;
+  margin: 0;
+  padding: 8px 18px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #e3e6ee;
+  font: 13px/1.65 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  -webkit-user-select: text;
+  user-select: text;
+  tab-size: 2;
+  touch-action: auto;
+}
+
+.studio .code pre:focus-visible {
+  outline-offset: -3px;
+}
+
+.code-note {
+  color: #8b91a3;
+}
+
+.code-tag {
+  color: #a9c8ff;
+}
+
+.code-name {
+  color: #ffc23d;
+}
+
+.code-value {
+  color: #7fd6b0;
+}
+
 /* Under your slide: more room, and how big you see it. It moves along with the slide. */
 .under {
   display: flex;
@@ -1410,6 +1495,7 @@ a.brand:active {
   --face: var(--face-rest);
   --ink: var(--ink-rest);
   --words: var(--words-rest);
+  text-decoration-color: var(--words); /* or a link would be underlined in the blue of the browser */
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

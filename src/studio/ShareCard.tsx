@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Popover } from '../draw/Popover'
 import { PROBLEM } from './problem'
+import { CodeIcon } from './icons'
 import type { AccountView } from './useSync'
 
 type Props = {
   anchor: DOMRect
   account: AccountView | null // null while nobody is logged in
+  onCode: () => void
   onClose: () => void
 }
 
 /** Turns the link to this website on and off, and hands it to you to send. */
-export function ShareCard({ anchor, account, onClose }: Props) {
+export function ShareCard({ anchor, account, onCode, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const key = account?.rows.find((row) => row.id === account.open)?.link
@@ -54,6 +56,10 @@ export function ShareCard({ anchor, account, onClose }: Props) {
           ? 'They can look at your website and tap everything on it, without logging in. They can’t change it.'
           : 'They always see your latest version. Turn it off and the link stops working.'}
       </p>
+      <button type="button" className="menu-row code-row" onClick={onCode}>
+        <CodeIcon />
+        Get the code
+      </button>
     </Popover>
   )
 }
