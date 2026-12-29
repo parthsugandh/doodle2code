@@ -147,6 +147,9 @@ async function keep(font: Kept): Promise<boolean> {
   }
 }
 
+/** The fonts of your own that are ready to use. */
+export const ownFamilies = () => families
+
 export function useOwnFonts() {
   return useSyncExternalStore(
     (watcher) => {

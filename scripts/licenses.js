@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
-const used = Object.entries(packages).filter(([path, { dev }]) => path && !dev)
+const used = Object.entries(packages).filter(([path, { dev, optional }]) => path && !dev && !optional)
 
 const parts = used.map(([path, { version, license }]) => {
   const file = readdirSync(path).find((name) => /^licen[cs]e/i.test(name))

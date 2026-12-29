@@ -95,6 +95,7 @@
 
 .slide-name {
   max-width: 100%;
+  margin: 0;
   overflow: hidden;
   padding: 7px 14px;
   border-radius: 18px;
@@ -107,19 +108,9 @@
   white-space: nowrap;
 }
 
-/* Between other slides there is only room for its grip. */
-.many .stretch-words {
-  display: none;
-}
-
 .studio .many .stretch {
-  align-content: center;
-  height: 47px;
-  padding: 0 16px;
-}
-
-.many .stretch-grip {
-  width: 40px;
+  padding: 9px 12px 10px;
+  font-size: 12px;
 }
 
 .studio:not(.trying) .canvas > .ground {
@@ -340,20 +331,29 @@ a.brand:active {
 /* Under your slide: more room, and how big you see it. It moves along with the slide. */
 .under {
   display: flex;
+  flex-wrap: wrap; /* on a phone, a small slide has no room for both next to each other */
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  height: 47px;
+  min-height: 48px;
   margin-top: 14px;
+}
+
+/* On a phone that takes two lines when slides are small. Every slide keeps that room, so none of them moves when you go to another. */
+@media (width < 560px) {
+  .board.small .under {
+    align-content: start;
+    min-height: 90px;
+  }
 }
 
 .zoom {
   display: flex;
   flex: none;
   align-items: center;
-  width: 136px;
-  height: 47px;
-  border-radius: 24px;
+  width: 106px;
+  height: 34px;
+  border-radius: 17px;
   background: #fff;
   box-shadow: var(--line);
 }
@@ -416,14 +416,24 @@ a.brand:active {
   background: #fff;
   box-shadow: var(--line);
   stroke-width: 2.2;
-  transition: scale 0.35s var(--spring);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.2s,
+    scale 0.35s var(--spring);
+}
+
+/* Only when you are at the corner. A finger can hold it there too. */
+.corner.near .icon {
+  opacity: 1;
+  scale: 1;
 }
 
 .corner:is(.top.right, .bottom.left) .icon {
   rotate: 90deg;
 }
 
-.corner:active .icon {
+.corner.near:active .icon {
   scale: 1.25;
 }
 
@@ -431,18 +441,25 @@ a.brand:active {
   display: grid;
   flex: 1;
   place-items: center;
+  position: relative;
   height: 100%;
-  border-radius: 24px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation; /* tapping twice never zooms the screen itself */
   transition: scale 0.35s var(--spring);
 }
 
+/* Small to look at, but not to hit */
+.studio .zoom button::after {
+  position: absolute;
+  inset: -6px 0;
+  content: '';
+}
+
 .zoom .icon {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
 }
 
 .studio .zoom button:active {
@@ -1113,6 +1130,10 @@ a.brand:active {
 /* Time enough to read it, then it leaves the page to you. */
 .hint {
   animation: leave 0.8s 4s ease-in forwards;
+}
+
+.hint.busy {
+  animation: none;
 }
 
 @keyframes leave {

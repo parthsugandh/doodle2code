@@ -49,8 +49,8 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Save and export | Autosave on the device (built), download a ZIP with `index.html` and `styles.css`, or copy the code. |
 | Start from scratch | Begin with a template or an empty website instead of the sample one, under Websites. |
 | Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
-| Your own template | Bring a design from Canva, Figma or anywhere else as PNG, JPG or SVG, one picture for each slide. It fills the slide, and you draw and write on top of it. The words inside the picture itself cannot be changed. |
-| Zoom | Pull an arrow on a corner of your slide, or use minus and plus under it, to work on it smaller or bigger, from 50% to 120%. Below 100% your other slides lie around it, and you can work on any of them right away. Visitors never notice. |
+| Your own template | Bring a design from Canva, Figma or anywhere else as a PDF or a picture. Every page of a PDF becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. The file is opened on your own device and goes nowhere. |
+| Zoom | Pull an arrow on a corner of your slide, or use minus and plus under it, to work on it smaller or bigger, from 50% to 120%. Below 100% you see two slides and below 75% four, and you can work on any of them right away. Visitors never notice. |
 | Open an existing website | Import a single HTML file, such as an AI-made page, and draw on it. |
 
 The core loop needs no AI: geometry turns strokes into SVG paths, and a small generator writes the HTML and CSS. That keeps it fast, free to run and predictable.
@@ -186,6 +186,7 @@ Safari may clear a site's data if you have not opened it for a week.
 **Your own colors, the buttons at the top and zoom are a preview**, and are waiting for a test on an iPad, a phone and a
 laptop:
 
+- [ ] A PDF from Canva becomes slides, and its words can be changed
 - [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
 - [ ] The logo always goes to the home page, and your last change is still there when you come back
 - [ ] Websites, Design and Account each open with one tap

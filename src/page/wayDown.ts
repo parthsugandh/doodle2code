@@ -1,4 +1,4 @@
-const NEAR_TOP = 80 // px; here the header always shows
+export const NEAR_TOP = 80 // px; here the header always shows
 const SLACK = 14 // px you have to go the other way, so a trembling finger changes nothing
 
 /** Remembers which way you are scrolling. Gives true on the way down, when the header can make room. */

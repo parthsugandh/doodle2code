@@ -94,6 +94,8 @@ export type WordStyle = {
   underline?: boolean
   strike?: boolean
   align?: 'left' | 'center' | 'right'
+  line?: number // from one line to the next, as in the PDF it came from; 1 is the size of the letters
+  room?: number // how wide it was there, in page units
 }
 
 const REGULAR = 400
@@ -130,6 +132,7 @@ export function sizeOfWords({ font, size }: WordStyle): number {
 
 /** How wide words get before they go on on a new line. Bigger words get more room, up to nearly the whole page. */
 export function widestWords(words: WordStyle): number {
+  if (words.room) return words.room
   return Math.min(960, Math.max(760, (760 * sizeOfWords(words)) / SIZES[words.font]))
 }
 
@@ -150,6 +153,7 @@ export function fontStyle(words: WordStyle): CSSProperties {
     ...(words.align && { textAlign: words.align }),
     ...(lines && { textDecorationLine: lines }),
     ...(font.tall && words.font === 'heading' && { lineHeight: 1.4 }),
+    ...(words.line && { lineHeight: words.line }),
   }
 }
 

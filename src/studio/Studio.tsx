@@ -8,15 +8,15 @@ import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { burst } from '../mosaic/burst'
 import { throughCurtain } from '../mosaic/curtain'
 import { PageFrame } from '../page/PageFrame'
-import { wayDown } from '../page/wayDown'
+import { NEAR_TOP, wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
 import { isUpright } from './dock'
 import { ButtonIcon, HideIcon, LinkArrowIcon, PictureIcon, PlayIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen } from './hands'
-import { openOwnFonts } from './ownFonts'
-import { addPicture } from './pictures'
+import { openOwnFonts, ownFamilies } from './ownFonts'
+import { addPicture, keepNew, type Added } from './pictures'
 import { sizeOfText } from './measure'
 import { ShapesCard } from './ShapesCard'
 import { Popover } from '../draw/Popover'
@@ -30,6 +30,7 @@ import { LinkCard } from './LinkCard'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
 import { useGlide, type Hold } from './useGlide'
+import { firstOnDesk, howMany } from './desk'
 import { useSync } from './useSync'
 import { useSettings, ZOOM, type Tool } from './settings'
 import {
@@ -40,13 +41,17 @@ import {
   copySlide,
   EMPTY_SITE,
   isFree,
+  MOST_SLIDES,
   moveSlide,
+  ownTemplates,
+  PAGE_WIDTH,
   removeSlide,
   SAMPLE_SITE,
   type Site,
   slideToShow,
   stretchSlide,
   webPages,
+  type Written,
 } from './site'
 import { AccountCard, WebsitesCard } from './SiteMenu'
 import { SlideStrip } from './SlideStrip'
@@ -100,6 +105,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [designing, setDesigning] = useState<Designing | null>(null)
   const designs = useRef(0) // counts, so that every time is its own step to undo
   const [notice, setNotice] = useState('')
+  const [opening, setOpening] = useState('') // what to say while a template is being opened
   const writing = useRef(0) // goes up when you finish writing, so that undo never goes back further
   const pictureInput = useRef<HTMLInputElement>(null)
   const templateInput = useRef<HTMLInputElement>(null)
@@ -121,7 +127,9 @@ export function Studio({ opened }: { opened: Opened }) {
     const isDown = wayDown()
     const look = () => {
       const down = isDown(page.scrollTop, page.scrollHeight - page.clientHeight)
-      if (!gliding.current) page.closest('.studio')!.toggleAttribute('data-down', down) // zooming is not scrolling
+      // Zooming is not scrolling. But it can end at the top, and there the header always has to be.
+      if (gliding.current && page.scrollTop >= NEAR_TOP) return
+      page.closest('.studio')!.toggleAttribute('data-down', down)
     }
     page.addEventListener('scroll', look, { passive: true })
     return () => page.removeEventListener('scroll', look)
@@ -149,8 +157,12 @@ export function Studio({ opened }: { opened: Opened }) {
     [site.things, slide.id],
   )
   // Zoomed out, the other slides lie around it, and you can work on any of them.
-  const many = glide.zoom < 1 && site.slides.length > 1
-  const onDesk = many ? site.slides : [slide]
+  const spots = Math.min(howMany(glide.zoom), site.slides.length)
+  const many = spots > 1
+  const [lastFirst, setLastFirst] = useState(0)
+  const first = firstOnDesk(lastFirst, site.slides.indexOf(slide), spots, site.slides.length)
+  if (first !== lastFirst) setLastFirst(first)
+  const onDesk = site.slides.slice(first, first + spots)
   const pages = useMemo(() => webPages(site.slides), [site.slides])
   const page = pages.find((p) => p.includes(slide)) ?? pages[0]
   const chosen = things.find((t) => t.id === chosenId)
@@ -168,6 +180,10 @@ export function Studio({ opened }: { opened: Opened }) {
       ),
     [update],
   )
+  const latest = useRef(site)
+  useLayoutEffect(() => {
+    latest.current = site
+  }, [site])
   const closePull = useCallback(() => setPull(null), [])
   const closeMenu = useCallback(() => setMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
@@ -380,11 +396,7 @@ export function Studio({ opened }: { opened: Opened }) {
     return design ? { palette: design.palette, style: design.style } : null
   }, [site.slides])
 
-  // The ones you brought yourself, each of them once, to use again.
-  const ownTemplates = useMemo(
-    () => site.slides.filter((s, i, all) => s.backdrop && all.findIndex((other) => other.backdrop === s.backdrop) === i),
-    [site.slides],
-  )
+  const yours = useMemo(() => ownTemplates(site), [site])
 
   function openDesigning() {
     choose(null)
@@ -404,21 +416,50 @@ export function Studio({ opened }: { opened: Opened }) {
     setDesigning({ fills: id, step })
   }
 
-  /** Your own templates, made in Canva, Figma or anything else, and given as pictures. */
+  /** Your own templates, made in Canva, Figma or anything else. A PDF brings its words along as real text. */
   async function takeTemplates(files: File[]) {
+    if (opening) return
+    const room = MOST_SLIDES - site.slides.length + 1
+    const pages: Backdrop[] = []
+    let [saved, tooMany] = [true, false]
+    const keep = ({ saved: kept, ...page }: Added, words: Written[] = []) => {
+      pages.push({ ...page, words })
+      saved &&= kept
+    }
+    setNotice('')
+    setOpening('Opening your template')
     try {
-      const pages = await Promise.all(files.map((file) => addPicture(file, 'page')))
-      if (pages.some((page) => !page.saved)) setNotice('This device has no room to save that template. It will be gone when you leave.')
+      for (const file of files) {
+        if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+          keep(await addPicture(file, 'page'))
+          continue
+        }
+        const { readPdf } = await import('./pdf')
+        const read = await readPdf(file, Math.max(1, room - pages.length), ownFamilies(), (page, of) =>
+          setOpening(of > 1 ? `Opening page ${page} of ${of}` : 'Opening your PDF'),
+        )
+        for (const { picture, width, height, words } of read.pages) keep(await keepNew(picture, width, height), words)
+        tooMany ||= read.left > 0
+      }
       putTemplates(pages)
-    } catch {
-      setNotice('That file could not be opened. Export your template as a PNG, JPG or SVG, and try again.')
+      if (!saved) setNotice('This device has no room to save that template. It will be gone when you leave.')
+      else if (tooMany) setNotice(`A website has room for ${MOST_SLIDES} slides, so the last pages were left out.`)
+    } catch (error) {
+      setNotice(
+        error instanceof Error && error.name === 'LockedPdf'
+          ? 'That PDF has a password. Save it without one, and try again.'
+          : 'That file could not be opened. Try a PDF, PNG, JPG or SVG.',
+      )
+    } finally {
+      setOpening('')
     }
   }
 
   function putTemplates(pages: Backdrop[]) {
     const step = designing?.step ?? `design ${(designs.current += 1)}`
-    const added = addBackdrops(site, slide.id, pages)
-    if (added.site === site) return setNotice('There is no room for more slides.')
+    const now = latest.current // opening a PDF takes a while, and you may have gone on
+    const added = addBackdrops(now, now.slides.some((s) => s.id === slide.id) ? slide.id : now.slides[0].id, pages)
+    if (added.site === now) return setNotice('There is no room for more slides.')
     update(() => added.site, step)
     if (added.id !== slide.id) open(added.id)
     setDesigning(null)
@@ -617,7 +658,7 @@ export function Studio({ opened }: { opened: Opened }) {
           {trying ? (
             <Website key={shown} slides={page} things={site.things} onGo={goTo} />
           ) : (
-            <Board many={many}>
+            <Board many={many} small={glide.zoom < 0.75}>
               {onDesk.map((one) => {
                 const isOpen = one === slide
                 const blank = !one.design && isFree(site, one.id)
@@ -930,9 +971,11 @@ export function Studio({ opened }: { opened: Opened }) {
               ink={settings}
               onPresets={(presets) => change({ presets })}
               onPick={pickTemplate}
-              own={ownTemplates}
+              own={yours}
               onOwn={askForTemplate}
-              onReuse={(one) => putTemplates([{ file: one.backdrop!, width: 1024, height: one.height }])}
+              onReuse={(one) =>
+                putTemplates([{ file: one.slide.backdrop!, width: PAGE_WIDTH, height: one.slide.height, things: one.things }])
+              }
               onColors={changeColors}
               onDesign={changeDesign}
               onClose={closeDesigning}
@@ -1049,7 +1092,12 @@ export function Studio({ opened }: { opened: Opened }) {
               </div>
             </Popover>
           )}
-          {notice && (
+          {opening && (
+            <p className={`hint busy at-${settings.spot}`} role="status">
+              {opening}…
+            </p>
+          )}
+          {notice && !opening && (
             <p className={`hint at-${settings.spot}`} role="alert" onAnimationEnd={() => setNotice('')}>
               {notice}
             </p>
@@ -1069,7 +1117,7 @@ export function Studio({ opened }: { opened: Opened }) {
             ref={templateInput}
             className="template-input"
             type="file"
-            accept="image/*,.svg"
+            accept="image/*,.svg,application/pdf,.pdf"
             multiple
             hidden
             onChange={(event) => {

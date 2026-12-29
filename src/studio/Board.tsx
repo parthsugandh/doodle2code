@@ -2,10 +2,14 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 const MOVE = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 
-/** The slides on the desk: only the open one or, zoomed out, all of them, next to each other as soon as they fit. */
-export function Board({ many, children }: { many: boolean; children: ReactNode }) {
+type BoardProps = { many: boolean; small: boolean; children: ReactNode }
+
+/** The slides on the desk: only the open one or, zoomed out, a few of them, next to each other as soon as they fit. */
+export function Board({ many, small, children }: BoardProps) {
   const board = useRef<HTMLDivElement>(null)
-  const before = useRef<{ columns: number; spots: Map<string, [left: number, top: number]> } | null>(null)
+  const before = useRef<{ open?: string; columns: number; spots: Map<string, [left: number, top: number]> } | null>(
+    null,
+  )
 
   // When one more fits in a row they all get another place, so let them glide there instead of jump.
   useLayoutEffect(() => {
@@ -20,9 +24,9 @@ export function Board({ many, children }: { many: boolean; children: ReactNode }
     )
     const columns = cells.filter((cell) => cell.offsetTop === cells[0].offsetTop).length
     const last = before.current
-    before.current = { columns, spots }
-    const same = last && last.spots.size === cells.length && last.columns !== columns
-    if (!same || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    before.current = { open: open?.dataset.slide, columns, spots }
+    if (!last || last.open !== open?.dataset.slide) return
+    if ((last.columns === columns && last.spots.size === cells.length) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     for (const cell of cells) {
       const [from, to] = [last.spots.get(cell.dataset.slide!), spots.get(cell.dataset.slide!)!]
       if (from) cell.animate({ transform: [`translate(${from[0] - to[0]}px, ${from[1] - to[1]}px)`, 'none'] }, MOVE)
@@ -30,7 +34,7 @@ export function Board({ many, children }: { many: boolean; children: ReactNode }
   })
 
   return (
-    <div ref={board} className={many ? 'board many' : 'board'}>
+    <div ref={board} className={`board${many ? ' many' : ''}${small ? ' small' : ''}`}>
       {children}
     </div>
   )

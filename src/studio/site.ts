@@ -1,6 +1,7 @@
 import { OLD_NAMES, PAGE_PARTS, type PagePart } from '../page/parts'
 import type { Design } from './designs'
-import { copyThing, placeOf, type Thing } from './things'
+import type { Point } from '../shape/geometry'
+import { copyThing, createContent, placeOf, type Content, type Thing } from './things'
 
 /**
  * The website you are making, as slides. Slides that are joined become one long web page;
@@ -37,7 +38,7 @@ export function picturesIn({ slides, things }: Site): Set<string> {
 export const MOST_SLIDES = 24
 export const SLIDE_HEIGHT = 720 // about one iPad screen
 const SHORTEST = 360
-const PAGE_WIDTH = 1024 // the same as in PageFrame
+export const PAGE_WIDTH = 1024 // the same as in PageFrame
 
 export const SAMPLE_SITE: Site = {
   slides: (Object.keys(PAGE_PARTS) as PagePart[]).map((ground, i) => ({
@@ -152,19 +153,30 @@ export const isFree = ({ slides, things }: Site, id: string) => {
   return slide?.ground === 'empty' && !slide.backdrop && !things.some((t) => t.slide === id)
 }
 
-export type Backdrop = { file: string; width: number; height: number }
+/** Words from a PDF, and where their middle is on the slide. */
+export type Written = { content: Content; middle: Point }
+export type Backdrop = { file: string; width: number; height: number; words?: Written[]; things?: Thing[] }
+
+/** Your own templates, each of them once, to use again. The words on them come along. */
+export function ownTemplates({ slides, things }: Site): { slide: Slide; things: Thing[] }[] {
+  return slides
+    .filter((s, i) => s.backdrop && slides.findIndex((other) => other.backdrop === s.backdrop) === i)
+    .map((slide) => ({ slide, things: things.filter((t) => t.slide === slide.id && t.content?.type === 'text') }))
+}
 
 /** Puts your own templates on slides: the first on this one while it is still free, each of the others on a new one. */
 export function addBackdrops(site: Site, id: string, backdrops: Backdrop[]): { site: Site; id: string } {
   let now = { site, id }
   let first = id
-  for (const [i, { file, width, height }] of backdrops.entries()) {
+  for (const [i, { file, width, height, words = [], things = [] }] of backdrops.entries()) {
     const free = i === 0 && isFree(site, id)
     if (!free && now.site.slides.length >= MOST_SLIDES) break
     if (!free) now = addSlide(now.site, now.id)
     if (i === 0) first = now.id
     const tall = Math.max(SHORTEST, Math.round((PAGE_WIDTH * height) / width))
-    now = { ...now, site: changeSlide(now.site, now.id, { backdrop: file, height: tall, design: undefined }) }
+    const changed = changeSlide(now.site, now.id, { backdrop: file, height: tall, design: undefined })
+    const written = words.map(({ content, middle }) => createContent(content, now.id, middle))
+    now = { ...now, site: { ...changed, things: [...changed.things, ...written, ...things.map((t) => copyThing(t, now.id))] } }
   }
   return { site: now.site, id: first }
 }

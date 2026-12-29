@@ -69,17 +69,21 @@ export async function addPicture(file: Blob, use: 'photo' | 'page' = 'photo'): P
     await image.decode()
     // Some drawings have no size of their own.
     const [width, height] = [image.naturalWidth || 600, image.naturalHeight || 600]
-    const ready = keepsAsIs(file, width, height) ? file : await redraw(image, file.type, width, height, use)
-    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    shown.set(name, Promise.resolve(URL.createObjectURL(ready)))
-    const saved = await set(name, ready, store()).then(
-      () => true,
-      () => false,
-    )
-    return { file: name, width, height, saved }
+    return keepNew(keepsAsIs(file, width, height) ? file : await redraw(image, file.type, width, height, use), width, height)
   } finally {
     URL.revokeObjectURL(original)
   }
+}
+
+/** Keeps a picture that is ready as it is, under a new name. */
+export async function keepNew(ready: Blob, width: number, height: number): Promise<Added> {
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  shown.set(name, Promise.resolve(URL.createObjectURL(ready)))
+  const saved = await set(name, ready, store()).then(
+    () => true,
+    () => false,
+  )
+  return { file: name, width, height, saved }
 }
 
 /** Photos are always redrawn, because the original can hold the place where it was taken. */

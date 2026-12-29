@@ -24,12 +24,14 @@ import type { Thing } from './things'
 
 const NO_THINGS: Thing[] = []
 
+type Own = { slide: Slide; things: Thing[] }
+
 type PicturesProps = {
   look: Look | null // null: every template in its own colors and letters
   onPick: (layout: LayoutName) => void
   onOwn: () => void // brings a template of your own
-  own?: Slide[] // the ones you brought before
-  onReuse?: (slide: Slide) => void
+  own?: Own[] // the ones you brought before
+  onReuse?: (own: Own) => void
 }
 
 const slideWith = (design: Design): Slide => ({
@@ -70,13 +72,13 @@ function TemplatePictures({ look, onPick, onOwn, own = [], onReuse }: PicturesPr
         <PlusIcon />
         <span>
           Your own template
-          <small>PNG, JPG or SVG from Canva, Figma or anywhere</small>
+          <small>PDF or picture from Canva or Figma</small>
         </span>
       </button>
-      {own.map((slide, i) => (
-        <button key={slide.backdrop} type="button" onClick={() => onReuse?.(slide)}>
+      {own.map((one, i) => (
+        <button key={one.slide.backdrop} type="button" onClick={() => onReuse?.(one)}>
           <span className="template-picture">
-            <SlidePicture slide={slide} things={NO_THINGS} />
+            <SlidePicture slide={one.slide} things={one.things} />
           </span>
           Yours{own.length > 1 && ` ${i + 1}`}
         </button>
@@ -120,9 +122,9 @@ type CardProps = {
   ink: { presets: string[]; recent: string[] } // colors to choose from
   onPresets: (presets: string[]) => void
   onPick: (layout: LayoutName, look: Look | null) => void
-  own: Slide[]
+  own: Own[]
   onOwn: () => void
-  onReuse: (slide: Slide) => void
+  onReuse: (own: Own) => void
   onColors: (look: Look) => void // for the whole website
   onDesign: (design: Design) => void // for this slide
   onClose: () => void
