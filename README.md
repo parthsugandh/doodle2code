@@ -39,7 +39,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
-| Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Templates and colors are in it too, under Design. |
+| Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Above 100% there is no room for it there, so it waits at the top. Templates and colors are in it too, under Design. |
 | Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
@@ -194,7 +194,7 @@ laptop:
 - [ ] The circle with your letter opens your websites and your account, and Design opens from the row of slides
 - [ ] The row of slides can be dragged to every side, never lies on the tools, and the slide you work on stays in place
 - [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too
-- [ ] Design has sixteen kinds of letters to choose from
+- [ ] Design has every font of the app, and takes your own
 - [ ] At the thickest line, every color still answers to a tap
 - [ ] The arrows, zoom and "Pull for more room" show near the Pencil on a new iPad, and always on an older one
 - [ ] Minus, plus and pulling a corner make a slide smaller and bigger smoothly, and the slide never touches the sides

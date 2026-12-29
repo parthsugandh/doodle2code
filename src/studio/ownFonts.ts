@@ -70,6 +70,21 @@ const faces = new Map<string, FontFace>()
 
 const keyOf = ({ family, weight, italic }: Cut) => `${family}|${weight}|${italic ? 'italic' : 'normal'}`
 
+const widths = new Map<string, number>()
+/** How big a heading can be in this font, so that it takes as much room as in the font of the app. */
+export const widthOfOwn = (family: string) => widths.get(family) ?? 1
+
+const SENTENCE = 'One clear line about what you do 24/7'
+function roomFor(family: string): number {
+  const pen = document.createElement('canvas').getContext('2d')!
+  const wide = (font: string) => {
+    pen.font = font
+    return pen.measureText(SENTENCE).width
+  }
+  const share = wide(`700 100px 'Hanken Grotesk Variable', sans-serif`) / wide(`100px ${cssNameOf(family)}`)
+  return Math.round(Math.min(1.2, Math.max(0.5, share)) * 100) / 100
+}
+
 /** Fails if the browser cannot read it as a font. */
 async function show(font: Kept) {
   const face = new FontFace(cssNameOf(font.family), font.bytes, {
@@ -81,6 +96,7 @@ async function show(font: Kept) {
   if (old) document.fonts.delete(old)
   document.fonts.add(face)
   faces.set(keyOf(font), face)
+  if (!families.includes(font.family)) widths.set(font.family, roomFor(font.family))
   if (!families.includes(font.family)) families = [...families, font.family].sort((a, b) => a.localeCompare(b))
 }
 

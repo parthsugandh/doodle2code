@@ -25,3 +25,10 @@ it('stays away when Safari bounces at the end', () => {
   expect(walk(1900, 2000, 2080, 2030, 2000)).toEqual([true, true, true, true, true])
   expect(walk(0, -60, 0)).toEqual([false, false, false])
 })
+
+it('does not take zooming for scrolling', () => {
+  const isDown = wayDown()
+  expect([isDown(120, END, true), isDown(300, END, true), isDown(300, END)]).toEqual([false, false, false])
+  expect(isDown(330, END)).toBe(true)
+  expect(isDown(400, END, true)).toBe(false) // zooming brings it back
+})

@@ -1,5 +1,6 @@
 import { COLOR } from '../mosaic/shapes'
-import type { FontName } from './fonts'
+import { ownName, type FontName } from './fonts'
+import { widthOfOwn } from './ownFonts'
 import { makePalette, readOwn } from './ownColors'
 import type { ReadyShape } from './readyShapes'
 
@@ -105,9 +106,18 @@ export const STYLES = {
   poster: { name: 'Poster', heading: 'anton', body: 'inter', wide: 1.08, button: 'rectangle' },
   sturdy: { name: 'Sturdy', heading: 'rokkitt', body: 'cabin', wide: 1.02, button: 'rounded' },
   handmade: { name: 'Handmade', heading: 'caveat', body: 'nunito', wide: 1.2, button: 'pill' },
+  story: { name: 'Story', heading: 'lora', body: 'lora', wide: 0.94, button: 'rounded' },
+  soft: { name: 'Soft', heading: 'nunito', body: 'nunito', wide: 0.95, button: 'pill' },
+  natural: { name: 'Natural', heading: 'cabin', body: 'cabin', wide: 1, button: 'rounded' },
+  notebook: { name: 'Notebook', heading: 'patrick', body: 'patrick', wide: 1.18, button: 'rounded' },
+  marker: { name: 'Marker', heading: 'marker', body: 'patrick', wide: 0.86, button: 'rounded' },
+  surf: { name: 'Surf', heading: 'pacifico', body: 'nunito', wide: 0.95, button: 'pill' },
+  script: { name: 'Script', heading: 'vibes', body: 'garamond', wide: 1.1, button: 'pill' },
+  code: { name: 'Code', heading: 'mono', body: 'inter', wide: 0.75, button: 'rectangle' },
   typed: { name: 'Typed', heading: 'typewriter', body: 'cabin', wide: 0.87, button: 'rectangle' },
 } satisfies Record<string, Style>
-export type StyleName = keyof typeof STYLES
+type AppStyle = keyof typeof STYLES
+export type StyleName = AppStyle | `own:${string}` // your own font, by its name
 
 export const ARTS = {
   plain: 'Plain',
@@ -139,4 +149,9 @@ export function paletteOf({ palette }: Pick<Look, 'palette'>): Palette {
   return next
 }
 const made = new Map<string, Palette>()
-export const styleOf = (look: Look): Style => STYLES[look.style] ?? STYLES.modern
+export function styleOf({ style }: Look): Style {
+  const own = ownName(style as FontName)
+  // Many fonts are only meant for headings, so the other words stay easy to read.
+  if (own) return { name: own, heading: `own:${own}`, body: 'hanken', wide: widthOfOwn(own), button: 'rounded' }
+  return STYLES[style as AppStyle] ?? STYLES.modern
+}

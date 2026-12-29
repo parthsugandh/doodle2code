@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Finish } from '../draw/shapes'
-import type { Edge, Spot } from './dock'
+import { isUpright, type Edge, type Spot } from './dock'
 
 /** The thinnest and thickest each tool can be. */
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
@@ -24,6 +24,7 @@ const DEFAULTS = {
   finish: 'smooth' as Finish,
   spot: 'bottom' as Spot, // of the tools
   strip: 'top' as Edge, // where your slides lie
+  stripHome: null as Edge | null, // the side they go back to once your slide is small enough again
   pushedFrom: null as Spot | null, // where the tools were before your slides took that side
   inSight: false, // the arrows, zoom and "Pull for more room", also when you are not near them
   zoom: 1,
@@ -59,7 +60,8 @@ function load(): Settings {
     // A phone is so small that a slide begins at its biggest there.
     const zoom = innerWidth < 600 ? ZOOM.most : DEFAULTS.zoom
     const all: Settings = { ...DEFAULTS, zoom, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
-    return all.zoom >= ZOOM.least && all.zoom <= ZOOM.most ? all : { ...all, zoom }
+    if (!(all.zoom >= ZOOM.least && all.zoom <= ZOOM.most)) all.zoom = zoom
+    return all.zoom > 1 && isUpright(all.strip) ? { ...all, strip: 'top', stripHome: all.strip } : all
   } catch {
     return DEFAULTS
   }

@@ -7,6 +7,7 @@ import {
   ARTS,
   paletteOf,
   PALETTES,
+  styleOf,
   STYLES,
   type AnyPalette,
   type ArtName,
@@ -16,6 +17,8 @@ import {
   type StyleName,
 } from './designs'
 import { fontStyle } from './fonts'
+import { useOwnFonts } from './ownFonts'
+import { useAddFont } from './useAddFont'
 import { PlusIcon } from './icons'
 import { sizeOfText, startAtChosen } from './measure'
 import { nameOf, threeOf, type Three } from './ownColors'
@@ -140,7 +143,6 @@ export function TemplatesCard(props: CardProps) {
   const { design, look: first, strip, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const fonts = useRef<HTMLDivElement>(null)
-  useEffect(() => startAtChosen(fonts.current), [])
   const [look, setLook] = useState(first)
   const now = design ?? look
   const plain = useMemo(() => ({ palette: 'blue', style: 'modern', art: 'plain', ...look, ...design }) as Design, [look, design])
@@ -148,6 +150,12 @@ export function TemplatesCard(props: CardProps) {
   // The pictures follow a moment later, so the wheel never waits for them.
   const calmLook = useDeferredValue(look)
   const calmPlain = useDeferredValue(plain)
+
+  const ownFonts = useOwnFonts()
+  // Starts at the chosen letters, and goes to a font you just added.
+  const chosenOwn = now?.style.startsWith('own:') ? now.style : undefined
+  useEffect(() => startAtChosen(fonts.current), [chosenOwn])
+  const addFont = useAddFont((name) => restyle(`own:${name}`))
 
   function restyle(style: StyleName) {
     setLook({ palette: plain.palette, style })
@@ -185,15 +193,20 @@ export function TemplatesCard(props: CardProps) {
         })}
       </div>
       <div ref={fonts} className="fonts" role="group" aria-label="Letters">
-        {(Object.keys(STYLES) as StyleName[]).map((name) => (
-          <button key={name} type="button" aria-pressed={now?.style === name} onClick={() => restyle(name)}>
-            <span aria-hidden="true" style={{ ...fontStyle({ font: 'heading', face: STYLES[name].heading }), lineHeight: undefined }}>
-              Aa
-            </span>
-            <small>{STYLES[name].name}</small>
-          </button>
-        ))}
+        {addFont.tile}
+        {[...ownFonts.map((name): StyleName => `own:${name}`), ...(Object.keys(STYLES) as StyleName[])].map((style) => {
+          const { name, heading } = styleOf({ palette: plain.palette, style })
+          return (
+            <button key={style} type="button" aria-pressed={now?.style === style} onClick={() => restyle(style)}>
+              <span aria-hidden="true" style={{ ...fontStyle({ font: 'heading', face: heading }), lineHeight: undefined }}>
+                Aa
+              </span>
+              <small>{name}</small>
+            </button>
+          )
+        })}
       </div>
+      {addFont.problem}
       {ownBackground && <Segments label="What to change" options={TABS} value={tab} onChange={setTab} />}
       {ownBackground && tab === 'background' ? (
         <div className="templates">

@@ -17,6 +17,7 @@ export function useGlide(goal: number, view: () => HTMLElement) {
   const now = useRef(goal)
   const target = useRef(goal)
   const frame = useRef(0)
+  const gliding = useRef(false)
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   const calm = useRef(CALM)
@@ -30,6 +31,7 @@ export function useGlide(goal: number, view: () => HTMLElement) {
       if (hold || !frame.current) spot.current = hold ?? { side: 'bottom', y: sheet().getBoundingClientRect().bottom }
       calm.current = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : hold?.held ? HELD : CALM
       if (frame.current) return // on its way already
+      gliding.current = true
       const page = view()
       let last = performance.now()
 
@@ -46,10 +48,12 @@ export function useGlide(goal: number, view: () => HTMLElement) {
         const { side, y } = spot.current
         page.scrollBy({ top: sheet().getBoundingClientRect()[side] - y, behavior: 'instant' })
         frame.current = done ? 0 : requestAnimationFrame(step)
+        // The page only tells that it scrolled at the start of the next frame.
+        if (done) requestAnimationFrame(() => (gliding.current = frame.current !== 0))
       }
       frame.current = requestAnimationFrame(step)
     },
     [view],
   )
-  return { zoom, rested, glideTo, gliding: frame }
+  return { zoom, rested, glideTo, gliding }
 }

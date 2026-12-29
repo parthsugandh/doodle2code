@@ -17,8 +17,9 @@ import {
   type FontName,
   type WordStyle,
 } from './fonts'
-import { AddIcon, AlignCenterIcon, AlignLeftIcon, AlignRightIcon } from './icons'
-import { addFonts, FONT_FILES, removeFont, useOwnFonts } from './ownFonts'
+import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon } from './icons'
+import { removeFont, useOwnFonts } from './ownFonts'
+import { useAddFont } from './useAddFont'
 import type { Content } from './things'
 
 type Text = Extract<Content, { type: 'text' }>
@@ -230,23 +231,13 @@ function SizePicker({ size, onPick }: { size: number; onPick: (size: number) => 
 /** A row to swipe through, with your own fonts first. Every font shows its own letters. */
 function FontPicker({ words, onPick }: { words: Text; onPick: (font: FontName | undefined) => void }) {
   const row = useRef<HTMLDivElement>(null)
-  const input = useRef<HTMLInputElement>(null)
   const own = useOwnFonts()
-  const [problem, setProblem] = useState('')
+  const add = useAddFont((name) => onPick(`own:${name}`))
   const chosen = faceOfWords(words)
   const chosenOwn = ownName(chosen)
 
   // Starts at the font these words have now.
   useEffect(() => startAtChosen(row.current), [chosenOwn])
-
-  async function add(files: File[]) {
-    if (files.length === 0) return
-    setProblem('')
-    const { added, saved } = await addFonts(files)
-    if (added.length === 0) return setProblem('No font found in there. Choose a .ttf, .otf, .woff or .zip file.')
-    if (!saved) setProblem('This device has no room to save that font. It will be gone when you leave.')
-    onPick(`own:${added[0]}`)
-  }
 
   const tile = (face: FontName, name: string) => (
     <button key={face} type="button" aria-pressed={face === chosen} onClick={() => onPick(face)}>
@@ -259,29 +250,11 @@ function FontPicker({ words, onPick }: { words: Text; onPick: (font: FontName | 
   return (
     <>
       <div ref={row} className="fonts" role="group" aria-label="Font">
-        <button type="button" className="add-font" onClick={() => input.current?.click()}>
-          <AddIcon />
-          <small>Your font</small>
-        </button>
+        {add.tile}
         {own.map((name) => tile(`own:${name}`, name))}
         {Object.entries(FONTS).map(([face, { name }]) => tile(face as FontName, name))}
       </div>
-      <input
-        ref={input}
-        type="file"
-        accept={FONT_FILES}
-        multiple
-        hidden
-        onChange={(event) => {
-          add([...(event.target.files ?? [])])
-          event.target.value = '' // so that the same file can be chosen again
-        }}
-      />
-      {problem && (
-        <p className="font-problem" role="alert">
-          {problem}
-        </p>
-      )}
+      {add.problem}
       {chosenOwn !== undefined && own.includes(chosenOwn) && (
         <button
           type="button"

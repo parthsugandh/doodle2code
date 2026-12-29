@@ -8,7 +8,7 @@ import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { burst } from '../mosaic/burst'
 import { throughCurtain } from '../mosaic/curtain'
 import { PageFrame } from '../page/PageFrame'
-import { NEAR_TOP, wayDown } from '../page/wayDown'
+import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
@@ -126,9 +126,7 @@ export function Studio({ opened }: { opened: Opened }) {
     const page = scroller.current!
     const isDown = wayDown()
     const look = () => {
-      const down = isDown(page.scrollTop, page.scrollHeight - page.clientHeight)
-      // Zooming is not scrolling. But it can end at the top, and there the header always has to be.
-      if (gliding.current && page.scrollTop >= NEAR_TOP) return
+      const down = isDown(page.scrollTop, page.scrollHeight - page.clientHeight, gliding.current)
       page.closest('.studio')!.toggleAttribute('data-down', down)
     }
     page.addEventListener('scroll', look, { passive: true })
@@ -404,10 +402,10 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   /** Your slides and the tools never lie on top of each other. Tools that had to leave go back once they can. */
-  function dockSlides(edge: Edge) {
+  function dockSlides(edge: Edge, stripHome: Edge | null = null) {
     const wish = settings.pushedFrom ?? settings.spot
     const { spot, strip } = makeRoom(wish, stripOn(edge, innerWidth), 'strip', innerWidth > innerHeight)
-    change({ spot, strip, pushedFrom: spot === wish ? null : wish })
+    change({ spot, strip, stripHome, pushedFrom: spot === wish ? null : wish })
   }
 
   function openDesigning() {
@@ -499,6 +497,10 @@ export function Studio({ opened }: { opened: Opened }) {
   function zoomTo(zoom: number, hold?: Hold) {
     change({ zoom })
     glide.glideTo(zoom, hold)
+    // Above 100% there is no room for your slides at the side, so they go to the top until there is.
+    const { strip, stripHome } = settings
+    if (zoom > 1 && isUpright(strip)) dockSlides('top', strip)
+    else if (zoom <= 1 && stripHome) dockSlides(stripHome)
   }
 
   /** To the home page, once your work is safe. */
@@ -769,7 +771,7 @@ export function Studio({ opened }: { opened: Opened }) {
               onAdd={() => addAnd((all) => addSlide(all, slide.id))}
               edge={settings.strip}
               tools={settings.spot}
-              onEdge={dockSlides}
+              onEdge={(edge) => dockSlides(edge)}
               designing={designing !== null}
               aside={menu !== null}
               onDesign={toggleDesigning}
