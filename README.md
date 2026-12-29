@@ -49,7 +49,7 @@ Version 1 is a web app for iPad Safari. It proves one loop: draw an element, see
 | Save and export | Autosave on the device (built), download a ZIP with `index.html` and `styles.css`, or copy the code. |
 | Start from scratch | Begin with a template or an empty website instead of the sample one, under Websites. |
 | Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
-| Zoom | See your slide at 75%, 100% or 120% while you work on it. Visitors never notice. |
+| Zoom | Minus and plus at the corner of your slide, or pulling that corner, make it smaller or bigger while you work on it, from 50% to 120%. There is always some room around it. Visitors never notice. |
 | Open an existing website | Import a single HTML file, such as an AI-made page, and draw on it. |
 
 The core loop needs no AI: geometry turns strokes into SVG paths, and a small generator writes the HTML and CSS. That keeps it fast, free to run and predictable.
@@ -188,7 +188,8 @@ laptop:
 - [ ] One, two or three colors of your own go to every slide with a template, and drawings and photos keep theirs
 - [ ] The logo always goes to the home page, and your last change is still there when you come back
 - [ ] Websites, Design and Account each open with one tap
-- [ ] 75%, 100% and 120% all draw exactly under the Pencil, and at 120% a finger moves the slide in every direction
+- [ ] Minus, plus and pulling the corner make a slide smaller and bigger smoothly, the ink lands exactly under the Pencil at any size, and the slide never touches the
+      sides of the screen
 
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 

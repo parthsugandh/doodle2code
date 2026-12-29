@@ -6,6 +6,7 @@
   --pale: #e2e2dd;
   --line: 0 0 0 1.5px var(--ink); /* the outline from the home site */
   --header: 78px; /* the room for the logo and your slides */
+  --around: 24px; /* always free at both sides of a slide */
   --font: 'Host Grotesk Variable', system-ui, sans-serif;
   --hair: #14161c14;
   --press: #14161c0d;
@@ -49,22 +50,23 @@
 
 /* While you draw, the slide lies on a desk, clear of the row of slides above it. */
 .studio:not(.trying) .page-scroll {
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  padding: var(--header) 14px 120px;
+  padding: var(--header) var(--around) 120px;
 }
 
-/* Wider than the screen, so a finger can move it sideways too. */
-.studio.zoomed:not(.trying) .page-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain; /* or Safari would go back a page */
+.studio:not(.trying) .page-scroll > * {
+  flex: none;
 }
 
-.studio.zoomed:not(.trying) :is(.canvas, .thing:not(.chosen) .thing-body) {
-  touch-action: pan-x pan-y;
-}
-
+/* With room to spare, the slide lies in the middle of it. */
 .studio:not(.trying) .page-frame {
-  transform-origin: 50% 0;
+  margin-top: auto;
+}
+
+.studio:not(.trying) .stretch {
+  margin-bottom: auto;
 }
 
 .studio:not(.trying) .canvas > .ground {
@@ -74,7 +76,9 @@
 
 .studio:not(.trying) .page-frame {
   border-radius: 20px;
-  box-shadow: var(--line);
+  box-shadow:
+    var(--line),
+    0 14px 44px #14161c24;
 }
 
 /* The desk: a mosaic around the slide. It steps back while you draw. */
@@ -251,8 +255,7 @@ a.brand:active {
   z-index: 8;
 }
 
-.studio .tubes button,
-.zoom {
+.studio .tubes button {
   display: flex;
   align-items: center;
   height: 44px;
@@ -281,29 +284,56 @@ a.brand:active {
   scale: 0.93;
 }
 
-/* How big your slide is */
+/* How big you see your slide */
 .zoom {
   position: absolute;
-  z-index: 5;
-  gap: 2px;
-  box-sizing: border-box;
-  padding: 4px;
-  transition: opacity 0.25s;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  width: 128px;
+  height: 40px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--line);
+  cursor: nwse-resize;
+  touch-action: none; /* pulling it never scrolls the page */
+  transition:
+    opacity 0.25s,
+    scale 0.35s var(--spring);
+}
+
+.zoom.held {
+  scale: 1.06;
 }
 
 .studio .zoom button {
-  width: 54.7px;
-  height: 36px;
-  border-radius: 18px;
-  font-size: 14px;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 40px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  touch-action: none;
+  transition: scale 0.35s var(--spring);
 }
 
-.zoom [aria-pressed='true'] {
-  background: var(--ink);
-  color: #fff;
+.zoom .icon {
+  width: 18px;
+  height: 18px;
 }
 
-.inking .zoom {
+.studio .zoom button:active {
+  scale: 0.86;
+}
+
+.studio .zoom button[aria-disabled='true'] {
+  opacity: 0.25;
+}
+
+.studio.inking .zoom {
   opacity: 0.25;
   pointer-events: none;
 }
@@ -2695,11 +2725,12 @@ a.menu-row {
   left: 0;
   z-index: 1;
   box-sizing: border-box;
-  width: calc(1024px * var(--scale));
+  /* Laid out for a slide at its biggest. Any smaller, and all of it shrinks along. */
+  width: calc(1024px * var(--full));
   padding: clamp(16px, 5vw, 56px) clamp(14px, 4vw, 48px);
   color: var(--ink);
   text-align: center;
-  transform: scale(calc(1 / var(--scale)));
+  transform: scale(calc(1 / var(--full)));
   transform-origin: 0 0;
   transition: opacity 0.25s;
 }
@@ -2720,7 +2751,7 @@ a.menu-row {
 }
 
 .starter .templates {
-  --mini: calc(min(184, 256 * var(--scale) - 36));
+  --mini: calc(min(184, 256 * var(--full) - 36));
   grid-template-columns: repeat(4, auto);
   gap: 18px 16px;
   justify-content: center;
@@ -2781,6 +2812,12 @@ a.menu-row {
 @media (max-width: 599px) {
   .studio {
     --header: 132px;
+    --around: 14px;
+  }
+
+  /* Up here you can still see it when a menu opens from below. */
+  .studio:not(.trying) .page-frame {
+    margin-top: 0;
   }
 
   .tubes {

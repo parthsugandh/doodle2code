@@ -154,3 +154,5 @@ export const EraserTool = () => (
     <path d="M6 44h28v2H6z" fill="#fff" opacity="0.35" />
   </svg>
 )
+export const MinusIcon = () => <Icon><path d="M6 12h12" /></Icon>
+export const PlusIcon = () => <Icon><path d="M6 12h12M12 6v12" /></Icon>

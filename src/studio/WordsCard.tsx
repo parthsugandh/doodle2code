@@ -54,7 +54,7 @@ export function WordsCard(props: Props) {
   const corner = innerWidth >= ROOMY ? { [side]: spot === side ? 108 : 16 } : undefined
   return (
     <>
-      <Popover title={title} anchor={anchor} corner={corner} width={320} onClose={picking ? () => setPicking(null) : onClose}>
+      <Popover title={title} anchor={anchor} corner={corner} width={320} onClose={onClose}>
         <label className="field">
           Words
           <textarea
@@ -105,7 +105,9 @@ export function WordsCard(props: Props) {
                 type="button"
                 className="swatch"
                 aria-label="More colors"
+                aria-expanded={picking !== null}
                 onClick={(event) => {
+                  if (picking) return setPicking(null)
                   // Points at the flower itself, which is smaller than the button around it.
                   const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
                   setPicking(new DOMRect(left, top + 9, width, height - 18))

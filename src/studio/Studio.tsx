@@ -29,8 +29,9 @@ import { fontReady, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
+import { useGlide } from './useGlide'
 import { useSync } from './useSync'
-import { useSettings, type Tool } from './settings'
+import { useSettings, ZOOM, type Tool } from './settings'
 import {
   addSlide,
   changeSlide,
@@ -104,15 +105,19 @@ export function Studio({ opened }: { opened: Opened }) {
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
   const [born, setBorn] = useState<number | null>(null)
   const scroller = useRef<HTMLElement>(null)
+  const glide = useGlide(settings.zoom, useCallback(() => scroller.current!, []))
+  const { gliding } = glide
   // The header makes room while you scroll down. Straight on the page, so scrolling never waits for React.
   useEffect(() => {
     const page = scroller.current!
     const isDown = wayDown()
-    const look = () =>
-      page.closest('.studio')!.toggleAttribute('data-down', isDown(page.scrollTop, page.scrollHeight - page.clientHeight))
+    const look = () => {
+      const down = isDown(page.scrollTop, page.scrollHeight - page.clientHeight)
+      if (!gliding.current) page.closest('.studio')!.toggleAttribute('data-down', down) // zooming is not scrolling
+    }
     page.addEventListener('scroll', look, { passive: true })
     return () => page.removeEventListener('scroll', look)
-  }, [])
+  }, [gliding])
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -206,7 +211,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [slide.id])
   useLayoutEffect(() => {
     const view = scroller.current!
-    view.scrollTo({ top: 0, left: (view.scrollWidth - view.clientWidth) / 2, behavior: 'instant' })
+    view.scrollTo({ top: 0, behavior: 'instant' })
     if (!trying || wanted.current === shown) return
     // The page only gets its full height after it has been measured, a moment from now.
     let frame = requestAnimationFrame(() => {
@@ -392,23 +397,9 @@ export function Studio({ opened }: { opened: Opened }) {
     }, designing?.step)
   }
 
-  /** What is in the middle of the screen stays there, and at the top you stay at the top. */
-  function zoomTo(zoom: number) {
-    const view = scroller.current!
-    const sheet = view.querySelector('.page-frame')!
-    const [x, y] = [view.clientWidth / 2, view.scrollTop > 0 ? view.clientHeight / 2 : 0]
-    const before = sheet.getBoundingClientRect()
-    flushSync(() => change({ zoom }))
-    const after = sheet.getBoundingClientRect()
-    const grown = after.width / before.width
-    view.scrollBy({
-      left: after.left + (x - before.left) * grown - x,
-      top: y && after.top + (y - before.top) * grown - y,
-      behavior: 'instant',
-    })
-    // With something chosen there is no movement: its menu would only follow once the slide has landed.
-    if (chosen || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    sheet.animate([{ scale: 1 / grown }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  function zoomTo(zoom: number, held?: boolean) {
+    change({ zoom })
+    glide.glideTo(zoom, held)
   }
 
   /** To the home page, once your work is safe. */
@@ -568,9 +559,9 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}${settings.zoom > 1 ? ' zoomed' : ''}`}>
+    <div className={`studio${trying ? ' trying' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
-        <Wall things={site.things} slide={slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
+        <Wall things={site.things} slide={slide.id} height={slide.height} zoom={glide.rested} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
@@ -578,7 +569,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <Website key={shown} slides={page} things={site.things} onGo={goTo} />
           ) : (
             <>
-              <PageFrame key={slide.id} zoom={settings.zoom}>
+              <PageFrame key={slide.id} zoom={glide.zoom / ZOOM.most}>
                 <Canvas
                   things={things}
                   style={style}

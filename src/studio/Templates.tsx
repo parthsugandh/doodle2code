@@ -193,7 +193,7 @@ export function TemplatesCard(props: CardProps) {
   )
 }
 
-const COUNTS = { 1: 'One color', 2: 'Two', 3: 'Three' }
+const COUNTS = { 1: 'Mono', 2: 'Duo', 3: 'Trio' }
 type Count = keyof typeof COUNTS
 const PARTS: Record<Count, Partial<Record<keyof Three, string>>> = {
   1: { main: 'Main' },
@@ -237,7 +237,10 @@ function OwnColors({ palette, ink, onPresets, onChange }: OwnColorsProps) {
             key={part}
             type="button"
             aria-label={`${parts[part]} color`}
-            onClick={(event) => setPicking({ part, anchor: event.currentTarget.getBoundingClientRect() })}
+            aria-expanded={picking?.part === part}
+            onClick={(event) =>
+              setPicking(picking?.part === part ? null : { part, anchor: event.currentTarget.getBoundingClientRect() })
+            }
           >
             <span style={{ background: colors[part] }} />
             {parts[part]}

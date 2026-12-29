@@ -40,7 +40,7 @@ export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick,
     <>
       <Popover title="Shapes" anchor={anchor} beside={beside} width={350} onClose={onClose}>
         <Segments label="What it is" options={USES} value={use} onChange={setUse} />
-        <Swatches label="Color" colors={choices} value={color} onPick={setColor} onMore={setPicking} />
+        <Swatches label="Color" colors={choices} value={color} onPick={setColor} more={picking !== null} onMore={(at) => setPicking(picking ? null : at)} />
         <div className="ready-shapes">
           {use === 'button'
             ? BUTTON_STYLES.map((style) => (

@@ -35,20 +35,13 @@ const Tiles = memo(
 
     // What lies on the desk is only in its place a moment after it changed.
     useEffect(() => {
-      let here = true
       let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(async () => {
-          const moving = document.querySelector('.page-frame')?.getAnimations() ?? []
-          await Promise.allSettled(moving.map((animation) => animation.finished))
-          if (!here) return
+        frame = requestAnimationFrame(() => {
           const covers = document.querySelectorAll('.canvas > .ground, .brand, .slides, .tubes button, .try')
           setOpen(openTiles(grid, [...covers].map((cover) => cover.getBoundingClientRect())))
         })
       })
-      return () => {
-        here = false
-        cancelAnimationFrame(frame)
-      }
+      return () => cancelAnimationFrame(frame)
     }, [grid, slide, height, zoom])
 
     // A wave through the tiles, from the new drawing or from the row of slides.

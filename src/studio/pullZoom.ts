@@ -1,0 +1,25 @@
+import { ZOOM } from './settings'
+
+const CATCH = 0.02 // this close to 100%, it is 100%
+
+/** Within the smallest and the biggest, and easy to stop at 100%. */
+export function zoomNear(zoom: number): number {
+  const kept = Math.min(ZOOM.most, Math.max(ZOOM.least, zoom))
+  return Math.abs(kept - 1) < CATCH ? 1 : Math.round(kept * 1000) / 1000
+}
+
+/**
+ * The zoom after pulling the corner of a slide this far. The slide lies in the middle and grows
+ * to both sides, so its corner moves half as much: that way it stays under your finger.
+ */
+export function pulledZoom(from: { zoom: number; width: number; height: number }, dx: number, dy: number): number {
+  const [across, down] = [0.5, (0.5 * from.height) / from.width] // how the corner moves when it gets 1px wider
+  const wider = (dx * across + dy * down) / (across ** 2 + down ** 2)
+  return zoomNear(from.zoom * (1 + wider / from.width))
+}
+
+/** To the next ten, up (1) or down (-1). */
+export function stepped(zoom: number, way: 1 | -1): number {
+  const tens = Math.round(zoom * 1000) / 100
+  return zoomNear((way > 0 ? Math.floor(tens) + 1 : Math.ceil(tens) - 1) / 10)
+}

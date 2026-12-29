@@ -36,27 +36,23 @@ describe('where the tools land', () => {
     }
   })
 
-  it('leaves the zoom buttons clear of the tools, on any screen', () => {
+  it('keeps the zoom at the corner of the slide, clear of the tools and on the screen', () => {
     const spots: Spot[] = ['top', 'bottom', 'left', 'right', 'top-left', 'bottom-left', 'bottom-right']
-    for (const [width, height] of [[1440, 800], [1180, 750], [1024, 690], [820, 1100], [744, 1060], [390, 760]]) {
-      for (const spot of spots) {
-        for (const few of [true, false]) {
-          const { side, bottom, small } = zoomPlace(spot, { width, height }, few)
-          const wide = small ? 62 : 176
-          const left = side === 'left' ? 16 : width - 16 - wide
-          const size = sizeAt(spot, { width, height }, false, few)
-          const [x, y] = restingPlace(spot, { width, height })
-          const apart = Math.abs(left + wide / 2 - x) >= (wide + size.width) / 2 + 4
-          const above = height - bottom <= y - size.height / 2 - 8 || height - bottom - 44 >= y + size.height / 2
-          expect(apart || above, `${spot} on ${width}`).toBe(true)
-        }
-      }
-    }
-  })
-
-  it('shows all three zooms where they fit', () => {
-    expect(zoomPlace('bottom', { width: 1180, height: 750 }, false)).toEqual({ side: 'left', bottom: 36, small: false })
-    expect(zoomPlace('bottom', { width: 820, height: 1100 }, false)).toMatchObject({ bottom: 108, small: true })
-    expect(zoomPlace('left', { width: 820, height: 1100 }, false)).toMatchObject({ side: 'right', small: false })
+    for (const [width, height] of [[1440, 800], [1180, 750], [1024, 690], [820, 1100], [744, 1060], [390, 760]])
+      for (const spot of spots)
+        for (const few of [true, false])
+          for (let share = 0.4; share <= 1; share += 0.05) {
+            const wide = (width - 48) * share
+            const slide = { right: (width + wide) / 2, bottom: 80 + wide * 0.7 }
+            const { left, top } = zoomPlace(slide, spot, { width, height }, few)
+            const size = sizeAt(spot, { width, height }, false, few)
+            const [x, y] = restingPlace(spot, { width, height })
+            const apart = Math.abs(left + 64 - x) >= (128 + size.width) / 2 + 7
+            const above = Math.abs(top + 20 - y) >= (40 + size.height) / 2 + 7
+            const where = `${spot} on ${width}, ${share}`
+            expect(apart || above, where).toBe(true)
+            expect(left >= 0 && left + 128 <= width && top >= 0 && top + 40 <= height, where).toBe(true)
+          }
+    expect(zoomPlace({ right: 800, bottom: 500 }, 'bottom', { width: 1180, height: 750 }, false)).toEqual({ left: 672, top: 514 })
   })
 })

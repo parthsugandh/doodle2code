@@ -18,11 +18,28 @@ const GAP = 12
 const TOP = 84 // under the row of slides
 const SIDE = 96 // the room upright tools take up at the side of the screen
 
-/** A small window that points at the button that opened it. Tap anywhere else to close it. */
+/**
+ * A small window that points at the button that opened it. Tap anywhere else to close it. One
+ * opened from another window lies on top of that; there, the same button closes it again.
+ */
 export function Popover({ title, anchor, beside, corner, width, action, onClose, children }: Props) {
+  const own = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (own.current !== [...document.querySelectorAll('.popover')].at(-1)) return // the one on top goes first
+      event.preventDefault()
+      onClose()
+    }
+    // The window under this one lies above the backdrop, so a tap on it has to be noticed here.
+    const closeOnTapBelow = ({ target }: MouseEvent) => {
+      if (!(target instanceof Element) || target.closest('[aria-expanded="true"]')) return // that button does it itself
+      const other = target.closest('.popover')
+      if (!other || !own.current || other === own.current) return
+      if (other.compareDocumentPosition(own.current) & Node.DOCUMENT_POSITION_FOLLOWING) onClose()
+    }
     addEventListener('keydown', closeOnEscape)
+    document.addEventListener('click', closeOnTapBelow, { capture: true })
     // Turning the iPad moves the buttons, so the window would point at the wrong one. The
     // on-screen keyboard also resizes the window, but it never changes the width.
     const startWidth = innerWidth
@@ -30,6 +47,7 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
     addEventListener('resize', closeOnTurn)
     return () => {
       removeEventListener('keydown', closeOnEscape)
+      document.removeEventListener('click', closeOnTapBelow, { capture: true })
       removeEventListener('resize', closeOnTurn)
     }
   }, [onClose])
@@ -70,7 +88,7 @@ export function Popover({ title, anchor, beside, corner, width, action, onClose,
         }}
         onPointerCancel={onClose}
       />
-      <div className="popover" role="dialog" aria-label={title} style={{ width, ...place }}>
+      <div ref={own} className="popover" role="dialog" aria-label={title} style={{ width, ...place }}>
         {!beside && !corner && !sheet && (
           <span
             className={above ? 'popover-arrow below' : 'popover-arrow'}

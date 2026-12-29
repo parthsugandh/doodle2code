@@ -42,8 +42,6 @@ export function edgeFor(spot: Spot): Edge {
 const THICK = 76
 const PILL = 148 // how long the tools are while you carry them along an edge
 const GAP = 20 // between the tools and the edge of the screen
-const EDGE = 16
-
 /** How much room the logo, your slides and "See website" take up at the top. On a phone they need two rows. */
 export const headerFor = (width: number) => (width < 600 ? 130 : 76)
 
@@ -69,16 +67,24 @@ export function restingPlace(spot: Spot, screen: Size): [x: number, y: number] {
   return [x, spot.startsWith('top') ? header + THICK / 2 : screen.height - near]
 }
 
-const ZOOM = { width: 176, small: 62, height: 44 } // the same as in studio.css
-export type ZoomPlace = { side: 'left' | 'right'; bottom: number; small: boolean }
+const ZOOM = { width: 128, height: 40 } // the same as in studio.css
+const HANDLE = { width: 78, height: 62 } // half of "Pull for more room" in the middle under the slide, and all of its height
 
-/** Where the zoom buttons go: low at the side, clear of the tools. Without much room they are one button. */
-export function zoomPlace(spot: Spot, screen: Size, few: boolean): ZoomPlace {
-  const side = spot === 'left' || spot === 'bottom-left' ? 'right' : 'left'
-  const narrow = screen.width < 600
-  if (spot !== 'bottom') return { side, bottom: GAP, small: narrow }
-  const beside = (screen.width - sizeAt(spot, screen, false, few).width) / 2 - EDGE - 12
-  const level = GAP + (THICK - ZOOM.height) / 2
-  if (beside >= ZOOM.small) return { side, bottom: level, small: narrow || beside < ZOOM.width }
-  return { side, bottom: GAP + THICK + 12, small: true }
+/** Where the zoom goes: under the slide, at its right corner. It never leaves the screen or touches the tools. */
+export function zoomPlace(slide: { right: number; bottom: number }, spot: Spot, screen: Size, few: boolean) {
+  const most = screen.width - ZOOM.width - 12
+  const beside = Math.max(slide.right - ZOOM.width, screen.width / 2 + HANDLE.width)
+  // Without room next to the handle, it goes under that.
+  const [left, under] = beside > most ? [Math.min(slide.right - ZOOM.width, most), HANDLE.height] : [beside, 0]
+  const lowest = screen.height - GAP - ZOOM.height
+  const top = Math.max(headerFor(screen.width), Math.min(slide.bottom + 14 + under, lowest))
+  const tools = sizeAt(spot, screen, false, few)
+  const [x, y] = restingPlace(spot, screen)
+  const [right, high] = [x + tools.width / 2 + 8, y - tools.height / 2 - 8 - ZOOM.height]
+  const meet =
+    left < right && left + ZOOM.width > x - tools.width / 2 - 8 && top > high && top < y + tools.height / 2 + 8
+  if (!meet) return { left, top }
+  if (isUpright(spot) && x > screen.width / 2) return { left: x - tools.width / 2 - 8 - ZOOM.width, top }
+  if (right <= most) return { left: right, top: Math.min(lowest, Math.max(top, y - ZOOM.height / 2)) }
+  return { left, top: spot.startsWith('top') ? y + tools.height / 2 + 8 : high }
 }

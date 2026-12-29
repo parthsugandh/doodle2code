@@ -6,8 +6,8 @@ import type { Spot } from './dock'
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
 export type Tool = keyof typeof SIZES
 
-/** How big you can see your slide while you work on it: 1 fills the width of the screen. */
-export const ZOOMS = [0.75, 1, 1.2]
+/** How big you see your slide while you work on it. At its biggest there is still some room around it. */
+export const ZOOM = { least: 0.5, most: 1.2 }
 
 const DEFAULTS = {
   color: '#0f2ef1',
@@ -53,8 +53,10 @@ export function useSettings() {
 
 function load(): Settings {
   try {
-    const all: Settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
-    return ZOOMS.includes(all.zoom) ? all : { ...all, zoom: DEFAULTS.zoom }
+    // A phone is so small that a slide begins at its biggest there.
+    const zoom = innerWidth < 600 ? ZOOM.most : DEFAULTS.zoom
+    const all: Settings = { ...DEFAULTS, zoom, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
+    return all.zoom >= ZOOM.least && all.zoom <= ZOOM.most ? all : { ...all, zoom }
   } catch {
     return DEFAULTS
   }
