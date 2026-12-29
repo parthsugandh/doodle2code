@@ -16,11 +16,14 @@ export function sheetAt(full: number, tall: number, zoom: number) {
  * whole app for it, and that is too slow to do for every step of a zoom.
  */
 export function showAt(page: HTMLElement, zoom: number) {
+  // Always a whole number of dots at both sides, or the slide would tremble a little against its edge.
+  const dots = 2 / devicePixelRatio
   for (const cell of page.querySelectorAll<HTMLElement>('.cell')) {
     const frame = cell.querySelector<HTMLElement>('.page-frame')!
     const [full, tall] = ['--full', '--tall'].map((name) => Number(frame.style.getPropertyValue(name)))
-    const { scale, height, transform } = sheetAt(full, tall, zoom)
-    cell.style.width = `${zoom * 100}%`
+    const width = Math.round((full * zoom * PAGE_WIDTH) / dots) * dots
+    const { scale, height, transform } = sheetAt(width / PAGE_WIDTH, tall, 1)
+    cell.style.width = `${width}px`
     frame.style.height = height
     for (const part of frame.querySelectorAll<HTMLElement>('.sheet, .sheet-shadow')) part.style.transform = transform
     const ground = frame.querySelector<HTMLElement>('.canvas > .ground')

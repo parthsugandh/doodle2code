@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ZOOMED } from './useGlide'
 
-const MOVE = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+const MOVE = { duration: 460, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' } // starts gently, as it does in useGlide
 
 type BoardProps = { many: boolean; small: boolean; children: ReactNode }
 
@@ -30,7 +30,10 @@ export function Board({ many, small, children }: BoardProps) {
     if ((last.columns === columns && last.spots.size === cells.length) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     for (const cell of cells) {
       const [from, to] = [last.spots.get(cell.dataset.slide!), spots.get(cell.dataset.slide!)!]
-      if (from) cell.animate({ transform: [`translate(${from[0] - to[0]}px, ${from[1] - to[1]}px)`, 'none'] }, MOVE)
+      if (!from) continue
+      // It can still be on its way from the last time.
+      const { e, f } = new DOMMatrix(getComputedStyle(cell).transform)
+      cell.animate({ transform: [`translate(${from[0] - to[0] + e}px, ${from[1] - to[1] + f}px)`, 'none'] }, MOVE)
     }
   }, [])
   useLayoutEffect(place)

@@ -8,6 +8,9 @@ export function zoomNear(zoom: number): number {
   return Math.abs(kept - 1) < CATCH ? 1 : Math.round(kept * 1000) / 1000
 }
 
+/** At 100% it takes a bit more to get away, or a trembling finger would go in and out of it all the time. */
+export const caught = (now: number, next: number) => (now === 1 && Math.abs(next - 1) < 2 * CATCH ? 1 : next)
+
 export type Pull = {
   zoom: number
   width: number

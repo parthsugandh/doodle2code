@@ -139,6 +139,14 @@
   will-change: transform;
 }
 
+.page-scroll[data-gliding] {
+  overflow-anchor: none; /* useGlide already keeps the slide in its place */
+
+  .board {
+    will-change: translate;
+  }
+}
+
 /* The desk: a mosaic around the slide. It steps back while you draw. */
 .wall {
   position: absolute;

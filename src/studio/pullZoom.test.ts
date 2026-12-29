@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { pulledZoom, stepped, zoomNear } from './pullZoom'
+import { caught, pulledZoom, stepped, zoomNear } from './pullZoom'
 
 const slide = { zoom: 1, width: 1000, height: 700, across: 0.5, down: 0.5 }
 
@@ -27,4 +27,10 @@ it('makes 100% easy to find', () => {
 it('steps to the next ten, and stops at both ends', () => {
   expect([1, 1.04, 1.1, 1.2].map((zoom) => stepped(zoom, 1))).toEqual([1.1, 1.1, 1.2, 1.2])
   expect([1, 0.93, 0.6, 0.5].map((zoom) => stepped(zoom, -1))).toEqual([0.9, 0.9, 0.5, 0.5])
+})
+
+it('does not go in and out of 100% with a trembling finger', () => {
+  expect(caught(1, 0.975)).toBe(1)
+  expect(caught(1, 0.95)).toBe(0.95)
+  expect(caught(0.95, 0.975)).toBe(0.975)
 })

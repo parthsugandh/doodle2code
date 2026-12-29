@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent } from 'react'
 import { ResizeIcon } from './icons'
-import { pulledZoom, type Pull } from './pullZoom'
+import { caught, pulledZoom, type Pull } from './pullZoom'
 import type { Goal, Hold } from './useGlide'
 
 type Props = { goal: Goal; onZoom: (zoom: number, hold: Hold) => void }
@@ -19,12 +19,12 @@ export function Corners({ goal, onZoom }: Props) {
     const slide = event.currentTarget.closest('.page-frame')!.getBoundingClientRect()
     const page = event.currentTarget.closest('.page-scroll')!
     const atTop = corner.startsWith('top')
-    // With room to spare the slide grows to all sides. Without, its top stays and its bottom goes down.
+    // With room to spare the slide grows to all sides. Without, the opposite edge stays where it is.
     // Between others it goes anywhere, so then it works as if the opposite corner is pinned down.
     const roomy = page.scrollHeight <= page.clientHeight
     const many = page.querySelector('.board.many') !== null
     const across = many ? 1 : 0.5
-    const down = many ? 1 : roomy ? 0.5 : atTop ? 0 : 1
+    const down = many || !roomy ? 1 : 0.5
     pull.current = {
       x: event.clientX,
       y: event.clientY,
@@ -33,7 +33,7 @@ export function Corners({ goal, onZoom }: Props) {
       height: slide.height,
       across: corner.endsWith('left') ? -across : across,
       down: atTop ? -down : down,
-      edge: atTop ? slide.top : slide.bottom,
+      edge: atTop ? slide.bottom : slide.top,
     }
   }
 
@@ -41,8 +41,9 @@ export function Corners({ goal, onZoom }: Props) {
     const from = pull.current
     if (!from) return
     const [dx, dy] = [event.clientX - from.x, event.clientY - from.y]
-    const side = corner.startsWith('top') ? 'top' : 'bottom'
-    onZoom(pulledZoom(from, dx, dy), { side, y: from.edge + dy, held: true })
+    // It holds on to the edge that stays, not to your finger, because a finger is never still.
+    const side = corner.startsWith('top') ? 'bottom' : 'top'
+    onZoom(caught(goal.now(), pulledZoom(from, dx, dy)), { side, y: from.edge, held: true })
   }
 
   const end = () => (pull.current = null)
