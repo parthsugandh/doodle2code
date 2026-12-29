@@ -1278,18 +1278,18 @@ function isUnder(box: DOMRect, picture: DOMRect) {
   return x > picture.left && x < picture.right && y > picture.top && y < picture.bottom
 }
 
-/** Everything you can circle, and where it is on the screen. What lies on top comes last. */
+/** Everything you can circle, and where it is on the screen. What lies on top comes last. Slides made ahead are in no cell. */
 function whatYouSee(): { from: LinkFrom; box: DOMRect }[] {
   const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
-  const inFront = all('.canvas .thing-icon:has(.photo)').map((e) => e.getBoundingClientRect())
+  const inFront = all('.cell .canvas .thing-icon:has(.photo)').map((e) => e.getBoundingClientRect())
   return [
-    ...all('.canvas [data-part]')
+    ...all('.cell .canvas [data-part]')
       .map((e) => ({
         from: { slide: e.closest<HTMLElement>('.cell')!.dataset.slide!, part: e.dataset.part!, name: e.dataset.name! },
         box: onScreen(e),
       }))
       .filter(({ box }) => !inFront.some((picture) => isUnder(box, picture))),
-    ...all('.canvas [data-thing]').map((e) => ({
+    ...all('.cell .canvas [data-thing]').map((e) => ({
       from: { thing: Number(e.dataset.thing) },
       box: e.getBoundingClientRect(),
     })),
