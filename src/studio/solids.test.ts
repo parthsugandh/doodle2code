@@ -20,6 +20,17 @@ describe('a shape in 3D', () => {
     }
   })
 
+  it('sees two circles in each other as a ring', () => {
+    const thing = createReady('circle', 'icon', '#e2a55f', 'slide-1', [500, 300])
+    const [big, small] = [220, 90].map((size) => {
+      const stroke = thing.strokes[0]
+      const points = stroke.points.map(([x, y, p]): [number, number, number] => [110 + ((x - 110) * size) / 220, 110 + ((y - 110) * size) / 220, p])
+      return { ...stroke, points, shape: { ...stroke.shape!, perfect: { ...stroke.shape!.perfect!, name: 'circle' as const } } }
+    })
+    expect(solidFor({ ...thing, strokes: [big, small] })).toBe('ring')
+    expect(solidFor({ ...thing, strokes: [big] })).toBe('ball')
+  })
+
   it('can be a button, with colors for every moment', () => {
     expect(kindOf(make('bar'))).toBe('button')
     const cube = make('cube')

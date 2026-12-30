@@ -6,7 +6,7 @@ import { faceOf, frameOf, kindOf, type Thing } from './things'
 /** Everything the stage has to know to draw it. */
 export function specOf(thing: Thing, moves: Spec['moves'], detail: number): Spec {
   const { strokes, scale } = thing
-  const { shape, turn, wrap, topping } = thing.solid!
+  const { shape, turn, wrap } = thing.solid!
   const { unit, wide, tall } = sizeIn(frameOf(strokes))
   const isFlat = isKey(shape) || shape === 'own'
   const gives = kindOf(thing) !== 'button' || thing.touch?.feel === 'still' ? 0 : isFlat ? 0.62 : shape === 'cube' ? 0.3 : 0
@@ -19,7 +19,6 @@ export function specOf(thing: Thing, moves: Spec['moves'], detail: number): Spec
     color: colorOf(thing),
     look: thing.look,
     wrap: wrap ?? null,
-    ...(topping && { topping: { ...topping, drawing: undefined }, bit: topping.drawing ? drawingOf(topping.drawing) : null }),
     turn,
     moves,
     unit: unit * scale,

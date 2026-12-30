@@ -174,14 +174,6 @@ to the login page until you are logged in (the small script at the top of both).
 - [x] Emails are sent by Resend, as the privacy policy says, and reach everyone
 - [ ] Google shows the name Doodle2Code and lets everyone in, not only test users
 
-**Icing and sprinkles are built.** Try it on an iPad:
-
-- [ ] Draw a circle in a circle and tap 3D: it is a ring. Decorate > a color of icing, then Sprinkles
-- [ ] Amount, Size, All over or On the icing, and the colors all follow your finger smoothly
-- [ ] Draw something small on the same slide, then Decorate > My own puts it all over the shape
-- [ ] Words around it stay readable, because nothing lies on them
-- [ ] It looks the same in See website, on a phone, and in the code you download
-
 **Reshape is built.** Try it on an iPad:
 
 - [ ] Hold the fountain pen next to the eraser and circle a heading: the line is dotted. Pull a point of a letter, then Done

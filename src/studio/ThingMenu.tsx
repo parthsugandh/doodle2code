@@ -27,7 +27,7 @@ import { isWeb } from './links'
 import { FeelPicker, LookPicker, MomentPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
 import { canWrap, flatten, solidFor, solidify, wrapWords } from './solids'
-import { SolidCard } from './SolidPicker'
+import { SolidPicker } from './SolidPicker'
 import { WrapPicker } from './WrapPicker'
 import { answers, colorAt, withTouch, type Moment } from './touch'
 import { faceOf, kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type Thing } from './things'
@@ -345,7 +345,6 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
       {panel?.name === 'solid' && (
         <Popover
           title="3D"
-          low
           anchor={panel.anchor}
           corner={panel.corner}
           width={330}
@@ -366,7 +365,7 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
           }
           onClose={close}
         >
-          <SolidCard thing={thing} things={things} settings={settings} onSettings={onSettings} onChange={onChange} />
+          <SolidPicker thing={thing} onChange={onChange} />
         </Popover>
       )}
 

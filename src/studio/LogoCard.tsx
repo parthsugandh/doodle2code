@@ -79,7 +79,7 @@ export function SaveLogo({ thing, things, anchor, onSave, onClose }: SaveProps) 
 export type Branded = { id: string; name: string; isOpen: boolean; logo?: { file: string; light?: boolean } }
 
 type CardProps = {
-  place: Pick<ComponentProps<typeof Popover>, 'anchor' | 'beside' | 'corner'>
+  place: Pick<ComponentProps<typeof Popover>, 'anchor' | 'beside'>
   websites: Branded[]
   onChange: (id: string, logo: OwnLogo | undefined) => Promise<boolean> // false when it did not work
   onEdit: (id: string, fresh: boolean) => void // on a sheet of its own; fresh begins with an empty one

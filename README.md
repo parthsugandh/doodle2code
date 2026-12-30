@@ -42,9 +42,8 @@ get words, pictures and ready-made shapes instead.
 | What | How it works |
 | --- | --- |
 | Where it is | On a slide, 3D is for what you drew yourself. While you make a logo it is for everything, and Shapes > 3D has a bar, a pill, a cube, a ball, a ring, a cylinder, a cone and a pyramid. Something that was already in 3D stays that way. |
-| Drawings in 3D | The 3D button gives one drawing real sides: a circle becomes a ball, a square a cube, a triangle a pyramid, and anything else keeps its own outline and gets thickness. Pick another solid, set the thickness, look at any of its six sides or turn it freely by its round arrow. Pick its color and surface (shiny, matte, soft, glass, metal, glow), let it turn or follow the visitor, or make it a button. Flat brings your drawing back. Three.js draws it, and is only downloaded for a website that has something in 3D. |
+| Drawings in 3D | The 3D button gives one drawing real sides: a circle becomes a ball, a circle in a circle a ring, a square a cube, a triangle a pyramid, and anything else keeps its own outline and gets thickness. Pick another solid, set the thickness, look at any of its six sides or turn it freely by its round arrow. Pick its color and surface (shiny, matte, soft, glass, metal, glow), let it turn or follow the visitor, or make it a button. Back to flat brings your drawing back. Three.js draws it, and is only downloaded for a website that has something in 3D. |
 | Words around 3D | The words of anything in 3D can bend with its surface: once, all the way around, or all over it. Choose their size, height, font and color. When it turns, they turn with it. |
-| Icing and sprinkles | 3D > Decorate puts sprinkles, pearls, chips, confetti, stars, hearts, flowers, cubes or a drawing of your own on anything in 3D, with icing that drips down its sides. Choose how many, how big, where and in which colors. They stay clear of its words. A circle in a circle becomes a ring, so you can draw a donut. |
 
 ### Put a website together
 

@@ -8,7 +8,6 @@ import {
   PagesIcon,
   PersonIcon,
   ShowIcon,
-  SwitchIcon,
 } from './icons'
 import { PROBLEM } from './problem'
 import type { AccountView } from './useSync'
@@ -230,10 +229,6 @@ function Account({ account }: { account: AccountView }) {
   return (
     <>
       <div className="menu-rows">
-        <button type="button" className="menu-row" disabled={busy} onClick={() => void leave()}>
-          <SwitchIcon />
-          Switch account
-        </button>
         <button type="button" className="menu-row" disabled={busy} onClick={() => void leave()}>
           <LeaveIcon />
           Log out

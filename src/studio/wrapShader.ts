@@ -1,7 +1,6 @@
 import { CanvasTexture, Color, LinearMipmapLinearFilter, type MeshPhysicalMaterial, Vector3, Vector4 } from 'three'
 import { courseOf, spread, type Course, type Wrap } from './wrapping'
 import type { SolidShape } from './solids'
-import type { Free } from './toppingShapes'
 
 /** Prints words on a surface. For every spot on it, this finds how far around and how high that is. */
 
@@ -97,48 +96,12 @@ export function takesWords(material: MeshPhysicalMaterial) {
 
 type Size = { wide: number; tall: number; deep: number }
 
-/** Where these words come, the way they are written in this element. */
-function layOut(shape: SolidShape, size: Size, wrap: Wrap, element: HTMLElement) {
+/** Puts these words on it, the way they are written in this element. */
+export function write(material: MeshPhysicalMaterial, shape: SolidShape, size: Size, wrap: Wrap, element: HTMLElement) {
   const { fontStyle, fontWeight, fontFamily, color } = getComputedStyle(element)
   const letters = lettersOf(element.textContent ?? '', `${fontStyle} ${fontWeight}`, fontFamily)
   const course = courseOf(shape, size, wrap.way === 'all' ? 0 : wrap.high)
-  return { ...spread(course, wrap, letters.long, GAP), course, letters, color }
-}
-
-/** The same sums as in GLSL above, so that sprinkles can stay away from the words. The spot has its real size. */
-export function wordsAt(shape: SolidShape, size: Size, wrap: Wrap, element: HTMLElement): Free {
-  const { letter, every, at, course, letters } = layOut(shape, size, wrap, element)
-  const { kind, radius, wide, deep, way } = course
-  const taken: Free['taken'] = (spot, n, room) => {
-    const corner = wide + deep
-    const [nx, ny, nz] = [n.x, n.y, n.z].map(Math.abs)
-    let up = spot.y
-    let along: number
-    if (kind === 'ball' || kind === 'round') {
-      along = Math.atan2(spot.x / size.wide, spot.z / size.deep) * radius
-      if (kind === 'ball') up = Math.asin(Math.max(-1, Math.min(1, spot.y / size.tall / 0.98))) * 0.98 * size.tall
-    } else if (kind === 'ring') {
-      const [x, y] = [spot.x / size.wide, spot.y / size.tall]
-      along = Math.atan2(x, y) * radius
-      up = (Math.atan2(Math.hypot(x, y) - 0.7, spot.z / size.deep) * 0.29 * radius) / 0.7
-    } else if (nz >= nx) along = spot.z > 0 ? spot.x : 2 * corner - spot.x
-    else if (kind === 'own') along = spot.x + Math.sign(spot.x) * (deep - spot.z)
-    else along = Math.sign(spot.x) * (corner - spot.z)
-    if (kind !== 'ball' && kind !== 'ring' && ny > Math.max(nx, nz) * 1.4) return false
-    const tall = letters.tall * letter
-    const row = wrap.way === 'all' ? Math.floor((up - at) / tall + 0.5) : 0
-    if (Math.abs(up - at - row * tall) > letter * 0.36 + room) return false
-    const turns = along / every + 0.5 * (Math.abs(row) % 2)
-    // Around a circle the end lies next to the beginning.
-    const beside = Math.abs(turns - Math.floor(turns + 0.5)) * every
-    return Math.min(beside, way - beside) < (letters.long * letter) / 2 + room
-  }
-  return { name: [element.textContent, wrap.way, letters.long, letter, every, at].join(' '), taken }
-}
-
-/** Puts these words on it. */
-export function write(material: MeshPhysicalMaterial, shape: SolidShape, size: Size, wrap: Wrap, element: HTMLElement) {
-  const { letter, every, at, course, letters, color } = layOut(shape, size, wrap, element)
+  const { letter, every, at } = spread(course, wrap, letters.long, GAP)
   const words = material.userData.words as Uniforms
   const stretched = course.kind !== 'own' && !['bar', 'pill', 'cube'].includes(shape)
   words.uLetters.value = letters.texture

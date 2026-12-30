@@ -1,5 +1,5 @@
 import { brightness, hexToHsv, hsvToHex, mix, readableOn } from '../draw/color'
-import { bodyOf, faceOf, groundOf, kindOf, wordsStyle, type Thing } from './things'
+import { bodyOf, faceOf, kindOf, wordsStyle, type Thing } from './things'
 
 /** How a button moves when you press it. */
 export const FEELS = { shrink: 'Shrink', lift: 'Lift', ripple: 'Ripple', still: 'Still' }
@@ -57,7 +57,7 @@ export function answerOf(thing: Thing): Answer {
   const face = faceOf(thing)
   const words = wordsStyle(thing).color
   // On a color of your own, the words turn black or white if they have to.
-  const wordsOn = (own: string | undefined) => (own ? readableOn(groundOf(thing) ?? own) : words)
+  const wordsOn = (own: string | undefined) => (own ? readableOn(own) : words)
   return {
     face: face
       ? look === 'neon' && !thing.fill

@@ -1,4 +1,4 @@
-import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo, type History } from '../draw/history'
@@ -10,7 +10,7 @@ import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { ButtonIcon, ContrastIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { ButtonIcon, ContrastIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen, useNarrow } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import type { PdfPage } from './pdf'
@@ -89,7 +89,6 @@ const LOGO_SAVED = 'Saved as your logo. See website shows it at the top.'
 const NO_ACCOUNT = 'Your account can’t be reached, so nothing changed. Try again when you’re online.'
 
 type Making = { before: History<Site>; dark: boolean }
-type Place = Pick<ComponentProps<typeof LogoCard>['place'], 'anchor' | 'corner'>
 
 const NEWS: Record<News, string> = {
   updated: 'Updated from your other device.',
@@ -151,7 +150,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [sharing, setSharing] = useState<DOMRect | null>(null)
   const [keeping, setKeeping] = useState(false) // your logo is on its way
   const [coding, setCoding] = useState(false) // Share turned into the code
-  const [branding, setBranding] = useState<Place | null>(null) // your logos
+  const [branding, setBranding] = useState<DOMRect | null>(null) // your logos
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -1166,7 +1165,7 @@ export function Studio({ opened }: { opened: Opened }) {
             onShapes={setShaping}
             onLogo={sheet ? undefined : (anchor) => {
               circle(false)
-              setBranding({ anchor })
+              setBranding(anchor)
             }}
             tool={tool}
             settings={settings}
@@ -1258,11 +1257,6 @@ export function Studio({ opened }: { opened: Opened }) {
               }
               onColors={changeColors}
               onDesign={changeDesign}
-              logo={site.logo}
-              onLogo={(corner) => {
-                setDesigning(null)
-                setBranding({ anchor: new DOMRect(), corner })
-              }}
               onClose={closeDesigning}
             />
           )}
@@ -1288,18 +1282,12 @@ export function Studio({ opened }: { opened: Opened }) {
                   <ButtonIcon />
                   Button or shape
                 </button>
-                {!sheet && (
-                  <button type="button" className="menu-row" onClick={openDesigning}>
-                    <TemplateIcon />
-                    Template
-                  </button>
-                )}
               </div>
             </Popover>
           )}
           {branding && (
             <LogoCard
-              place={{ ...branding, beside: !branding.corner && isUpright(settings.spot) }}
+              place={{ anchor: branding, beside: isUpright(settings.spot) }}
               websites={logosOf(site, account)}
               onChange={changeLogo}
               onEdit={(id, fresh) => void editLogo(id, fresh)}

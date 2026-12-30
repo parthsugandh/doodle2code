@@ -2,7 +2,6 @@ import { boundsOf, type Point } from '../shape/geometry'
 import { createShape, READY_WORDS, readyOf, type ReadyShape } from './readyShapes'
 import { drawingOf } from './solidDrawing'
 import { bodyOf, kindOf, NEW_WORDS, type Look, type Thing } from './things'
-import type { Topping } from './toppings'
 import { rolled, type Turn } from './turning'
 import type { Way, Wrap } from './wrapping'
 
@@ -27,7 +26,6 @@ export type Solid = {
   deep?: number // half of how thick it is, when you chose that
   wasPuffy?: boolean // it looked like that before it was in 3D, so it does again when it is flat
   wrap?: Wrap // its words bend with it, instead of lying flat on the front
-  topping?: Topping // icing and sprinkles
 }
 
 type Start = { flat: ReadyShape; size: [width: number, height: number] }
@@ -128,13 +126,7 @@ export function solidify(thing: Thing, shape: SolidShape): Thing {
   return {
     ...thing,
     look: !solid && thing.look === 'flat' ? 'puffy' : thing.look,
-    solid: {
-      shape,
-      turn: unturned ? TURNS[shape] : solid.turn,
-      ...(wasPuffy && { wasPuffy }),
-      ...(solid?.wrap && { wrap: solid.wrap }),
-      ...(solid?.topping && { topping: solid.topping }),
-    },
+    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn, ...(wasPuffy && { wasPuffy }), ...(solid?.wrap && { wrap: solid.wrap }) },
   }
 }
 
@@ -150,12 +142,6 @@ export function withSolid(thing: Thing, part: Partial<Solid>): Thing {
 
 /** A line on its own has no surface to write on. */
 export const canWrap = ({ solid, strokes }: Thing) => solid !== undefined && (solid.shape !== 'own' || bodyOf(strokes) !== null)
-
-/** Icing and small things on it. Without either there is nothing to keep. */
-export function withTopping(thing: Thing, part: Partial<Topping>): Thing {
-  const next = { ...thing.solid?.topping, ...part }
-  return withSolid(thing, { topping: next.bit || next.icing ? next : undefined })
-}
 
 const FIRST_WORDS = 'Your words'
 const START_WORDS = [NEW_WORDS, READY_WORDS]
