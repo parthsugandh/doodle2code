@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { drawnLogo, lookAt } from './ownLogo'
+import { around, lookAt } from './ownLogo'
 import { picturesIn, SAMPLE_SITE } from './site'
+import { createContent } from './things'
 
 /** A picture of 6 by 4 where only the middle has a color. */
 function picture(color: number[], around = [0, 0, 0, 0]) {
@@ -22,13 +23,17 @@ describe('your own logo', () => {
   it('knows a photo by having no see-through parts', () => {
     expect(lookAt(picture([0, 0, 0, 255], [255, 255, 255, 255]), 6)).toMatchObject({ width: 6, height: 4, clear: false })
   })
-  it('is a picture around everything you drew', async () => {
-    const line = { path: 'M10,20 L40,50 Z', points: [[10, 20, 0.5], [40, 50, 0.5]] as [number, number, number][], color: '#122ef1' }
-    const text = await drawnLogo([line]).text()
-    expect(text).toContain('viewBox="3 13 44 44"')
-    expect(text).toContain('fill="#122ef1" d="M10,20 L40,50 Z"')
+  it('takes along what is next to it', () => {
+    const at = (x: number, behind = false) =>
+      createContent({ type: 'picture', file: `at ${x}`, about: '', behind, width: 100, height: 100 }, 'slide-1', [x, 100])
+    const [first, second, third, far, back] = [at(100), at(230), at(360), at(700), at(380, true)]
+    expect(around(second, [first, second, third, far, back])).toEqual([first, second, third])
+    expect(around(far, [first, second, third, far, back])).toEqual([far])
   })
   it('goes along with the pictures of the website', () => {
-    expect(picturesIn({ ...SAMPLE_SITE, logo: { file: 'mine', width: 10, height: 10 } })).toContain('mine')
+    const photo = createContent({ type: 'picture', file: 'photo', about: '', behind: false, width: 100, height: 100 }, 'slide-1', [0, 0])
+    const names = picturesIn({ ...SAMPLE_SITE, logo: { file: 'mine', width: 10, height: 10, drawn: [photo] } })
+    expect(names).toContain('mine')
+    expect(names).toContain('photo')
   })
 })

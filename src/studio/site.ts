@@ -35,7 +35,7 @@ export function picturesIn({ slides, things, logo }: Site): Set<string> {
   return new Set([
     ...(logo ? [logo.file] : []),
     ...slides.flatMap((s) => [...Object.values(s.pictures ?? {}), ...(s.backdrop ? [s.backdrop] : [])]),
-    ...things.flatMap((t) => (t.content?.type === 'picture' ? [t.content.file] : [])),
+    ...[...things, ...(logo?.drawn ?? [])].flatMap((t) => (t.content?.type === 'picture' ? [t.content.file] : [])),
   ])
 }
 

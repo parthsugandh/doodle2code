@@ -12,7 +12,7 @@ export function isSite(saved: Saved) {
 
 /** Gets a stored website ready to work on. */
 export function ready(site: Site): Site {
-  idsAfter(site.things)
+  idsAfter([...site.things, ...(site.logo?.drawn ?? [])])
   // Work saved before looks existed does not say which one it has.
   return renewNames({ ...site, things: site.things.map((t) => ({ ...t, look: t.look ?? 'flat' })) })
 }

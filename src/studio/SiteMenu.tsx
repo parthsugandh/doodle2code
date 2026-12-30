@@ -21,6 +21,7 @@ type Props = {
   account: AccountView | null // null while nobody is logged in
   name: string // of the website on screen
   onRename: (name: string) => void
+  onLogo: () => void // see or change the logo of the website on screen
   onOpen: (id: string) => void // another website from your account
   onEmpty: () => void
   onSample: () => void
@@ -33,7 +34,7 @@ type Name = 'websites' | 'account'
 
 /** Behind the circle with your letter: your websites, and your account. Opening one closes the other. */
 export function MenuCard(props: Props) {
-  const { anchor, saving, account, name, onRename, onOpen, onEmpty, onSample, inSight, onInSight, onClose } = props
+  const { anchor, saving, account, name, onRename, onLogo, onOpen, onEmpty, onSample, inSight, onInSight, onClose } = props
   const [open, setOpen] = useState<Name | null>(null)
   const problem = account
     ? PROBLEM[account.status]
@@ -68,6 +69,7 @@ export function MenuCard(props: Props) {
               onRename(next)
               return true
             }}
+            onLogo={onLogo}
             onEmpty={onEmpty}
             onSample={onSample}
           />

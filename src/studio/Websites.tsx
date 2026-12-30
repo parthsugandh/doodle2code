@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckIcon, DeleteIcon, PencilIcon, SampleIcon, TemplateIcon } from './icons'
+import { CheckIcon, DeleteIcon, LogoIcon, PencilIcon, SampleIcon, TemplateIcon } from './icons'
 
 export type Listed = {
   id: string
@@ -13,12 +13,13 @@ type Props = {
   list: Listed[]
   onOpen?: (id: string) => void
   onRename: (id: string, name: string) => Promise<boolean>
+  onLogo?: () => void // of the website that is open
   onEmpty: () => void
   onSample: () => void
 }
 
 /** Your websites: open one, give it another name, delete it, or begin a new one. */
-export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
+export function Websites({ list, onOpen, onRename, onLogo, onEmpty, onSample }: Props) {
   return (
     <>
       <ul className="websites">
@@ -28,6 +29,7 @@ export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
             site={site}
             onOpen={() => onOpen?.(site.id)}
             onRename={(name) => onRename(site.id, name)}
+            onLogo={site.isOpen ? onLogo : undefined}
           />
         ))}
       </ul>
@@ -48,9 +50,9 @@ export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
 
 const TWICE = 400 // ms; a double tap on the bin is not a yes
 
-type WebsiteProps = { site: Listed; onOpen: () => void; onRename: (name: string) => Promise<boolean> }
+type WebsiteProps = { site: Listed; onOpen: () => void; onRename: (name: string) => Promise<boolean>; onLogo?: () => void }
 
-function Website({ site: { name, note, isOpen, onRemove }, onOpen, onRename }: WebsiteProps) {
+function Website({ site: { name, note, isOpen, onRemove }, onOpen, onRename, onLogo }: WebsiteProps) {
   const [step, setStep] = useState<'' | 'name' | 'sure' | 'busy' | 'failed'>('')
 
   // A tap anywhere else means no. Losing the focus would not do: in Safari a button never has it,
@@ -134,6 +136,11 @@ function Website({ site: { name, note, isOpen, onRemove }, onOpen, onRename }: W
         </button>
       ) : (
         <>
+          {onLogo && (
+            <button type="button" className="website-tool" aria-label={`Logo of ${name}`} onClick={onLogo}>
+              <LogoIcon />
+            </button>
+          )}
           <button
             type="button"
             className="website-tool"

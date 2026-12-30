@@ -10,7 +10,7 @@ import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { ButtonIcon, HideIcon, LinkArrowIcon, PencilIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen, useNarrow } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import type { PdfPage } from './pdf'
@@ -54,7 +54,7 @@ import {
 } from './site'
 import { Logo, MadeWith, OwnBrand } from './Logo'
 import { LogoCard } from './LogoCard'
-import { shapeOf } from './ownLogo'
+import { shapeOf, type OwnLogo } from './ownLogo'
 import { ShareCard } from './ShareCard'
 import { CodeCard } from './CodeCard'
 import { showPart } from './showPart'
@@ -70,7 +70,7 @@ import type { News } from './sync'
 import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
+import { addStroke, copyThing, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
 import { Website } from './Website'
@@ -304,11 +304,12 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [canDelete, removeThing])
 
   // With a keyboard, undo works as in any other app. Renewed every time, so it always knows the latest work.
-  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !shaping && !designing && !menu && !colorAnchor
+  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !branding && !shaping && !designing && !menu && !colorAnchor
   useEffect(() => {
     if (!canUndoByKey) return
     const press = (event: KeyboardEvent) => {
       if ((event.target as Element).closest('input, textarea, select, .popover')) return
+      if (event.defaultPrevented || document.querySelector('.popover')) return // that closes first
       if (event.key === 'Escape') return choose(null)
       const key = event.key.toLowerCase()
       if (!(event.metaKey || event.ctrlKey) || (key !== 'z' && key !== 'y')) return
@@ -368,6 +369,30 @@ export function Studio({ opened }: { opened: Opened }) {
     setTool('pencil')
     choose(thing.id)
     return thing.id
+  }
+
+  /** What it was made of leaves the slide, or visitors would see it twice. Undo brings all of it back. */
+  function saveLogo(logo: OwnLogo, problem: string) {
+    const used = new Set(logo.drawn?.map((t) => t.id))
+    update((all) => ({ ...all, logo, things: all.things.filter((t) => !used.has(t.id)) }))
+    choose(null)
+    setNotice(problem || 'Saved as your logo. See website shows it at the top.')
+  }
+
+  /** Puts your logo back where you drew it, in the parts it was made of. A picture goes in the middle of what you see. */
+  function editLogo({ file, width, height, drawn }: OwnLogo) {
+    setBranding(null)
+    setNotice('')
+    setTool('pencil')
+    if (!drawn) {
+      const fit = Math.min(1, 320 / Math.max(width, height))
+      return void addContent({ type: 'picture', file, about: '', behind: false, width: width * fit, height: height * fit })
+    }
+    const home = site.slides.find((s) => s.id === drawn[0].slide) ?? slide
+    const parts = drawn.map((t) => copyThing(t, home.id))
+    if (home !== slide) open(home.id)
+    update((all) => ({ ...all, things: [...all.things, ...parts] }))
+    choose(parts.at(-1)!.id)
   }
 
   function addWords() {
@@ -846,23 +871,10 @@ export function Studio({ opened }: { opened: Opened }) {
           </a>
         )}
 
-        {/* For you, not for visitors. */}
-        {trying && (
-          <button
-            type="button"
-            className="change-logo glass"
-            aria-label="Your own logo"
-            aria-expanded={branding !== null}
-            onClick={(event) => setBranding(branding ? null : event.currentTarget.getBoundingClientRect())}
-          >
-            <PencilIcon />
-          </button>
-        )}
-
         {!trying && (
           <button
             type="button"
-            className={menu || designing ? 'account open' : 'account'}
+            className={menu || branding || designing ? 'account open' : 'account'}
             aria-label="Your websites and account"
             aria-expanded={menu !== null}
             onClick={(event) => {
@@ -902,7 +914,6 @@ export function Studio({ opened }: { opened: Opened }) {
 
         <button type="button" className="try glass" onClick={(event) => {
             closeSharing()
-            closeBranding()
             choose(null)
             circle(false)
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
@@ -944,16 +955,6 @@ export function Studio({ opened }: { opened: Opened }) {
         </nav>
       )}
 
-      {trying && branding && (
-        <LogoCard
-          anchor={branding}
-          website={account?.open ?? 'here'}
-          logo={site.logo}
-          colors={settings.colors}
-          onChange={(logo) => update((all) => ({ ...all, logo }))}
-          onClose={closeBranding}
-        />
-      )}
       {sharing && !coding && <ShareCard anchor={sharing} account={account} site={site} onCode={() => setCoding(true)} onClose={closeSharing} />}
       {sharing && coding && (
         <CodeCard
@@ -974,6 +975,10 @@ export function Studio({ opened }: { opened: Opened }) {
               account={account}
               name={site.name ?? account?.name ?? 'My website'}
               onRename={(name) => update((all) => ({ ...all, name }))}
+              onLogo={() => {
+                setBranding(menu)
+                setMenu(null)
+              }}
               onOpen={(id) => void switchTo(account!.onOpen(id))}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
@@ -1009,6 +1014,8 @@ export function Studio({ opened }: { opened: Opened }) {
                 const element = document.querySelector(`.canvas [data-thing="${chosen.id}"]`)!
                 setChanging({ thing: chosen.id, anchor: beside(element.getBoundingClientRect(), 310) })
               }}
+              things={things}
+              onLogo={saveLogo}
               onDelete={() => removeThing(chosen.id)}
             />
           )}
@@ -1141,6 +1148,20 @@ export function Studio({ opened }: { opened: Opened }) {
                 </button>
               </div>
             </Popover>
+          )}
+          {branding && (
+            <LogoCard
+              anchor={branding}
+              logo={site.logo}
+              draws={draws}
+              onBack={() => {
+                setMenu(branding)
+                setBranding(null)
+              }}
+              onChange={(logo) => update((all) => ({ ...all, logo }))}
+              onEdit={editLogo}
+              onClose={closeBranding}
+            />
           )}
           {changing && 'thing' in changing && written?.content?.type === 'text' && (
             <WordsCard

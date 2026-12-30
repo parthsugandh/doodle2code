@@ -103,6 +103,14 @@ export function copyThing(thing: Thing, slide: string): Thing {
 
 type Box = { left: number; top: number; width: number; height: number }
 
+/** The smallest box with all of them in it. */
+export function boxAround(things: Thing[]): Box {
+  const { left, top, right, bottom } = boundsOf(
+    things.map(placeOf).flatMap((p): Point[] => [[p.left, p.top], [p.left + p.width, p.top + p.height]]),
+  )
+  return { left, top, width: right - left, height: bottom - top }
+}
+
 /** Where a thing is on the page now. */
 export function placeOf(thing: Thing): Box {
   const { x, y, scale } = thing

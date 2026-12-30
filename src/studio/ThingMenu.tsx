@@ -11,12 +11,15 @@ import {
   FinishIcon,
   IconIcon,
   LayersIcon,
+  LogoIcon,
   LookIcon,
   MotionIcon,
   PictureIcon,
   ShapesIcon,
   WordsIcon,
 } from './icons'
+import { SaveLogo } from './LogoCard'
+import type { OwnLogo } from './ownLogo'
 import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
@@ -35,16 +38,18 @@ const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', p
 
 type Props = {
   thing: Thing
+  things: Thing[] // everything on this slide
   places: Slide[] // where it could go
   settings: Settings
   onSettings: (part: Partial<Settings>) => void
   /** Changes with the same `gesture` count as one step to undo. */
   onChange: (thing: Thing, gesture?: string) => void
   onWrite: () => void // change the words of a text you added
+  onLogo: (logo: OwnLogo, problem: string) => void
   onDelete: () => void
 }
 
-type Panel = { corner?: { left?: number; right?: number }; name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about' | 'solid'; anchor: DOMRect }
+type Panel = { corner?: { left?: number; right?: number }; name: 'words' | 'finish' | 'fill' | 'look' | 'motion' | 'about' | 'solid' | 'logo'; anchor: DOMRect }
 
 const GAP = 18
 const TURN_GAP = 30 // below the round arrow that turns it
@@ -53,7 +58,7 @@ const ROOMY = 1000 // px
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
-export function ThingMenu({ thing, places, settings, onSettings, onChange, onWrite, onDelete }: Props) {
+export function ThingMenu({ thing, things, places, settings, onSettings, onChange, onWrite, onLogo, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [moment, setMoment] = useState<Moment>('rest')
@@ -213,6 +218,9 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
         <PlainButton label="Motion" text="Motion" {...opener('motion')}>
           <MotionIcon />
         </PlainButton>
+        <PlainButton label="Save as my logo" text="Logo" {...opener('logo')}>
+          <LogoIcon />
+        </PlainButton>
         <PlainButton label="Delete" text="Delete" className="danger" onClick={onDelete}>
           <DeleteIcon />
         </PlainButton>
@@ -359,6 +367,8 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
           {canPress && <FeelPicker thing={thing} onPick={(feel) => onChange(withTouch(thing, { feel }))} />}
         </Popover>
       )}
+
+      {panel?.name === 'logo' && <SaveLogo thing={thing} things={things} anchor={panel.anchor} onSave={onLogo} onClose={close} />}
 
       {panel?.name === 'motion' && (
         <Popover title="Motion" anchor={panel.anchor} width={320} onClose={close}>

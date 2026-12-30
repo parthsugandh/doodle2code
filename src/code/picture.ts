@@ -1,3 +1,5 @@
+import type { Slide } from '../studio/site'
+import { boxAround, type Thing } from '../studio/things'
 import { writeFirstSlide, type Still } from './website'
 
 export const [WIDE, TALL] = [1200, 630] // px; the shape that every chat app uses
@@ -12,25 +14,57 @@ export type Picture = { file: Blob; about: string | undefined }
  */
 export async function drawPicture(site: Parameters<typeof writeFirstSlide>[0]): Promise<Picture> {
   const still = await writeFirstSlide(site)
-  if (Object.keys(still.solids).length > 0) await stillSolids(still)
-  const image = await asImage(still)
-  const canvas = document.createElement('canvas')
-  canvas.width = WIDE
-  canvas.height = TALL
-  const pen = canvas.getContext('2d')!
-  // Safari says that it is ready before the fonts and photos are. A little later they are there.
-  for (const wait of [0, 120, 380]) {
-    await new Promise((done) => setTimeout(done, wait))
-    pen.fillStyle = '#fff'
-    pen.fillRect(0, 0, WIDE, TALL)
-    pen.drawImage(image, 0, 0)
-  }
+  const canvas = await paint(still, TALL, '#fff')
   for (const quality of [0.88, 0.76, 0.6, 0.4]) {
     const file = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality))
     if (!file) break
     if (file.size <= LIGHT || quality === 0.4) return { file, about: still.about }
   }
   throw new Error('Could not draw this slide')
+}
+
+const ROOM = 60 // page units around it, for shadows and glow
+const LONGEST = 720 // page units
+
+/** Only these things, as large as they go, on a picture you can see through. */
+export async function drawThings(things: Thing[]): Promise<Blob> {
+  const box = boxAround(things)
+  const grow = LONGEST / Math.max(box.width, box.height)
+  const height = Math.ceil(box.height * grow + 2 * ROOM)
+  const slide: Slide = { id: 'logo', name: 'Logo', ground: 'empty', height, starts: true }
+  const moved = things.map((thing): Thing => ({
+    ...thing,
+    slide: slide.id,
+    x: (thing.x - box.left) * grow + ROOM,
+    y: (thing.y - box.top) * grow + ROOM,
+    scale: thing.scale * grow,
+    motion: 'none',
+    goesTo: null,
+  }))
+  const still = await writeFirstSlide({ slides: [slide], things: moved })
+  still.css += '\nmain .slide { background: none !important; }'
+  const canvas = await paint({ ...still, top: 0 }, Math.ceil((height * WIDE) / 1024))
+  return new Promise((done, fail) => canvas.toBlob((file) => (file ? done(file) : fail(new Error('Could not draw this'))), 'image/png'))
+}
+
+async function paint(still: Still, height: number, back?: string): Promise<HTMLCanvasElement> {
+  if (Object.keys(still.solids).length > 0) await stillSolids(still)
+  const image = await asImage(still)
+  const canvas = document.createElement('canvas')
+  canvas.width = WIDE
+  canvas.height = height
+  const pen = canvas.getContext('2d')!
+  // Safari says that it is ready before the fonts and photos are. A little later they are there.
+  for (const wait of [0, 120, 380]) {
+    await new Promise((done) => setTimeout(done, wait))
+    pen.clearRect(0, 0, WIDE, height)
+    if (back) {
+      pen.fillStyle = back
+      pen.fillRect(0, 0, WIDE, height)
+    }
+    pen.drawImage(image, 0, 0)
+  }
+  return canvas
 }
 
 async function asImage({ main, css, fonts, top, height }: Still): Promise<HTMLImageElement> {

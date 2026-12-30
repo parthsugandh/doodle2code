@@ -336,7 +336,6 @@
 
 /* Along the top, around your slides */
 .brand,
-.change-logo,
 .account,
 .share,
 .see-phone,
@@ -410,20 +409,10 @@
   color: #fff;
 }
 
-.studio .change-logo {
-  left: calc(24px + var(--brand));
-  justify-content: center;
-  width: 44px;
-}
-
 /* On a phone your own buttons take the rest. A visitor does not have those. */
 @media (max-width: 599px) {
   .studio.own-logo:not(.visit) {
-    --logo-most: 70px;
-  }
-
-  .studio .change-logo {
-    left: calc(20px + var(--brand));
+    --logo-most: 110px;
   }
 }
 
@@ -454,39 +443,23 @@
   height: 16px;
 }
 
-/* Paper for your logo */
-.logo-pad {
-  position: relative;
-  overflow: hidden;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-}
-
-.logo-pad svg:not(.icon) {
-  display: block;
-  width: 100%;
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.logo-pad > span {
-  position: absolute;
-  inset: 0;
+/* Your logo, before it is on your website */
+.logo-shown {
   display: grid;
   place-items: center;
-  color: var(--quiet);
-  pointer-events: none;
+  height: 128px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: #eef0f6;
 }
 
-.studio .logo-pad button {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+.logo-shown.on-dark {
+  background: #14161c;
+}
+
+.logo-shown img {
+  max-width: calc(100% - 48px);
+  max-height: 84px;
 }
 
 .studio .use-logo {
@@ -570,8 +543,7 @@ a.brand:active {
 }
 
 .share:active,
-.see-phone:active,
-.change-logo:active {
+.see-phone:active {
   scale: 0.9;
 }
 
@@ -700,15 +672,6 @@ a.brand:active {
   font-size: 16px;
   background: none;
   outline: none;
-}
-
-/* Things you can choose, with a drawing in front */
-.studio .icon-row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  border-bottom: 1px solid var(--hair);
-  color: var(--ink);
 }
 
 .studio .code-row {
@@ -1003,14 +966,14 @@ a.brand:active {
   --header-away: 0 -130px; /* its shadow too */
 }
 
-.studio :is(.brand, .change-logo, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
+.studio :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
   transition:
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.4s var(--spring),
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(.as-phone, :has(.circling, .popover, .lifting, .carried)) :is(.brand, .change-logo, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
+.studio[data-down]:not(.as-phone, :has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
@@ -1030,7 +993,7 @@ a.brand:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio :is(.brand, .change-logo, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
+  .studio :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
     transition: none;
   }
 }
@@ -2947,14 +2910,13 @@ a.brand:active {
 
 /* The web pages, while you look at the finished website */
 .web-pages {
-  --change-logo: 52px;
   position: absolute;
   top: 16px;
-  left: calc(28px + var(--brand) + var(--change-logo)); /* beside the logo */
+  left: calc(28px + var(--brand)); /* beside the logo */
   z-index: 5;
   display: flex;
   box-sizing: border-box;
-  max-width: calc(100% - 296px - var(--brand) - var(--change-logo));
+  max-width: calc(100% - 296px - var(--brand));
   height: 44px;
   padding: 4px;
   overflow-x: auto;
@@ -2983,7 +2945,6 @@ a.brand:active {
 /* Someone who only looks has no buttons at the right. */
 @media (width >= 600px) {
   .visit .web-pages {
-    --change-logo: 0px;
     max-width: calc(100% - 44px - var(--brand));
   }
 }

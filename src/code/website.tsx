@@ -50,7 +50,8 @@ export async function writeCode(site: Site, title: string): Promise<Code> {
 
 async function writerOf(site: Site, title: string): Promise<Writer> {
   await Promise.race([fontsReady(fontsOf(site.things)), new Promise((done) => setTimeout(done, PATIENCE))])
-  const names = [...picturesIn(site)]
+  const { logo } = site
+  const names = [...picturesIn({ ...site, logo: logo && { ...logo, drawn: undefined } })] // the finished logo is enough
   const blobs = await Promise.all(names.map((name) => pictureFile(name).catch(() => null)))
   const writer = new Writer(site, title)
   names.forEach((name, i) => writer.addPicture(name, blobs[i]))
