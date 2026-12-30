@@ -19,12 +19,14 @@ import {
 import { fontStyle } from './fonts'
 import { useOwnFonts } from './ownFonts'
 import { useAddFont } from './useAddFont'
-import { PlusIcon } from './icons'
+import { ChevronIcon, PlusIcon } from './icons'
+import { Shown } from './LogoCard'
 import { sizeOfText, startAtChosen } from './measure'
 import { nameOf, threeOf, type Three } from './ownColors'
 import { SLIDE_HEIGHT, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
 import { LAYOUT_NAMES, LAYOUTS, makeLayout, styleReady, type LayoutName } from './templates'
+import type { OwnLogo } from './ownLogo'
 import type { Thing } from './things'
 
 const NO_THINGS: Thing[] = []
@@ -133,14 +135,19 @@ type CardProps = {
   onReuse: (own: Own) => void
   onColors: (look: Look) => void // for the whole website
   onDesign: (design: Design) => void // for this slide
+  logo: OwnLogo | undefined
+  onLogo: (corner: Corner) => void // see it, change it or make one
   onClose: () => void
 }
+
+type Corner = { right: number; below: number }
 
 const TABS = { layout: 'Layout', background: 'Background' }
 
 /** Everything about how a slide is set up: colors, letters, layout and background. */
 export function TemplatesCard(props: CardProps) {
-  const { design, look: first, strip, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
+  const { design, look: first, strip, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, logo, onLogo, onClose } = props
+  const corner = { right: strip === 'right' ? 108 : 14, below: strip === 'bottom' ? 74 : 0 }
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const fonts = useRef<HTMLDivElement>(null)
   const [look, setLook] = useState(first)
@@ -169,7 +176,15 @@ export function TemplatesCard(props: CardProps) {
   }
 
   return (
-    <Popover title="Design" anchor={new DOMRect()} corner={{ right: strip === 'right' ? 108 : 14, below: strip === 'bottom' ? 74 : 0 }} width={372} onClose={onClose}>
+    <Popover title="Design" anchor={new DOMRect()} corner={corner} width={372} onClose={onClose}>
+      <button type="button" className="logo-row" onClick={() => onLogo(corner)}>
+        <Shown logo={logo} />
+        <span>
+          <b>Logo</b>
+          <small>{logo ? 'Edit or replace it' : 'Make one or add yours'}</small>
+        </span>
+        <ChevronIcon />
+      </button>
       <OwnColors palette={plain.palette} ink={ink} onPresets={onPresets} onChange={recolor} />
       <p className="note">Or take a ready-made mix</p>
       <div className="palettes" role="group" aria-label="Colors">

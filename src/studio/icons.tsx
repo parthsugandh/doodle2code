@@ -73,6 +73,10 @@ export const ShapesIcon = () => <Icon><rect x="3.5" y="3.5" width="11" height="1
 export const PencilIcon = () => <Icon><path d="M4.5 19.5l1-4.4L15.8 4.8a1.9 1.9 0 012.7 0l.7.7a1.9 1.9 0 010 2.7L8.9 18.5zM14 6.6l3.4 3.4" /></Icon>
 /** A mark at the top left of a website. */
 export const LogoIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle className="solid" cx="8.2" cy="9.2" r="1.9" /><path d="M13 9.200h4" /></Icon>
+/** A curve with the points it is made of. */
+export const SvgIcon = () => <Icon><path d="M6.500 15.200C8 6.500 16 17.500 17.500 8.800" /><rect x="3.500" y="15.500" width="5" height="5" rx="1.200" /><rect x="15.500" y="3.500" width="5" height="5" rx="1.200" /></Icon>
+/** A dark or a light sheet. */
+export const ContrastIcon = () => <Icon><circle cx="12" cy="12" r="8" /><path className="solid" d="M12 4a8 8 0 010 16z" /></Icon>
 export const TemplateIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M10 9.5v10" /></Icon>
 export const SampleIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M7 9h6M7 12h4M12.5 19.500l3.500-6 4.500 5" /></Icon>
 export const CheckIcon = () => <Icon><path d="M5 12.500l4.500 4.500L19 7.500" /></Icon>

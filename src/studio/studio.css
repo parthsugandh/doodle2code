@@ -159,14 +159,14 @@
   translate: var(--left-behind);
   opacity: 0;
   pointer-events: none;
-  animation: leave 0.24s;
+  animation: make-way 0.24s;
 }
 
 [data-measuring] > .leaving {
   display: none;
 }
 
-@keyframes leave {
+@keyframes make-way {
   from { opacity: 0.6; }
 }
 
@@ -460,6 +460,169 @@
 .logo-shown img {
   max-width: calc(100% - 48px);
   max-height: 84px;
+}
+
+.logo-shown.none {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.logo-shown.large {
+  height: 208px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.logo-shown.large img {
+  max-height: 168px;
+}
+
+/* All your websites; the ring is around the one you are changing. */
+.logos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.studio .logos button {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--hair);
+  font-size: 14px;
+  font-weight: 600;
+  transition: scale 0.4s var(--spring);
+}
+
+.studio .logos button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px var(--blue);
+}
+
+.studio .logos button:active {
+  scale: 0.97;
+}
+
+.logos .logo-shown {
+  height: 76px;
+  margin: 0;
+  border-radius: 13px;
+}
+
+.logos .logo-shown img {
+  max-width: calc(100% - 24px);
+  max-height: 48px;
+}
+
+.logos .logo-shown + span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In Design */
+.studio .logo-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 22px;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--hair);
+  text-align: left;
+}
+
+.studio .logo-row:active {
+  background: var(--press);
+}
+
+.logo-row .logo-shown {
+  height: 56px;
+  margin: 0;
+  border-radius: 13px;
+  font-size: 12px;
+}
+
+.logo-row .logo-shown img {
+  max-width: 76px;
+  max-height: 38px;
+}
+
+.logo-row b,
+.logo-row small {
+  display: block;
+}
+
+.logo-row small {
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+/* A logo goes to the home page, and nowhere else. */
+.studio.making-logo .link-handle {
+  display: none;
+}
+
+/* On top while you make your logo */
+.logo-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: min(440px, calc(100% - 24px));
+  height: 56px;
+  padding: 6px;
+  border-radius: 28px;
+  translate: -50%;
+}
+
+.logo-bar h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.studio .logo-bar button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-weight: 600;
+}
+
+.studio .logo-bar .sheet-color {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.studio .logo-bar .sheet-color[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.studio .logo-bar .keep-logo {
+  background: var(--blue);
+  color: #fff;
+}
+
+.studio .logo-bar .keep-logo:disabled {
+  opacity: 0.5;
+}
+
+.studio .menu-row.as-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
 }
 
 .studio .use-logo {
@@ -1113,24 +1276,13 @@ a.brand:active {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  width: min(760px, 100vw - 24px);
+  width: min(860px, 100vw - 24px);
   padding: 0 20px;
   translate: -50%;
 }
 
-/* Next to another app on an iPad */
-@media (max-width: 730px) {
-  .palette-tools:not(.upright, .few) .stand {
-    margin-inline: -6px;
-  }
-
-  .palette-tools:not(.upright, .few) .plain:not(.named) {
-    width: 38px;
-  }
-}
-
 /* A small iPad held upright */
-@media (max-width: 800px) {
+@media (max-width: 880px) {
   .palette-tools:not(.upright) {
     gap: 5px;
     padding: 0 14px;
@@ -1142,13 +1294,57 @@ a.brand:active {
   }
 }
 
+/* The smallest one */
+@media (max-width: 780px) {
+  .palette-tools:not(.upright, .few) {
+    gap: 3px;
+    padding: 0 12px;
+  }
+
+  .palette-tools:not(.upright, .few) .plain:not(.named) {
+    width: 38px;
+  }
+}
+
+/* Next to another app on an iPad */
+@media (max-width: 742px) {
+  .palette-tools:not(.upright, .few) .stand {
+    margin-inline: -2px;
+  }
+
+  .palette-tools:not(.upright, .few) .plain.named {
+    min-width: 40px;
+    padding: 0;
+  }
+
+  /* It is at the top of Design too. */
+  .palette-tools:not(.upright, .few) .logo-tool {
+    display: none;
+  }
+}
+
+/* An iPad on its side, with the bars of the browser */
+@media (max-height: 790px) {
+  .palette-tools.upright:not(.few) {
+    gap: 2px;
+  }
+
+  .palette-tools.upright:not(.few) > .pair:first-of-type {
+    flex-direction: row;
+  }
+
+  .palette-tools.upright:not(.few) > .pair:first-of-type .plain {
+    width: 36px;
+  }
+}
+
 .palette-tools.upright {
   top: 50%;
   left: 0;
   flex-direction: column;
   gap: 5px;
   width: 76px;
-  height: min(636px, 100dvh - 108px);
+  height: min(680px, 100dvh - 108px);
   padding: 18px 0 14px;
   translate: 0 -50%;
 }
@@ -1640,6 +1836,15 @@ a.brand:active {
 }
 
 .hint.busy {
+  animation: none;
+}
+
+.studio .hint.on-sheet {
+  top: 42%;
+  bottom: auto;
+  box-shadow: none;
+  background: none;
+  color: var(--quiet);
   animation: none;
 }
 
@@ -3782,13 +3987,13 @@ a.menu-row {
 /* Without a Pencil: things to add, instead of tools to draw with */
 .palette-tools.few {
   gap: 4px;
-  width: min(470px, 100vw - 24px);
+  width: min(536px, 100vw - 24px);
   padding: 0 14px;
 }
 
 .palette-tools.upright.few {
   width: 76px;
-  height: min(470px, 100dvh - 108px);
+  height: min(530px, 100dvh - 108px);
   padding: 18px 0 14px;
 }
 
@@ -4172,7 +4377,7 @@ a.menu-row {
   }
 
   .palette-tools:not(.upright) .add-tools button {
-    width: 59px;
+    width: 56px;
   }
 
   .studio:not(.trying) .try {

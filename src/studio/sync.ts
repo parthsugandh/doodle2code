@@ -9,6 +9,7 @@ export type Row = {
   link?: string // the end of the link that lets anyone look at it, while that is on
   short?: string // the short name that opens it too, if you picked one
   card?: string // the picture that chat apps show with the link
+  logo?: { file: string; light: boolean } // of its own
 }
 
 /** Your account. Everything here can fail when there is no internet. */
@@ -205,7 +206,8 @@ export class Sync {
       const isNew = link.revision === 0
       this.sent = site
       await this.keep({ user: link.user, id: link.id, name: link.name, revision, print })
-      if (isNew || this.rows.some((row) => row.id === link.id && row.name !== name)) await this.refresh()
+      const row = this.rows.find(({ id }) => id === link.id)
+      if (isNew || (row && (row.name !== name || row.logo?.file !== site.logo?.file))) await this.refresh()
     } else await this.compare(site, link, print)
     if (this.unsent) this.again = true
     return !fits
@@ -302,11 +304,21 @@ export class Sync {
   }
 
   /** Gives a website that is not open here another name. */
-  async rename(id: string, name: string): Promise<boolean> {
+  rename(id: string, name: string): Promise<boolean> {
+    return this.changeOther(id, name, { name })
+  }
+
+  /** Gives a website that is not open here another logo, or takes it away. */
+  putLogo(id: string, logo: Site['logo']): Promise<boolean> {
+    return this.changeOther(id, this.rows.find((row) => row.id === id)?.name ?? '', { logo })
+  }
+
+  private async changeOther(id: string, name: string, part: Partial<Site>): Promise<boolean> {
     try {
       const there = await this.shelf.read(id)
       if (!there || !isSite(there.saved)) return false
-      const saved = { ...there.saved, site: { ...there.saved.site, name } }
+      const saved = { ...there.saved, site: { ...there.saved.site, ...part } }
+      if (part.logo && !(await this.shelf.bring(picturesIn(saved.site)))) return false
       const done = (await this.shelf.change(id, there.revision, name, saved)) !== null
       await this.refresh()
       return done

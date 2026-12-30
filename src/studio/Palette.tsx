@@ -5,6 +5,7 @@ import {
   AddTool,
   CircleIcon,
   EraserTool,
+  LogoIcon,
   PencilIcon,
   PencilTool,
   PictureIcon,
@@ -37,6 +38,7 @@ type Props = {
   onWords: () => void
   onPicture: () => void
   onShapes: (anchor: DOMRect) => void
+  onLogo?: (anchor: DOMRect) => void // not while you make one; then there is nothing to link either
   onUndo: () => void
   onRedo: () => void
   onMoreColors: (anchor: DOMRect) => void
@@ -121,6 +123,12 @@ export function Palette(props: Props) {
                 <ShapesIcon />
                 Shapes
               </button>
+              {props.onLogo && (
+                <button type="button" onClick={(event) => props.onLogo!(event.currentTarget.getBoundingClientRect())}>
+                  <LogoIcon />
+                  Logo
+                </button>
+              )}
             </div>
           )}
           {draws && (
@@ -144,15 +152,17 @@ export function Palette(props: Props) {
                 </button>
               </div>
               <div className="pair">
-                <PlainButton
-                  label="Circle to link"
-                  text="Link"
-                  className="circle-tool"
-                  pressed={circling}
-                  onClick={() => onCircling(!circling)}
-                >
-                  <CircleIcon />
-                </PlainButton>
+                {props.onLogo && (
+                  <PlainButton
+                    label="Circle to link"
+                    text="Link"
+                    className="circle-tool"
+                    pressed={circling}
+                    onClick={() => onCircling(!circling)}
+                  >
+                    <CircleIcon />
+                  </PlainButton>
+                )}
                 <PlainButton
                   label="Add something ready-made"
                   text="Add"
@@ -160,6 +170,11 @@ export function Palette(props: Props) {
                 >
                   <AddIcon />
                 </PlainButton>
+                {props.onLogo && (
+                  <PlainButton label="Logo" text="Logo" className="logo-tool" onClick={(event) => props.onLogo!(event.currentTarget.getBoundingClientRect())}>
+                    <LogoIcon />
+                  </PlainButton>
+                )}
               </div>
 
               <InkSlider

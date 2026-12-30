@@ -25,13 +25,13 @@ export function shelfOf(user: string): Shelf {
     async list() {
       const { data } = await cloud
         .from('websites')
-        .select('id, name, updated_at, shares(key, is_on, short_name, picture)')
+        .select('id, name, updated_at, logo:site->site->logo->>file, light:site->site->logo->>light, shares(key, is_on, short_name, picture)')
         .order('updated_at', { ascending: false })
         .throwOnError()
-      return data.map(({ id, name, updated_at, shares }) => {
+      return data.map(({ id, name, updated_at, logo, light, shares }) => {
         const share = shares as unknown as Share | null // each website has one at most
         const link = share?.is_on ? { link: share.key, short: share.short_name ?? undefined, card: share.picture ?? undefined } : {}
-        return { id, name, updated: updated_at, ...link }
+        return { id, name, updated: updated_at, ...link, ...(logo && { logo: { file: logo as string, light: light === 'true' } }) }
       })
     },
     async read(id) {

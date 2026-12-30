@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 import { boundsOf } from '../shape/geometry'
 import { keepNew, pictureFile } from './pictures'
-import { boxAround, kindOf, placeOf, type Thing } from './things'
+import { PAGE_WIDTH, type Site, type Slide } from './site'
+import { boxAround, copyThing, createContent, kindOf, placeOf, type Thing } from './things'
 
 /** Your own logo, instead of ours, on the finished website. */
 export type OwnLogo = {
@@ -35,14 +36,35 @@ export async function cutLogo(from: Blob): Promise<CutLogo> {
     const { data } = whole.pen.getImageData(0, 0, whole.canvas.width, whole.canvas.height)
     const seen = lookAt(data, whole.canvas.width)
     if (!seen) throw new Error('There is nothing on this picture')
+    const light = seen.clear && seen.light && { light: true }
+    const shapes = vector && trimmed(await from.text(), seen, whole.canvas)
+    if (shapes) return { blob: shapes, width: seen.width, height: seen.height, ...light }
     const cut = canvasOf(seen.width, seen.height)
     cut.pen.drawImage(whole.canvas, -seen.left, -seen.top)
     // A photo without see-through parts is a much smaller file this way.
     const blob = await fileOf(cut.canvas, seen.clear ? 'image/png' : 'image/jpeg')
-    return { blob, width: seen.width, height: seen.height, ...(seen.clear && seen.light && { light: true }) }
+    return { blob, width: seen.width, height: seen.height, ...light }
   } finally {
     URL.revokeObjectURL(address)
   }
+}
+
+type Part = { left: number; top: number; width: number; height: number }
+
+/** An SVG stays an SVG, that only shows the part with something on it. null for one without a clear size. */
+function trimmed(text: string, seen: Part, whole: { width: number; height: number }): Blob | null {
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement
+  if (svg.nodeName !== 'svg') return null
+  const own = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number)
+  const [left, top, width, height] = own ?? [0, 0, ...['width', 'height'].map((side) => parseFloat(svg.getAttribute(side) ?? ''))]
+  const scale = width / whole.width
+  // Stretched, or with room at the sides: then it is not clear what is where.
+  if (!(scale > 0) || Math.abs(height / whole.height / scale - 1) > 0.02) return null
+  const part = [left + seen.left * scale, top + seen.top * scale, seen.width * scale, seen.height * scale]
+  svg.setAttribute('viewBox', part.map((value) => Math.round(value * 1000) / 1000).join(' '))
+  svg.setAttribute('width', String(seen.width))
+  svg.setAttribute('height', String(seen.height))
+  return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
 }
 
 /** Keeps it with your pictures. */
@@ -64,7 +86,39 @@ export async function logoFrom(things: Thing[]): Promise<CutLogo> {
 }
 
 /** A shape that only looks like a button gets words of its own. On a logo nobody asked for those. */
-const asDrawn = (thing: Thing): Thing => (thing.kind === null && kindOf(thing) === 'button' ? { ...thing, kind: 'icon' } : thing)
+export const asDrawn = (thing: Thing): Thing => (thing.kind === null && kindOf(thing) === 'button' ? { ...thing, kind: 'icon' } : thing)
+
+export const SHEET = 'logo'
+
+/** The sheet you make your logo on. It is no part of your website, so nothing on it ever shows there. */
+export const sheetFor = (dark: boolean): Slide => ({
+  id: SHEET,
+  name: 'Your logo',
+  ground: 'empty',
+  height: 600,
+  starts: true,
+  // Something white can only be seen on something dark.
+  ...(dark && { design: { palette: '#ffffff #14161c', style: 'modern', art: 'plain' } }),
+})
+
+/** The website without what is still on that sheet. */
+export function offSheet(site: Site): Site {
+  const things = site.things.filter((t) => t.slide !== SHEET)
+  return things.length === site.things.length ? site : { ...site, things }
+}
+
+const ROOM = { width: 560, height: 330 } // page units that your logo gets on the sheet
+
+/** The parts your logo was made of, large and in the middle of the sheet. Without parts it is a picture. */
+export function onSheet({ file, width, height, drawn }: OwnLogo): Thing[] {
+  const parts = drawn ?? [createContent({ type: 'picture', file, about: '', behind: false, width, height }, SHEET, [0, 0])]
+  const own = parts.map((t) => copyThing(t, SHEET))
+  if (parts.every((t) => t.slide === SHEET) && drawn) return own // where you left them
+  const box = boxAround(own)
+  const by = Math.min(ROOM.width / box.width, ROOM.height / box.height)
+  const [left, top] = [(PAGE_WIDTH - box.width * by) / 2, (sheetFor(false).height - box.height * by) / 2]
+  return own.map((t) => ({ ...t, x: left + (t.x - box.left) * by, y: top + (t.y - box.top) * by, scale: t.scale * by }))
+}
 
 const NEXT_TO = 40 // page units; letters of one logo are closer together than this
 
@@ -122,7 +176,10 @@ const ICON = 180 // px, the size an iPhone and iPad ask for
 export async function putOnTab({ file, light }: OwnLogo) {
   const blob = await pictureFile(file)
   if (!blob) return
-  const image = await createImageBitmap(blob)
+  const address = URL.createObjectURL(blob)
+  // Not every browser can turn an SVG into a bitmap in another way.
+  const image = Object.assign(new Image(), { src: address })
+  await image.decode().finally(() => URL.revokeObjectURL(address))
   const draw = (room: number, corner: number, back?: string) => {
     const { canvas, pen } = canvasOf(ICON, ICON)
     if (back) {

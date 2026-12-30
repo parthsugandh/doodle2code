@@ -25,7 +25,7 @@ class Account implements Shelf {
     const shortOf = (id: string) => [...this.names].find(([, website]) => website === id)?.[0]
     return [...this.sites]
       .sort(([, a], [, b]) => b.at - a.at)
-      .map(([id, { name, at }]) => ({ id, name, updated: String(at), ...(this.links.get(id) && { link: `link-${id}`, short: shortOf(id), card: this.cards.get(id) }) }))
+      .map(([id, { name, at, saved }]) => ({ id, name, updated: String(at), ...(saved.site.logo && { logo: { file: saved.site.logo.file, light: false } }), ...(this.links.get(id) && { link: `link-${id}`, short: shortOf(id), card: this.cards.get(id) }) }))
   }
   async read(id: string) {
     this.check()
@@ -325,6 +325,26 @@ describe('more websites', () => {
     expect(sync.rows.map((row) => row.name)).toEqual(['Old shop'])
     account.online = false
     expect(await sync.rename(id, 'Never')).toBe(false)
+  })
+
+  it('shows the logo of every website, and changes one that is not open', async () => {
+    const logo = (file: string) => ({ file, width: 200, height: 100 })
+    phone.site = named(SAMPLE_SITE, 'First')
+    const sync = phone.open(account)
+    await sync.run()
+    const id = sync.link!.id
+    sync.changed({ ...sync.site, logo: logo('one') })
+    await sync.run()
+    expect(sync.rows[0].logo?.file).toBe('one')
+    await sync.begin(EMPTY_SITE)
+    expect(await sync.putLogo(id, logo('two'))).toBe(true)
+    expect(sync.site.logo).toBeUndefined()
+    expect(sync.rows.find((row) => row.id === id)?.logo?.file).toBe('two')
+    expect(await sync.putLogo(id, undefined)).toBe(true)
+    expect(await sync.open(id)).toBe(true)
+    expect(sync.site.logo).toBeUndefined()
+    account.online = false
+    expect(await sync.putLogo(id, logo('three'))).toBe(false)
   })
 
   it('deletes the open one, and shows the other', async () => {

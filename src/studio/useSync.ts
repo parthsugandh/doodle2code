@@ -15,6 +15,7 @@ export type AccountView = {
   onOpen: (id: string) => Promise<boolean>
   onBegin: (site: Site) => Promise<boolean>
   onRename: (id: string, name: string) => Promise<boolean> // one that is not on screen
+  onLogo: (id: string, logo: Site['logo']) => Promise<boolean> // of one that is not on screen
   onRemove: (id: string) => Promise<boolean>
   onShare: (on: boolean) => Promise<boolean> // the one on screen
   onNameLink: (name: string | null) => Promise<Named> // the one on screen
@@ -62,6 +63,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
   const onOpen = useCallback((id: string) => connected!.sync.open(id), [connected])
   const onBegin = useCallback((next: Site) => connected!.sync.begin(next), [connected])
   const onRename = useCallback((id: string, name: string) => connected!.sync.rename(id, name), [connected])
+  const onLogo = useCallback((id: string, logo: Site['logo']) => connected!.sync.putLogo(id, logo), [connected])
   const onRemove = useCallback((id: string) => connected!.sync.remove(id), [connected])
   const onShare = useCallback((on: boolean) => connected!.sync.share(on), [connected])
   const onNameLink = useCallback((name: string | null) => connected!.sync.nameLink(name), [connected])
@@ -78,6 +80,7 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
     onOpen,
     onBegin,
     onRename,
+    onLogo,
     onRemove,
     onShare,
     onNameLink,

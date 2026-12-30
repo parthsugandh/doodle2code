@@ -25,14 +25,15 @@ type Props = {
   beside: boolean
   colors: string[] // the first one is on
   palette: { presets: string[]; recent: string[] }
+  plain?: boolean // begin with shapes that are no button
   onPresets: (presets: string[]) => void
   onPick: (make: (slide: string, spot: [number, number]) => Thing) => void
   onClose: () => void
 }
 
 /** Ready-made buttons in every style, plain shapes, and shapes in 3D. */
-export function ShapesCard({ anchor, beside, colors, palette, onPresets, onPick, onClose }: Props) {
-  const [use, setUse] = useState<Use>('button')
+export function ShapesCard({ anchor, beside, colors, palette, plain, onPresets, onPick, onClose }: Props) {
+  const [use, setUse] = useState<Use>(plain ? 'icon' : 'button')
   const [color, setColor] = useState(colors[0])
   const [picking, setPicking] = useState<DOMRect | null>(null)
   // One color more than fits in the row would start a second one.

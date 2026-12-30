@@ -1,7 +1,7 @@
-import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
-import { newHistory, record, redo, undo } from '../draw/history'
+import { newHistory, record, redo, undo, type History } from '../draw/history'
 import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { burst } from '../mosaic/burst'
 import { throughCurtain } from '../mosaic/curtain'
@@ -10,7 +10,7 @@ import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { ButtonIcon, ContrastIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen, useNarrow } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import type { PdfPage } from './pdf'
@@ -30,7 +30,7 @@ import { useSaving, type Opened } from './save'
 import { useGlide } from './useGlide'
 import { firstOnDesk } from './desk'
 import { useNear } from './useNear'
-import { useSync } from './useSync'
+import { useSync, type AccountView } from './useSync'
 import { useSettings, ZOOM, type Tool } from './settings'
 import {
   addBackdrops,
@@ -53,8 +53,8 @@ import {
   type Written,
 } from './site'
 import { Logo, MadeWith, OwnBrand } from './Logo'
-import { LogoCard } from './LogoCard'
-import { shapeOf, type OwnLogo } from './ownLogo'
+import { LogoCard, type Branded } from './LogoCard'
+import { asDrawn, keepLogo, logoFrom, offSheet, onSheet, shapeOf, SHEET, sheetFor, type OwnLogo } from './ownLogo'
 import { ShareCard } from './ShareCard'
 import { CodeCard } from './CodeCard'
 import { showPart } from './showPart'
@@ -70,7 +70,7 @@ import type { News } from './sync'
 import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
-import { addStroke, copyThing, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
+import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
 import { Website } from './Website'
@@ -80,6 +80,13 @@ const TAP = 8 // page units; a mark smaller than this is a tap
 const NUDGE = 48 // page units
 const HALF = 110 // page units; about half as wide as a new button
 const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
+
+const HERE = 'here' // the website on screen, when your account does not have it yet
+const LOGO_SAVED = 'Saved as your logo. See website shows it at the top.'
+const NO_ACCOUNT = 'Your account can’t be reached, so nothing changed. Try again when you’re online.'
+
+type Making = { before: History<Site>; dark: boolean }
+type Place = Pick<ComponentProps<typeof LogoCard>['place'], 'anchor' | 'corner'>
 
 const NEWS: Record<News, string> = {
   updated: 'Updated from your other device.',
@@ -101,6 +108,12 @@ const CANNOT_OPEN: Record<string, string> = {
 
 export function Studio({ opened }: { opened: Opened }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
+  // While you make your logo: how everything was, for when you change your mind. A reload halfway goes on with it.
+  const [making, setMaking] = useState<Making | null>(() => {
+    const before = offSheet(opened.site)
+    if (before === opened.site) return null
+    return { before: newHistory(before), dark: opened.site.logo?.light ?? false }
+  })
   const [settings, change] = useSettings()
   const [tablet] = useState(() => isTablet(thisScreen()))
   const draws = settings.draws ?? tablet
@@ -132,8 +145,9 @@ export function Studio({ opened }: { opened: Opened }) {
   const [openSlide, setOpenSlide] = useState('')
   const [menu, setMenu] = useState<DOMRect | null>(null)
   const [sharing, setSharing] = useState<DOMRect | null>(null)
+  const [keeping, setKeeping] = useState(false) // your logo is on its way
   const [coding, setCoding] = useState(false) // Share turned into the code
-  const [branding, setBranding] = useState<DOMRect | null>(null) // your own logo
+  const [branding, setBranding] = useState<Place | null>(null) // your logos
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -168,35 +182,43 @@ export function Studio({ opened }: { opened: Opened }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const site = work.present
+  const latest = useRef(site)
   const [saving, saveNow] = useSaving(opened, site)
-  const account = useSync(opened, site, {
-    busy: drawing || !!changing || !!pull || !!linking,
+  const account = useSync(opened, making?.before.present ?? site, {
+    busy: making !== null || drawing || !!changing || !!pull || !!linking,
     onReplace: (next) => {
       choose(null)
       setChanging(null)
       setPull(null)
       setLinking(null)
+      setMaking(null)
       setWork(newHistory(next)) // steps from the other one would make no sense here
+      latest.current = next
     },
     onNews: (news) => setNotice(NEWS[news]),
   })
   // Undo can take away the slide you are on, or the thing you chose.
-  const slide = site.slides.find((s) => s.id === openSlide) ?? site.slides[0]
+  const sheet = useMemo(() => making && sheetFor(making.dark), [making])
+  const slide = sheet ?? site.slides.find((s) => s.id === openSlide) ?? site.slides[0]
   const things = useMemo(
-    () => site.things.filter((t) => t.slide === slide.id),
+    () => {
+      const here = site.things.filter((t) => t.slide === slide.id)
+      return slide.id === SHEET ? here.map(asDrawn) : here
+    },
     [site.things, slide.id],
   )
   // Zoomed out, the other slides lie around it, and you can work on any of them.
-  const spots = Math.min(glide.many, site.slides.length)
+  const spots = sheet ? 1 : Math.min(glide.many, site.slides.length)
+  const at = Math.max(0, site.slides.indexOf(slide))
   const many = spots > 1
   const [lastFirst, setLastFirst] = useState(0)
-  const first = firstOnDesk(lastFirst, site.slides.indexOf(slide), spots, site.slides.length)
+  const first = firstOnDesk(lastFirst, at, spots, site.slides.length)
   if (first !== lastFirst) setLastFirst(first)
   // The slides you would see at 50% are made ahead, while nothing else happens. So when there is room for them
   // they are there at once.
-  const ahead = firstOnDesk(first, site.slides.indexOf(slide), 4, site.slides.length)
-  const onDesk = site.slides.slice(first, first + spots)
-  const ready = site.slides.filter((s, i) => (i >= ahead && i < ahead + 4) || glide.leaving.has(s.id))
+  const ahead = firstOnDesk(first, at, 4, site.slides.length)
+  const onDesk = sheet ? [sheet] : site.slides.slice(first, first + spots)
+  const ready = sheet ? [sheet] : site.slides.filter((s, i) => (i >= ahead && i < ahead + 4) || glide.leaving.has(s.id))
   const pages = useMemo(() => webPages(site.slides), [site.slides])
   const page = pages.find((p) => p.includes(slide)) ?? pages[0]
   const chosen = things.find((t) => t.id === chosenId)
@@ -214,7 +236,6 @@ export function Studio({ opened }: { opened: Opened }) {
       ),
     [update],
   )
-  const latest = useRef(site)
   useLayoutEffect(() => {
     latest.current = site
   }, [site])
@@ -376,23 +397,57 @@ export function Studio({ opened }: { opened: Opened }) {
     const used = new Set(logo.drawn?.map((t) => t.id))
     update((all) => ({ ...all, logo, things: all.things.filter((t) => !used.has(t.id)) }))
     choose(null)
-    setNotice(problem || 'Saved as your logo. See website shows it at the top.')
+    setNotice(problem || LOGO_SAVED)
   }
 
-  /** Puts your logo back where you drew it, in the parts it was made of. A picture goes in the middle of what you see. */
-  function editLogo({ file, width, height, drawn }: OwnLogo) {
+  /** Opens a sheet of its own for your logo, with the parts it was made of or with nothing on it. */
+  function makeLogo(before: History<Site>, fresh: boolean) {
+    const { logo, things } = before.present
+    const parts = logo && !fresh ? onSheet(logo) : []
     setBranding(null)
     setNotice('')
     setTool('pencil')
-    if (!drawn) {
-      const fit = Math.min(1, 320 / Math.max(width, height))
-      return void addContent({ type: 'picture', file, about: '', behind: false, width: width * fit, height: height * fit })
+    choose(null)
+    circle(false)
+    setMaking({ before, dark: !fresh && (logo?.light ?? false) })
+    setWork(newHistory({ ...before.present, things: [...things, ...parts] }))
+  }
+
+  async function editLogo(id: string, fresh: boolean) {
+    if (id === HERE || id === account?.open) return makeLogo(work, fresh)
+    setBranding(null)
+    if (await account!.onOpen(id)) makeLogo(newHistory(latest.current), fresh)
+    else setNotice(NO_ACCOUNT)
+  }
+
+  /** One step to undo, however long you worked on it. */
+  async function finishLogo(before: History<Site>) {
+    if (things.length === 0) return setNotice('There is nothing on the sheet yet.')
+    setKeeping(true)
+    try {
+      const { logo, saved } = await keepLogo(await logoFrom(things), things)
+      setWork(record(before, { ...before.present, logo }))
+      closeSheet()
+      setNotice(saved ? LOGO_SAVED : 'This device has no room to save that logo. It will be gone when you leave.')
+    } catch {
+      setNotice('This could not be made into a logo.')
     }
-    const home = site.slides.find((s) => s.id === drawn[0].slide) ?? slide
-    const parts = drawn.map((t) => copyThing(t, home.id))
-    if (home !== slide) open(home.id)
-    update((all) => ({ ...all, things: [...all.things, ...parts] }))
-    choose(parts.at(-1)!.id)
+    setKeeping(false)
+  }
+
+  function closeSheet() {
+    setMaking(null)
+    choose(null)
+    setChanging(null)
+    setAdding(null)
+    setShaping(null)
+    setColorAnchor(null)
+  }
+
+  async function changeLogo(id: string, logo: OwnLogo | undefined) {
+    if (id !== HERE && id !== account?.open) return account!.onLogo(id, logo)
+    update((all) => ({ ...all, logo }))
+    return true
   }
 
   function addWords() {
@@ -453,7 +508,7 @@ export function Studio({ opened }: { opened: Opened }) {
     }
   }
 
-  const isBlank = !slide.design && isFree(site, slide.id)
+  const isBlank = !sheet && !slide.design && isFree(site, slide.id)
   // A new slide follows the ones you already gave a template.
   const siteLook = useMemo<Look | null>(() => {
     const design = site.slides.findLast((s) => s.design)?.design
@@ -579,7 +634,7 @@ export function Studio({ opened }: { opened: Opened }) {
   /** Undo or redo, and show the slide where it happened. */
   function step(move: typeof undo) {
     const next = move(work)
-    setOpenSlide(slideToShow(site, next.present, slide.id))
+    if (!sheet) setOpenSlide(slideToShow(site, next.present, slide.id))
     setWork(next)
   }
 
@@ -593,7 +648,7 @@ export function Studio({ opened }: { opened: Opened }) {
   /** Opens or begins another website, once this one is safe in your account. */
   async function switchTo(change: Promise<boolean>) {
     setMenu(null)
-    if (!(await change)) setNotice('Your account can’t be reached, so nothing changed. Try again when you’re online.')
+    if (!(await change)) setNotice(NO_ACCOUNT)
   }
 
   function startOver(fresh: Site) {
@@ -728,7 +783,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div style={trying ? shapeOf(site.logo) : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}`}>
+    <div style={trying ? shapeOf(site.logo) : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}${making ? ' making-logo' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
@@ -746,7 +801,7 @@ export function Studio({ opened }: { opened: Opened }) {
                 const shown = onDesk.includes(one)
                 const leaving = shown ? undefined : glide.leaving.get(one.id)
                 const zoom = (leaving?.zoom ?? glide.zoom) / ZOOM.most
-                const blank = !one.design && isFree(site, one.id)
+                const blank = !sheet && !one.design && isFree(site, one.id)
                 return (
                   <Activity key={one.id} mode={shown || leaving ? 'visible' : 'hidden'}>
                     <Cell
@@ -818,10 +873,12 @@ export function Studio({ opened }: { opened: Opened }) {
                       <div className="under">
                         {isOpen ? (
                           <>
-                            <StretchHandle
-                              height={one.height}
-                              onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
-                            />
+                            {!sheet && (
+                              <StretchHandle
+                                height={one.height}
+                                onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
+                              />
+                            )}
                             <Zoom goal={glide.goal} onZoom={glide.glideTo} />
                           </>
                         ) : (
@@ -836,7 +893,7 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
         </main>
 
-        {!trying && (
+        {!trying && !sheet && (
             <SlideStrip
               site={site}
               current={slide.id}
@@ -860,7 +917,26 @@ export function Studio({ opened }: { opened: Opened }) {
         )}
       </Stage>
 
-      <header>
+      {making && (
+        <header className="logo-bar glass">
+          <button type="button" onClick={() => {
+            setWork(making.before)
+            closeSheet()
+            setNotice('')
+          }}>
+            Cancel
+          </button>
+          <h1>Your logo</h1>
+          <button type="button" className="sheet-color" aria-label="Dark sheet" aria-pressed={making.dark} onClick={() => setMaking({ ...making, dark: !making.dark })}>
+            <ContrastIcon />
+          </button>
+          <button type="button" className="keep-logo" disabled={keeping} onClick={() => void finishLogo(making.before)}>
+            {keeping ? 'Saving…' : 'Save'}
+          </button>
+        </header>
+      )}
+
+      {!making && <header>
         {trying && site.logo ? (
           <OwnBrand logo={site.logo} name={site.name ?? account?.name ?? 'My website'} first={pages[0][0].id} onGo={goTo} />
         ) : (
@@ -874,7 +950,7 @@ export function Studio({ opened }: { opened: Opened }) {
         {!trying && (
           <button
             type="button"
-            className={menu || branding || designing ? 'account open' : 'account'}
+            className={menu || designing ? 'account open' : 'account'}
             aria-label="Your websites and account"
             aria-expanded={menu !== null}
             onClick={(event) => {
@@ -929,7 +1005,7 @@ export function Studio({ opened }: { opened: Opened }) {
             </>
           )}
         </button>
-      </header>
+      </header>}
 
       {trying && pages.length > 1 && (
         <nav className="web-pages glass" aria-label="Web pages">
@@ -975,10 +1051,6 @@ export function Studio({ opened }: { opened: Opened }) {
               account={account}
               name={site.name ?? account?.name ?? 'My website'}
               onRename={(name) => update((all) => ({ ...all, name }))}
-              onLogo={() => {
-                setBranding(menu)
-                setMenu(null)
-              }}
               onOpen={(id) => void switchTo(account!.onOpen(id))}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
@@ -987,13 +1059,16 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeMenu}
             />
           )}
-          {!welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
+          {!sheet && !welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
             >
               {draws ? 'Draw anything. It becomes your website.' : 'Tap anything to change it.'}
             </p>
+          )}
+          {sheet && things.length === 0 && !drawing && !changing && (
+            <p className="hint on-sheet">{draws ? 'Draw your logo here.' : 'Add words, a picture or shapes.'}</p>
           )}
           {circling && !drawing && !linking && !pull && (
             <p className={`hint at-${settings.spot}`} role="status">
@@ -1006,7 +1081,7 @@ export function Studio({ opened }: { opened: Opened }) {
             <ThingMenu
               key={chosen.id}
               thing={chosen}
-              places={site.slides.filter((s) => s.id !== slide.id)}
+              places={sheet ? [] : site.slides.filter((s) => s.id !== slide.id)}
               settings={settings}
               onSettings={change}
               onChange={changeThing}
@@ -1015,7 +1090,7 @@ export function Studio({ opened }: { opened: Opened }) {
                 setChanging({ thing: chosen.id, anchor: beside(element.getBoundingClientRect(), 310) })
               }}
               things={things}
-              onLogo={saveLogo}
+              onLogo={sheet ? undefined : saveLogo}
               onDelete={() => removeThing(chosen.id)}
             />
           )}
@@ -1029,6 +1104,10 @@ export function Studio({ opened }: { opened: Opened }) {
             onWords={addWords}
             onPicture={() => askForPicture(null)}
             onShapes={setShaping}
+            onLogo={sheet ? undefined : (anchor) => {
+              circle(false)
+              setBranding({ anchor })
+            }}
             tool={tool}
             settings={settings}
             tucked={drawing || pull !== null}
@@ -1091,6 +1170,7 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           {shaping && (
             <ShapesCard
+              plain={sheet !== null}
               anchor={shaping}
               beside={isUpright(settings.spot)}
               colors={[...(slide.design ? [paletteOf(slide.design).main] : []), settings.color]}
@@ -1117,6 +1197,11 @@ export function Studio({ opened }: { opened: Opened }) {
               }
               onColors={changeColors}
               onDesign={changeDesign}
+              logo={site.logo}
+              onLogo={(corner) => {
+                setDesigning(null)
+                setBranding({ anchor: new DOMRect(), corner })
+              }}
               onClose={closeDesigning}
             />
           )}
@@ -1142,24 +1227,21 @@ export function Studio({ opened }: { opened: Opened }) {
                   <ButtonIcon />
                   Button or shape
                 </button>
-                <button type="button" className="menu-row" onClick={openDesigning}>
-                  <TemplateIcon />
-                  Template
-                </button>
+                {!sheet && (
+                  <button type="button" className="menu-row" onClick={openDesigning}>
+                    <TemplateIcon />
+                    Template
+                  </button>
+                )}
               </div>
             </Popover>
           )}
           {branding && (
             <LogoCard
-              anchor={branding}
-              logo={site.logo}
-              draws={draws}
-              onBack={() => {
-                setMenu(branding)
-                setBranding(null)
-              }}
-              onChange={(logo) => update((all) => ({ ...all, logo }))}
-              onEdit={editLogo}
+              place={{ ...branding, beside: !branding.corner && isUpright(settings.spot) }}
+              websites={logosOf(site, account)}
+              onChange={changeLogo}
+              onEdit={(id, fresh) => void editLogo(id, fresh)}
               onClose={closeBranding}
             />
           )}
@@ -1421,4 +1503,11 @@ function comeInSight(view: HTMLElement, cell: Element) {
   const [from, to] = [parseFloat(getComputedStyle(view).paddingTop), innerHeight - 110] // clear of the tools
   const by = top < from || bottom - top > to - from ? top - from : Math.max(0, bottom - to)
   if (Math.abs(by) > 1) view.scrollBy({ top: by, behavior: 'smooth' })
+}
+
+/** Every website you have, with its logo. The one on screen first. */
+function logosOf(site: Site, account: AccountView | null): Branded[] {
+  const rows = account?.rows ?? []
+  const open = { id: account?.open ?? HERE, name: site.name ?? account?.name ?? 'My website', isOpen: true, logo: site.logo }
+  return [open, ...rows.filter(({ id }) => id !== open.id).map(({ id, name, logo }) => ({ id, name, logo, isOpen: false }))]
 }

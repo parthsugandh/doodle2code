@@ -45,7 +45,7 @@ type Props = {
   /** Changes with the same `gesture` count as one step to undo. */
   onChange: (thing: Thing, gesture?: string) => void
   onWrite: () => void // change the words of a text you added
-  onLogo: (logo: OwnLogo, problem: string) => void
+  onLogo?: (logo: OwnLogo, problem: string) => void // not on the sheet where you make it
   onDelete: () => void
 }
 
@@ -215,12 +215,16 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
             </PlainButton>
           </>
         )}
-        <PlainButton label="Motion" text="Motion" {...opener('motion')}>
-          <MotionIcon />
-        </PlainButton>
-        <PlainButton label="Save as my logo" text="Logo" {...opener('logo')}>
-          <LogoIcon />
-        </PlainButton>
+        {onLogo && (
+          <PlainButton label="Motion" text="Motion" {...opener('motion')}>
+            <MotionIcon />
+          </PlainButton>
+        )}
+        {onLogo && (
+          <PlainButton label="Save as my logo" text="Logo" {...opener('logo')}>
+            <LogoIcon />
+          </PlainButton>
+        )}
         <PlainButton label="Delete" text="Delete" className="danger" onClick={onDelete}>
           <DeleteIcon />
         </PlainButton>
@@ -368,7 +372,7 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
         </Popover>
       )}
 
-      {panel?.name === 'logo' && <SaveLogo thing={thing} things={things} anchor={panel.anchor} onSave={onLogo} onClose={close} />}
+      {onLogo && panel?.name === 'logo' && <SaveLogo thing={thing} things={things} anchor={panel.anchor} onSave={onLogo} onClose={close} />}
 
       {panel?.name === 'motion' && (
         <Popover title="Motion" anchor={panel.anchor} width={320} onClose={close}>

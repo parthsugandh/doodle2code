@@ -144,7 +144,10 @@ website, slide by slide: every template, look, motion and 3D shape, on a laptop,
 **Your own logo is built**, and is waiting for a test on the preview:
 
 - [ ] Draw a logo on a slide and tap Logo in its menu. You see it before you save, and See website shows it at the top
-- [ ] The logo button next to your website's name in the menu opens it again, and Change it on the slide puts it back where you drew it
+- [ ] Logo, in the tools, shows the logos of all your websites. Edit opens one on its own sheet; Save keeps the change and Cancel does not
+- [ ] Make a new one and Replace with a picture work, also for a website that is not open
+- [ ] Turn a picture into SVG makes clean shapes from a photo of a logo. See-through background and Save the SVG file work
+- [ ] The tools still fit on the iPad, along every side of the screen
 - [ ] A picture of your logo is not blurry and has no empty room around it
 - [ ] Someone who opens your link sees your logo, also on the tab. Tapping it goes to the first page
 - [ ] Made with Doodle2Code, at the bottom, goes to the login page
