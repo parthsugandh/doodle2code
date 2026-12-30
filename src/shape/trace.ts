@@ -16,7 +16,6 @@ export type Traced = {
   whole: string // the SVG
   cut: string | null // without what lies all around the logo, or null when nothing does
   paper: boolean // whether that is almost white, like paper. Then it is no part of the logo
-  plain: boolean // false for a photo, which has far too many colors to be drawn with shapes
 }
 
 type Color = [r: number, g: number, b: number]
@@ -30,11 +29,13 @@ const FAR = 50 // a pixel further than this from every mix of colors is a thin l
 const ELSEWHERE = 22 // how much better a color from further away has to fit
 const MOST = 24 // areas; more is a photo
 
-export function trace({ data, width, height, blown = 1 }: Pixels): Traced {
+/** A photo has far too many colors to be drawn with shapes. It takes long and looks bad, so that only happens when you ask for it `anyway`. */
+export function trace({ data, width, height, blown = 1 }: Pixels, anyway = false): Traced | 'photo' {
   const wide = Math.max(1, Math.round(blown))
   let colors = soften(new Float32Array(data), data, width, height)
   for (let i = 1; i < wide; i++) colors = soften(colors, data, width, height)
   const { of, areas, busy } = findAreas(colors, data, width, height, wide)
+  if (busy && !anyway) return 'photo'
   const edges = settleEdges(colors, data, of, areas, width, height, 10 * wide)
   const small = Math.max(6, Math.round((width * height) / 60_000)) * (2 * wide - 1)
   dropSpecks(edges, width, height, small)
@@ -53,7 +54,6 @@ export function trace({ data, width, height, blown = 1 }: Pixels): Traced {
     whole: write(shapes, rough),
     cut: back === CLEAR || rest.length === 0 ? null : write(rest, rough),
     paper: Math.min(r, g, b) > 200 && Math.max(r, g, b) - Math.min(r, g, b) < 24,
-    plain: !busy,
   }
 }
 

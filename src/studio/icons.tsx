@@ -74,7 +74,6 @@ export const PencilIcon = () => <Icon><path d="M4.5 19.5l1-4.4L15.8 4.8a1.9 1.9 
 /** A mark at the top left of a website. */
 export const LogoIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle className="solid" cx="8.2" cy="9.2" r="1.9" /><path d="M13 9.200h4" /></Icon>
 /** A curve with the points it is made of. */
-export const SvgIcon = () => <Icon><path d="M6.500 15.200C8 6.500 16 17.500 17.500 8.800" /><rect x="3.500" y="15.500" width="5" height="5" rx="1.200" /><rect x="15.500" y="3.500" width="5" height="5" rx="1.200" /></Icon>
 /** A dark or a light sheet. */
 export const ContrastIcon = () => <Icon><circle cx="12" cy="12" r="8" /><path className="solid" d="M12 4a8 8 0 010 16z" /></Icon>
 export const TemplateIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M10 9.5v10" /></Icon>

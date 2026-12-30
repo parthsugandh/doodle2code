@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { Popover, Segments } from '../draw/Popover'
 import type { Traced } from '../shape/trace'
-import { AddIcon, DeleteIcon, DownloadIcon, PencilIcon, PictureIcon, SvgIcon } from './icons'
+import { AddIcon, DeleteIcon, DownloadIcon, PencilIcon, PictureIcon } from './icons'
 import { around, cutLogo, keepLogo, logoFrom, type CutLogo, type OwnLogo } from './ownLogo'
 import { usePicture } from './pictures'
 import { plain, saveFile } from './saveFile'
@@ -91,9 +91,8 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
   const [chosen, choose] = useState(() => websites.find((one) => one.isOpen)?.id)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
-  const [tracing, setTracing] = useState<File | null>(null)
+  const [picture, setPicture] = useState<File | null>(null) // the one you picked, before you use it
   const input = useRef<HTMLInputElement>(null)
-  const asSvg = useRef(false) // what the picture you pick is for
   const website = websites.find((one) => one.id === chosen) ?? websites[0]
   const { id, name, logo, isOpen } = website
 
@@ -104,7 +103,7 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
       const kept = await make()
       if (!(await onChange(id, kept?.logo))) setProblem('Your account can’t be reached, so nothing changed. Try again when you’re online.')
       else {
-        setTracing(null)
+        setPicture(null)
         if (kept && !kept.saved) setProblem(NO_ROOM)
       }
     } catch {
@@ -113,22 +112,16 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
     setBusy(false)
   }
 
-  const pick = (svg: boolean) => {
-    asSvg.current = svg
-    setProblem('')
-    input.current?.click()
-  }
-
   const wrong = problem && (
     <p className="note wrong" role="alert">
       {problem}
     </p>
   )
 
-  if (tracing) {
+  if (picture) {
     return (
-      <Popover title="Picture to SVG" {...place} width={336} onBack={() => setTracing(null)} onClose={onClose}>
-        <ToSvg from={tracing} name={name} busy={busy} onUse={(cut) => void change(() => keepLogo(cut))} />
+      <Popover title="Your picture" {...place} width={336} onBack={() => setPicture(null)} onClose={onClose}>
+        <FromPicture from={picture} name={name} busy={busy} onUse={(cut) => void change(() => keepLogo(cut))} />
         {wrong}
       </Popover>
     )
@@ -168,13 +161,9 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
           <AddIcon />
           {logo ? 'Make a new one' : 'Make one'}
         </button>
-        <button type="button" className="menu-row" disabled={busy} onClick={() => pick(false)}>
+        <button type="button" className="menu-row" disabled={busy} onClick={() => input.current?.click()}>
           <PictureIcon />
           {logo ? 'Replace with a picture' : 'Use a picture'}
-        </button>
-        <button type="button" className="menu-row" disabled={busy} onClick={() => pick(true)}>
-          <SvgIcon />
-          Turn a picture into SVG
         </button>
         {logo && (
           <button type="button" className="menu-row danger-row" disabled={busy} onClick={() => void change(async () => undefined)}>
@@ -193,8 +182,10 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
           const file = event.target.files?.[0]
           event.target.value = '' // so that you can pick the same one again
           if (!file) return
-          if (asSvg.current) setTracing(file)
-          else void change(async () => keepLogo(await cutLogo(file)))
+          setProblem('')
+          // An SVG is already as sharp as it gets, so there is nothing to choose.
+          if (file.type === 'image/svg+xml') void change(async () => keepLogo(await cutLogo(file)))
+          else setPicture(file)
         }}
       />
     </Popover>
@@ -210,90 +201,99 @@ function Kept({ logo }: { logo: NonNullable<Branded['logo']> }) {
   return <div className={logo.light ? 'logo-shown on-dark' : 'logo-shown'}>{address && <img src={address} alt="Logo" />}</div>
 }
 
-type SvgProps = { from: File; name: string; busy: boolean; onUse: (cut: CutLogo) => void }
+type Ready = { from: unknown; logo: CutLogo | null; address: string } // no logo when it could not be made into one
 
-/** Shows what a picture looks like as an SVG, next to how it was. */
-function ToSvg({ from, name, busy, onUse }: SvgProps) {
-  const [traced, setTraced] = useState<Traced | null>()
-  const [open, setOpen] = useState(false) // whether you see through what lies around the logo
-  const [shows, setShows] = useState<'svg' | 'before'>('svg')
-  const [cut, setCut] = useState<{ svg: string; logo: CutLogo; address: string } | null>()
-  const [before, setBefore] = useState('')
-
+/** A logo made of a file, with an address to show it. Undefined while it is not ready. */
+function useCut(from: Blob | null | undefined): Ready | undefined {
+  const [cut, setCut] = useState<Ready>()
   useEffect(() => {
+    if (!from) return
     let here = true
-    const address = URL.createObjectURL(from)
-    toSvg(from).then(
-      (found) => {
+    let address = ''
+    cutLogo(from).then(
+      (logo) => {
         if (!here) return
-        setBefore(address)
-        setTraced(found)
-        setOpen(found.paper)
+        address = URL.createObjectURL(logo.blob)
+        setCut({ from, logo, address })
       },
-      () => here && setTraced(null),
+      () => here && setCut({ from, logo: null, address }),
     )
     return () => {
       here = false
       URL.revokeObjectURL(address)
     }
   }, [from])
+  return cut?.from === from ? cut : undefined
+}
 
-  const svg = traced && ((open && traced.cut) || traced.whole)
+const FORMS = { svg: 'Sharp SVG', same: 'As it is' }
+
+type PictureProps = { from: File; name: string; busy: boolean; onUse: (cut: CutLogo) => void }
+
+/** A picture you picked: drawn again as an SVG, or as it is. You use the one you see. */
+function FromPicture({ from, name, busy, onUse }: PictureProps) {
+  const [traced, setTraced] = useState<Traced | 'photo' | null>() // null when there is nothing to draw again
+  const [open, setOpen] = useState(false) // whether you see through what lies around the logo
+  const [chosen, choose] = useState<keyof typeof FORMS>()
+
+  const anyway = traced === 'photo' && chosen === 'svg'
   useEffect(() => {
-    if (!svg) return
     let here = true
-    let address = ''
-    cutLogo(new Blob([svg], { type: 'image/svg+xml' })).then(
-      (logo) => {
+    toSvg(from, anyway).then(
+      (found) => {
         if (!here) return
-        address = URL.createObjectURL(logo.blob)
-        setCut({ svg, logo, address })
+        setTraced(found)
+        if (found !== 'photo') setOpen(found.paper)
       },
-      () => here && setCut(null),
+      () => here && setTraced(null),
     )
-    return () => {
-      here = false
-      URL.revokeObjectURL(address)
-    }
-  }, [svg])
+    return () => void (here = false)
+  }, [from, anyway])
 
-  if (traced === null || cut === null) {
+  const done = traced === 'photo' ? undefined : traced
+  const svg = done && ((open && done.cut) || done.whole)
+  const file = useMemo(() => (svg ? new Blob([svg], { type: 'image/svg+xml' }) : null), [svg])
+  const [drawn, same] = [useCut(file), useCut(from)]
+
+  if (same && !same.logo) {
     return (
       <p className="note wrong" role="alert">
-        There is no logo to find on that file. Try another picture.
+        {NO_PICTURE} Try another one.
       </p>
     )
   }
-  const ready = cut?.svg === svg ? cut : undefined
+  const cannot = traced === null || drawn?.logo === null
+  // A photo has too many colors to look good as an SVG.
+  const form = cannot ? 'same' : (chosen ?? (traced === 'photo' ? 'same' : 'svg'))
+  const ready = form === 'svg' ? drawn : same
   return (
     <>
-      <div className={`logo-shown large${shows === 'svg' && ready?.logo.light ? ' on-dark' : ''}`} aria-busy={!ready}>
-        {!ready ? <p role="status">Drawing it again as shapes…</p> : <img src={shows === 'svg' ? ready.address : before} alt={shows === 'svg' ? 'The SVG' : 'Your picture'} />}
+      <div className={`logo-shown large${ready?.logo?.light ? ' on-dark' : ''}`} aria-busy={!ready}>
+        {ready ? <img src={ready.address} alt={FORMS[form]} /> : <p role="status">{form === 'svg' ? 'Drawing it again as shapes…' : 'Opening your picture…'}</p>}
       </div>
-      <Segments label="What you see" options={{ svg: 'SVG', before: 'Your picture' }} value={shows} onChange={setShows} />
-      {traced?.cut && (
+      {!cannot && <Segments label="Use it as" options={FORMS} value={form} onChange={choose} />}
+      {form === 'svg' && done?.cut && (
         <button type="button" className="menu-row" role="switch" aria-checked={open} onClick={() => setOpen(!open)}>
           See-through background
           <span className="switch" />
         </button>
       )}
       <p className="note">
-        {traced && !traced.plain
-          ? 'This looks like a photo. An SVG works best for a logo with a few plain colors.'
-          : 'An SVG is made of shapes instead of pixels, so it stays sharp at any size.'}
+        {cannot
+          ? 'There are no clear shapes on this one, so it stays a picture.'
+          : form === 'same'
+            ? 'Your own picture. Best for a photo.'
+            : 'Made of shapes instead of pixels, so it stays sharp at any size. Best for a logo with a few plain colors.'}
       </p>
-      <button type="button" className="use-logo" disabled={!ready || busy} onClick={() => onUse(ready!.logo)}>
+      <button type="button" className="use-logo" disabled={!ready || busy} onClick={() => onUse(ready!.logo!)}>
         Use as my logo
       </button>
-      <button
-        type="button"
-        className="menu-row as-file"
-        disabled={!ready}
-        onClick={() => saveFile(ready!.logo.blob, `${plain(name)} logo.svg`)}
-      >
-        <DownloadIcon />
-        Save the SVG file
-      </button>
+      {form === 'svg' && (
+        <button type="button" className="menu-row as-file" disabled={!ready} onClick={() => saveFile(ready!.logo!.blob, `${plain(name)} logo.svg`)}>
+          <DownloadIcon />
+          Save the SVG file
+        </button>
+      )}
     </>
   )
 }
