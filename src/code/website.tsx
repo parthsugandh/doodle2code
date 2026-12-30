@@ -15,6 +15,7 @@ import { readyOf } from '../studio/readyShapes'
 import { Ripple } from '../studio/Ripple'
 import { picturesIn, webPages, type Site, type Slide } from '../studio/site'
 import { movesOf, specOf } from '../studio/solidSpec'
+import type { Spec } from '../studio/solidStage'
 import { ThingLook } from '../studio/ThingLook'
 import { kindOf, placeOf, type Content, type Thing } from '../studio/things'
 import { answerOf, answers, feelOf, type Moment } from '../studio/touch'
@@ -37,18 +38,36 @@ export type Code = {
   pack: () => Promise<Blob> // everything in one ZIP
 }
 
+type Solid = { wide: { across: number; spec: Spec } }
 type Text = Extract<Content, { type: 'text' }>
 /** One thing on a slide: on a computer and, if it was rearranged, on a phone. */
 type Pair = { wide: Thing; small?: Thing }
 
 /** Writes your website as files that work on their own, and that you can read and change. */
 export async function writeCode(site: Site, title: string): Promise<Code> {
+  return (await writerOf(site, title)).write()
+}
+
+async function writerOf(site: Site, title: string): Promise<Writer> {
   await Promise.race([fontsReady(fontsOf(site.things)), new Promise((done) => setTimeout(done, PATIENCE))])
   const names = [...picturesIn(site)]
   const blobs = await Promise.all(names.map((name) => pictureFile(name).catch(() => null)))
   const writer = new Writer(site, title)
   names.forEach((name, i) => writer.addPicture(name, blobs[i]))
-  return writer.write()
+  return writer
+}
+
+/** The first slide as it is on a computer, with its fonts and pictures inside. Nothing has to be loaded anymore. */
+export type Still = { main: Element; css: string; fonts: string; solids: Record<string, Solid>; top: number; height: number; about: string | undefined }
+
+const SEEN = 537.6 // how much of a slide is on the picture, from top to bottom
+const EDGE = 48
+
+export async function writeFirstSlide(site: Site): Promise<Still> {
+  const [first] = site.slides
+  const things = site.things.filter((thing) => thing.slide === first.id)
+  const writer = await writerOf({ ...site, slides: [{ ...first, asDrawn: true }], things }, '')
+  return writer.writeStill()
 }
 
 class Writer {
@@ -132,18 +151,48 @@ class Writer {
     }
   }
 
+  async writeStill(): Promise<Still> {
+    const [slide] = this.#site.slides
+    const main = this.#make('main', {}, ...this.#body([slide]))
+    flushSync(() => this.#root.unmount())
+    const fonts = await fontsFor(this.#used)
+    const inside = new Map(
+      await Promise.all([...this.#assets, ...fonts.files].map(async ({ name, get }) => [name, await asAddress(name, await get())] as const)),
+    )
+    const bring = (css: string) => css.replace(/url\('([^']+)'\)/g, (as, name) => (inside.has(name) ? `url('${inside.get(name)}')` : as))
+    for (const image of main.querySelectorAll('img')) image.setAttribute('src', inside.get(image.getAttribute('src') ?? '') ?? '')
+    return {
+      main,
+      css: bring(this.#styles('', false)),
+      fonts: bring(fonts.css),
+      solids: this.#solids as Record<string, Solid>,
+      top: this.#topOf(slide),
+      height: slide.height,
+      about: aboutOf([main]),
+    }
+  }
+
+  /** Where the picture starts. It is less high than a slide, and the heading has to be on it. */
+  #topOf(slide: Slide): number {
+    const heading = slide.ground === 'empty' && this.#biggest(slide.id)
+    if (!heading) return 0
+    const { top, height } = placeOf(heading)
+    if (top + height + EDGE <= SEEN) return 0
+    return Math.max(0, Math.min(slide.height - SEEN, top - EDGE))
+  }
+
   // --- Pages ---
 
   #html(slides: Slide[], body: Node[], script: boolean, solids: boolean): string {
     const first = slides[0]
     const isHome = this.#files.get(first.id) === 'index.html'
     const title = isHome ? this.#title : `${first.name || 'Untitled'} | ${this.#title}`
-    const text = body.flatMap((node) => (node instanceof Element ? [...node.querySelectorAll('p')] : [])).map((p) => spoken(p)).find((words) => words.length > 20)
+    const about = aboutOf(body)
     const head = [
       this.#make('meta', { charset: 'utf-8' }),
       this.#make('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
       this.#make('title', {}, title),
-      ...(text ? [this.#make('meta', { name: 'description', content: text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, '')}…` : text })] : []),
+      ...(about ? [this.#make('meta', { name: 'description', content: about })] : []),
       this.#make('link', { rel: 'stylesheet', href: 'styles.css' }),
       ...(solids ? ['3d/shapes.js', '3d/engine.js'] : []).map((src) => this.#make('script', { src, defer: '' })),
       ...(script ? [this.#make('script', { src: 'script.js', defer: '' })] : []),
@@ -562,7 +611,7 @@ class Writer {
     this.#used.push(font)
   }
 
-  #styles(fonts: string): string {
+  #styles(fonts: string, onPhones = true): string {
     const blocks = (Object.keys(BLOCKS) as Block[]).filter((block) => this.#blocks.has(block)).map((block) => BLOCKS[block])
     const sample = this.#sample ? sampleStyles() : { wide: '', phone: [] }
     const both = this.#blocks.has('onlyWide')
@@ -581,7 +630,7 @@ class Writer {
       ...this.#css.wide,
       media('(hover: hover)', this.#css.over),
       ...this.#css.press,
-      `/* On a phone, everything goes below each other. */\n${media('(width < 600px)', phone)}`,
+      onPhones && `/* On a phone, everything goes below each other. */\n${media('(width < 600px)', phone)}`,
       fonts && `/* Fonts. Their licenses are in licenses.txt. */\n${fonts}`,
     ]
       .filter(Boolean)
@@ -594,9 +643,31 @@ const headingSize = ({ content, scale }: Thing) => (content?.type === 'text' && 
 
 const firstFamily = (family: string) => family.split(',')[0].replace(/['"]/g, '')
 
+/** What a page is about: its first text that is more than a few words. */
+function aboutOf(body: Node[]): string | undefined {
+  const texts = body.flatMap((node) => (node instanceof Element ? [...node.querySelectorAll('p')] : [])).map(spoken)
+  const text = texts.find((words) => words.length > 20)
+  return text && text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, '')}…` : text
+}
+
+const TYPES: Record<string, string> = { svg: 'image/svg+xml', jpg: 'image/jpeg' }
+
+/** A file as one long address that has the whole file in it. */
+function asAddress(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const ending = name.split('.').pop()!
+  const type = TYPES[ending] ?? (name.startsWith('fonts/') ? `font/${ending}` : `image/${ending}`)
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(new Blob([bytes], { type }))
+  })
+}
+
 /** What is read aloud, with a space where a line ends. */
-const spoken = (element: Element) =>
-  [...element.childNodes].map((node) => (node.nodeType === 3 ? node.textContent : (node as Element).localName === 'br' ? ' ' : node.textContent)).join('').replace(/\s+/g, ' ').trim()
+const spoken = (element: Element) => aloud(element).replace(/\s+/g, ' ').trim()
+const aloud = (node: Node): string =>
+  node.nodeType === 3 ? node.textContent! : (node as Element).localName === 'br' ? ' ' : [...node.childNodes].map(aloud).join('')
 
 /** Shorter numbers, and names that say what they belong to instead of the ones React made up. */
 function clean(root: Element, name: string) {

@@ -1,9 +1,9 @@
 import { getPicture, keepPicture } from '../studio/pictures'
 import type { Saved } from '../studio/saved'
-import { Refused, type Shelf } from '../studio/sync'
+import { cardName, Refused, type Shelf } from '../studio/sync'
 import { cloud } from './cloud'
 
-type Share = { key: string; is_on: boolean; short_name: string | null }
+type Share = { key: string; is_on: boolean; short_name: string | null; picture: string | null }
 type Problem = { code?: string; message: string; statusCode?: string }
 
 /** Your websites and pictures in your account. Who can reach what is decided in supabase/migrations. */
@@ -25,12 +25,12 @@ export function shelfOf(user: string): Shelf {
     async list() {
       const { data } = await cloud
         .from('websites')
-        .select('id, name, updated_at, shares(key, is_on, short_name)')
+        .select('id, name, updated_at, shares(key, is_on, short_name, picture)')
         .order('updated_at', { ascending: false })
         .throwOnError()
       return data.map(({ id, name, updated_at, shares }) => {
         const share = shares as unknown as Share | null // each website has one at most
-        const link = share?.is_on ? { link: share.key, short: share.short_name ?? undefined } : {}
+        const link = share?.is_on ? { link: share.key, short: share.short_name ?? undefined, card: share.picture ?? undefined } : {}
         return { id, name, updated: updated_at, ...link }
       })
     },
@@ -70,6 +70,12 @@ export function shelfOf(user: string): Shelf {
       if (error?.code === '23505' || error?.code === '23514') return false // somebody has it, or it is one of ours
       if (error) throw error
       return true
+    },
+    async showInChat(id, { print, file, about }) {
+      const name = cardName(id, print)
+      const { error } = await files.upload(`${user}/cards/${name}`, file, { contentType: file.type })
+      if (error && !isThere(error)) throw error
+      await cloud.from('shares').update({ picture: name, about: about ?? null }).eq('website', id).throwOnError()
     },
     async bring(pictures) {
       if (pictures.size === 0) return true

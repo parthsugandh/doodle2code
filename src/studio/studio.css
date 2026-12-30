@@ -482,6 +482,53 @@ a.brand:active {
   font-weight: 600;
 }
 
+.chat-preview {
+  margin: 10px 0 0;
+}
+
+.chat-preview figcaption {
+  margin-bottom: 6px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.chat-card {
+  display: grid;
+  overflow: hidden;
+  row-gap: 2px;
+  padding-bottom: 10px;
+  border: 1px solid #dfe2ea;
+  border-radius: 14px;
+  background: #f4f5f9;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.chat-card > :is(img, .chat-wait) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  background: #e6e8ef;
+}
+
+.chat-card > :is(strong, span:not(.chat-wait), small) {
+  overflow: hidden;
+  padding: 0 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-card > strong {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chat-card > small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
 .name-box {
   display: flex;
   align-items: center;

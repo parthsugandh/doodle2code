@@ -54,14 +54,14 @@ get words, pictures and ready-made shapes instead.
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Share | A link that opens your latest version for anyone, without logging in. They can look and tap, not change it. You can turn it off, and the same link comes back when you turn it on again. Pick a short name for it if you like, such as `doodle2code.app/parth-bakery`. |
+| In a chat | WhatsApp, iMessage and other chat apps show the name of your website with a picture of its first slide. You see it under Share before you send it. The picture is made on your device, and renewed when you open Share after a change. |
 | Get the code | Under Share: your website as real files. Read or copy `index.html`, `styles.css` and, only when something needs it, `script.js`, or download everything as a ZIP with its pictures and fonts. It needs no framework and no Doodle2Code: open it from a folder or put it on any web host. Names in it come from your own words, and the layout for phones is included. |
 | On phones | The website rearranges itself for a small screen: columns go below each other and words stay easy to read. What belongs together, such as ink on a photo, moves as one piece. The phone button in See website shows it on a bigger screen, and a switch in a slide's menu keeps that slide exactly as drawn. |
 | Websites and account | Behind the circle with your letter are two sections. Opening one closes the other, and Back closes both. |
 
 ## What comes next
 
-1. A title and picture when you send your link in a chat, your own logo instead of doodle2code's, backups and older
-   versions, and a domain of your own
+1. Your own logo instead of doodle2code's, backups and older versions, and a domain of your own
 2. Drawing tools that are still missing: colors for the whole website with a warning when text is hard to read, choosing
    what sits in front or behind, scribbling over something to delete it, and handwriting that becomes text
 3. More templates, opening a website you already have, Pencil gestures, and movement between slides
@@ -115,6 +115,7 @@ points on secure pages. With a Pencil only the Pencil draws; a finger scrolls, t
 | `src/home/`, `src/mosaic/` | The home page, and the shapes that it shares with the app |
 | `src/account/` | Logging in, and saving to your account |
 | `src/code/` | Turning a website into files you can download. `solids.ts` becomes the 3D engine in that ZIP, built with `vite.solids.config.ts` |
+| `api/` | What chat apps get when someone sends a shared link. It runs on Vercel, and people never see it |
 | `src/shared/` | What someone sees who opens a shared link, at `/s/` |
 | `supabase/migrations/` | The database, and the rules for who can reach what |
 | `docs/` | [Checks on real devices](docs/checks.md) and [the first plan](docs/first-plan.md) |

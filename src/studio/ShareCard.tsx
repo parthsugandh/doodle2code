@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Popover } from '../draw/Popover'
+import { ChatPreview } from './ChatPreview'
 import { PROBLEM } from './problem'
 import { CodeIcon } from './icons'
 import { LONGEST, asShortName, SHORTEST, suggestName } from './shortName'
+import type { Site } from './site'
 import type { AccountView } from './useSync'
 
 type Props = {
   anchor: DOMRect
   account: AccountView | null // null while nobody is logged in
+  site: Site
   onCode: () => void
   onClose: () => void
 }
 
 /** Turns the link to this website on and off, and hands it to you to send. */
-export function ShareCard({ anchor, account, onCode, onClose }: Props) {
+export function ShareCard({ anchor, account, site, onCode, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [naming, setNaming] = useState(false)
@@ -65,6 +68,7 @@ export function ShareCard({ anchor, account, onCode, onClose }: Props) {
           <button type="button" className="menu-row name-row" onClick={() => setNaming(true)}>
             {row.short ? 'Change the name' : 'Pick a short name'}
           </button>
+          <ChatPreview site={site} title={row.name} onReady={account!.onShowInChat} />
         </>
       )}
       {failed && (

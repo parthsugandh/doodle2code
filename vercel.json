@@ -1,7 +1,68 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "bom1"
+  ],
   "rewrites": [
-    { "source": "/:name([A-Za-z0-9-]{3,30})", "destination": "/s/index.html" },
-    { "source": "/:name([A-Za-z0-9-]{3,30})/", "destination": "/s/index.html" }
+    {
+      "source": "/:name([A-Za-z0-9-]{3,30})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp/|facebookexternalhit|Facebot|[Tt]witter[Bb]ot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterestbot|redditbot|Iframely|Embedly|Mastodon|Bluesky Cardyb|Google-PageRenderer).*"
+        }
+      ],
+      "destination": "/api/card?link=:name"
+    },
+    {
+      "source": "/:name([A-Za-z0-9-]{3,30})/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp/|facebookexternalhit|Facebot|[Tt]witter[Bb]ot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterestbot|redditbot|Iframely|Embedly|Mastodon|Bluesky Cardyb|Google-PageRenderer).*"
+        }
+      ],
+      "destination": "/api/card?link=:name"
+    },
+    {
+      "source": "/s",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp/|facebookexternalhit|Facebot|[Tt]witter[Bb]ot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterestbot|redditbot|Iframely|Embedly|Mastodon|Bluesky Cardyb|Google-PageRenderer).*"
+        }
+      ],
+      "destination": "/api/card"
+    },
+    {
+      "source": "/s/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp/|facebookexternalhit|Facebot|[Tt]witter[Bb]ot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterestbot|redditbot|Iframely|Embedly|Mastodon|Bluesky Cardyb|Google-PageRenderer).*"
+        }
+      ],
+      "destination": "/api/card"
+    },
+    {
+      "source": "/:name([A-Za-z0-9-]{3,30})",
+      "destination": "/shared/index.html"
+    },
+    {
+      "source": "/:name([A-Za-z0-9-]{3,30})/",
+      "destination": "/shared/index.html"
+    },
+    {
+      "source": "/s",
+      "destination": "/shared/index.html"
+    },
+    {
+      "source": "/s/",
+      "destination": "/shared/index.html"
+    }
   ]
 }

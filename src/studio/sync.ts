@@ -8,6 +8,7 @@ export type Row = {
   updated: string
   link?: string // the end of the link that lets anyone look at it, while that is on
   short?: string // the short name that opens it too, if you picked one
+  card?: string // the picture that chat apps show with the link
 }
 
 /** Your account. Everything here can fail when there is no internet. */
@@ -20,6 +21,7 @@ export interface Shelf {
   remove(id: string): Promise<void>
   share(id: string, on: boolean): Promise<void> // lets anyone with its link look at it, or stops that
   nameLink(id: string, name: string | null): Promise<boolean> // null takes it away. false when you cannot have it
+  showInChat(id: string, card: ChatCard): Promise<void>
   bring(pictures: Set<string>): Promise<boolean> // false when your account has no room for them
 }
 
@@ -48,6 +50,10 @@ export class Refused extends Error {
 }
 
 export type Status = 'saved' | 'saving' | 'offline' | 'full' | 'big' | 'many' | 'old'
+/** What chat apps show with a link. The print says how the slide was when its picture was made. */
+export type ChatCard = { print: string; file: Blob; about: string | undefined }
+export const cardName = (website: string, print: string) => `${website}-${print}.jpg`
+
 export type Named = 'done' | 'taken' | 'failed'
 export type News = 'updated' | 'both' | 'added'
 
@@ -334,6 +340,18 @@ export class Sync {
       return 'done'
     } catch {
       return 'failed'
+    }
+  }
+
+  /** Saves what chat apps show with the link of the website that is open here, unless they have it already. */
+  async showInChat(card: ChatCard) {
+    const row = this.rows.find(({ id }) => id === this.link?.id)
+    if (!row?.link || row.card === cardName(row.id, card.print)) return
+    try {
+      await this.shelf.showInChat(row.id, card)
+      await this.refresh()
+    } catch {
+      // It is only a picture, and the next time you open Share it is tried again.
     }
   }
 

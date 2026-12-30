@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ready, type Saved } from './saved'
 import { addSlide, EMPTY_SITE, SAMPLE_SITE, type Site } from './site'
-import { freeName, hasWork, printOf, Refused, Sync, type Aside, type Here, type Link, type Row, type Shelf } from './sync'
+import { cardName, freeName, hasWork, printOf, Refused, Sync, type Aside, type ChatCard, type Here, type Link, type Row, type Shelf } from './sync'
 
 /** An account in memory, like the real one: it gives back copies, with the parts in another order. */
 class Account implements Shelf {
   links = new Map<string, boolean>()
+  cards = new Map<string, string>()
   names = new Map<string, string>() // short name to website
   sites = new Map<string, { name: string; revision: number; saved: Saved; at: number }>()
   online = true
@@ -24,7 +25,7 @@ class Account implements Shelf {
     const shortOf = (id: string) => [...this.names].find(([, website]) => website === id)?.[0]
     return [...this.sites]
       .sort(([, a], [, b]) => b.at - a.at)
-      .map(([id, { name, at }]) => ({ id, name, updated: String(at), ...(this.links.get(id) && { link: `link-${id}`, short: shortOf(id) }) }))
+      .map(([id, { name, at }]) => ({ id, name, updated: String(at), ...(this.links.get(id) && { link: `link-${id}`, short: shortOf(id), card: this.cards.get(id) }) }))
   }
   async read(id: string) {
     this.check()
@@ -63,6 +64,10 @@ class Account implements Shelf {
     for (const [old, website] of this.names) if (website === id) this.names.delete(old)
     if (name) this.names.set(name, id)
     return true
+  }
+  async showInChat(id: string, card: ChatCard) {
+    this.check()
+    this.cards.set(id, cardName(id, card.print))
   }
   async bring() {
     this.check()
@@ -374,6 +379,25 @@ describe('more websites', () => {
     account.online = true
     expect(await sync.nameLink(null)).toBe('done')
     expect(sync.rows[0]).toMatchObject({ link: `link-${sync.link!.id}`, short: undefined })
+  })
+
+  it('saves a new picture for chats once, and only while it is shared', async () => {
+    const sync = phone.open(account)
+    await sync.run()
+    const card = { print: '0123456789ab', file: new Blob(['x']), about: undefined }
+    await sync.showInChat(card)
+    expect(account.cards.size).toBe(0)
+    await sync.share(true)
+    await sync.showInChat(card)
+    const name = `${sync.link!.id}-0123456789ab.jpg`
+    expect(sync.rows[0].card).toBe(name)
+    const save = vi.spyOn(account, 'showInChat')
+    await sync.showInChat(card)
+    expect(save).not.toHaveBeenCalled()
+    account.online = false
+    await sync.showInChat({ ...card, print: 'ba9876543210' }) // does not fail
+    account.online = true
+    expect(sync.rows[0].card).toBe(name)
   })
 
   it('does not share what could not reach your account', async () => {

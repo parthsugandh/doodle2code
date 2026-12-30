@@ -922,7 +922,7 @@ export function Studio({ opened }: { opened: Opened }) {
         </nav>
       )}
 
-      {sharing && !coding && <ShareCard anchor={sharing} account={account} onCode={() => setCoding(true)} onClose={closeSharing} />}
+      {sharing && !coding && <ShareCard anchor={sharing} account={account} site={site} onCode={() => setCoding(true)} onClose={closeSharing} />}
       {sharing && coding && (
         <CodeCard
           anchor={sharing}

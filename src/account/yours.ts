@@ -5,7 +5,7 @@ import { cloud } from './cloud'
 import { keyOfFile } from './fontFile'
 import { namesIn } from './shelf'
 
-const FOLDERS = ['pictures', 'fonts'] as const
+const FOLDERS = ['pictures', 'fonts', 'cards'] as const
 const AT_ONCE = 6 // downloads
 
 const ENDINGS: Record<string, string> = {
@@ -22,6 +22,7 @@ account.json   who you are to us
 websites       each website you made, with every slide, word and drawing
 pictures       the photos you added; a website mentions them by these names
 fonts          the fonts you added
+link pictures  what chat apps show when you send the link of a website
 `
 
 /** What a font file is, by how it begins. */
@@ -37,7 +38,7 @@ export async function downloadAll(): Promise<Blob> {
   const { user } = data
   const { data: websites } = await cloud
     .from('websites')
-    .select('name, site, created_at, updated_at, shares(key, short_name, is_on, created_at)')
+    .select('name, site, created_at, updated_at, shares(key, short_name, about, is_on, created_at)')
     .order('created_at')
     .throwOnError()
   const text = (name: string, words: string): Entry => ({ name, bytes: new TextEncoder().encode(words) })
@@ -61,6 +62,9 @@ async function filesOf(user: string): Promise<Entry[]> {
   const todo: { path: string; name: (type: string, bytes: Uint8Array) => string }[] = []
   for (const name of await namesIn(`${user}/pictures`)) {
     todo.push({ path: `${user}/pictures/${name}`, name: (type) => `pictures/${name}${ENDINGS[type] ?? ''}` })
+  }
+  for (const name of await namesIn(`${user}/cards`)) {
+    todo.push({ path: `${user}/cards/${name}`, name: () => `link pictures/${name}` })
   }
   for (const name of await namesIn(`${user}/fonts`)) {
     const [family, weight, slant] = keyOfFile(name).split('|')

@@ -5,8 +5,8 @@ import { defineConfig, type Connect, type Plugin } from 'vite'
 
 /** A short name, such as /parth-bakery, opens the page for shared websites. vercel.json does the same online. */
 const shortNames: Connect.NextHandleFunction = (request, _, next) => {
-  const [, name] = request.url?.match(/^\/([a-z0-9-]{3,30})\/?(\?.*)?$/i) ?? []
-  if (name && !existsSync(resolve(import.meta.dirname, name))) request.url = '/s/index.html'
+  const [, name, rest = ''] = request.url?.match(/^\/(s|[a-z0-9-]{3,30})\/?(\?.*)?$/i) ?? []
+  if (name && !existsSync(resolve(import.meta.dirname, name))) request.url = `/shared/index.html${rest}`
   next()
 }
 const likeOnline: Plugin = {
@@ -18,7 +18,7 @@ const likeOnline: Plugin = {
 // https://vite.dev/config/
 export default defineConfig({
   // The home site at /, the drawing app at /draw/, the account pages, the legal pages,
-  // and /s/ for a website that someone shares.
+  // and shared/ for a website that someone shares. Its address is /s/ or a short name.
   appType: 'mpa',
   input: {
     home: resolve(import.meta.dirname, 'index.html'),
@@ -31,7 +31,7 @@ export default defineConfig({
     privacy: resolve(import.meta.dirname, 'privacy/index.html'),
     cookies: resolve(import.meta.dirname, 'cookies/index.html'),
     terms: resolve(import.meta.dirname, 'terms/index.html'),
-    shared: resolve(import.meta.dirname, 's/index.html'),
+    shared: resolve(import.meta.dirname, 'shared/index.html'),
   },
   plugins: [react(), likeOnline],
 })
