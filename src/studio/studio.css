@@ -3573,6 +3573,57 @@ a.menu-row {
   height: 48px;
 }
 
+/* The drawings on this slide, of which one can lie on a solid */
+.own-bits {
+  display: flex;
+  gap: 6px;
+  margin: 8px -4px 0;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.studio .own-bits button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #eceef4;
+}
+
+.studio .own-bits [aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px var(--blue);
+}
+
+.chips.own-mix {
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.own-mix [aria-expanded='true'] {
+  box-shadow: inset 0 0 0 2.5px var(--blue);
+}
+
+.studio .add-color svg {
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #eceef4;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* A white circle with a line through it: no color at all */
+.chip .no-color {
+  background: linear-gradient(135deg, #fff calc(50% - 1.2px), #d9482b calc(50% - 1.2px) calc(50% + 1.2px), #fff calc(50% + 1.2px));
+}
+
 /* Next to each other, so that the rest fits on the screen */
 .two-fields {
   display: flex;

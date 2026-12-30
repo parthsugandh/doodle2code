@@ -6,6 +6,7 @@ import type { WordStyle } from './fonts'
 import type { InkPoint } from '../ink/stroke'
 import { areaOf, boundsOf, type Point } from '../shape/geometry'
 import type { Solid } from './solids'
+import { isFrontal } from './toppings'
 import type { Touch } from './touch'
 import { joinStrokes } from '../shape/joinStrokes'
 
@@ -302,9 +303,12 @@ export function wordsStyle(thing: Pick<Thing, 'words' | 'fill' | 'look' | 'strok
     y: box.top + box.height / 2,
     // Most letters are a little over half as wide as they are tall.
     size: Math.min(box.height * 0.36, (box.width * 0.74) / (letters * 0.56)),
-    color: ownInk || !face ? strokes[0].color : readableOn(face),
+    color: ownInk || !face ? strokes[0].color : readableOn(groundOf(thing) ?? face),
   }
 }
+
+/** The color under its words, when there is icing between them and the solid. */
+export const groundOf = ({ solid }: Pick<Thing, 'solid'>) => (solid && isFrontal(solid.shape) ? solid.topping?.icing : undefined)
 
 /** Resizes from the bottom right corner, so the top left corner stays where it is. */
 export function resize(thing: Thing, wantedScale: number): Thing {

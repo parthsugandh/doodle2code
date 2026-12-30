@@ -43,6 +43,7 @@ get words, pictures and ready-made shapes instead.
 | Shapes in 3D | Shapes > 3D has a bar, a pill, a cube, a ball, a ring, a cylinder, a cone and a pyramid. Turn one by its round arrow, pick its color and surface (shiny, matte, soft, glass, metal, glow), let it turn or follow the visitor, or make it a button with words and a link. Three.js draws them, and is only downloaded for a website that has one. |
 | Drawings in 3D | The 3D button gives one drawing real sides: a circle becomes a ball, a square a cube, a triangle a pyramid, and anything else keeps its own outline and gets thickness. Pick another solid, set the thickness, look at any of its six sides or turn it freely. Flat brings your drawing back. |
 | Words around 3D | The words of anything in 3D can bend with its surface: once, all the way around, or all over it. Choose their size, height, font and color. When it turns, they turn with it. |
+| Icing and sprinkles | 3D > Decorate puts sprinkles, pearls, chips, confetti, stars, hearts, flowers, cubes or a drawing of your own on anything in 3D, with icing that drips down its sides. Choose how many, how big, where and in which colors. They stay clear of its words. A circle in a circle becomes a ring, so you can draw a donut. |
 
 ### Put a website together
 

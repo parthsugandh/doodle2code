@@ -172,3 +172,11 @@ to the login page until you are logged in (the small script at the top of both).
 - [x] Google has a page about the app that people can read without logging in, as its login asks for: `/about/`
 - [x] Emails are sent by Resend, as the privacy policy says, and reach everyone
 - [ ] Google shows the name Doodle2Code and lets everyone in, not only test users
+
+**Icing and sprinkles are built.** Try it on an iPad:
+
+- [ ] Draw a circle in a circle and tap 3D: it is a ring. Decorate > a color of icing, then Sprinkles
+- [ ] Amount, Size, All over or On the icing, and the colors all follow your finger smoothly
+- [ ] Draw something small on the same slide, then Decorate > My own puts it all over the shape
+- [ ] Words around it stay readable, because nothing lies on them
+- [ ] It looks the same in See website, on a phone, and in the code you download

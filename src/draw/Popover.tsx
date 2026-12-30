@@ -7,6 +7,7 @@ type Props = {
   beside?: boolean // next to upright tools instead of above or below the button
   corner?: { left?: number; right?: number; below?: number } // up in a corner instead, clear of the keyboard and of what is below
   width: number
+  low?: boolean // on a phone it stays low, because what it changes is in the middle of the screen
   overWebsite?: boolean // the finished website under it still scrolls
   onBack?: () => void // a button to go back, in the top left corner
   action?: ReactNode // a button in the top right corner
@@ -24,7 +25,7 @@ const SIDE = 96 // the room upright tools take up at the side of the screen
  * A small window that points at the button that opened it. Tap anywhere else to close it. One
  * opened from another window lies on top of that; there, the same button closes it again.
  */
-export function Popover({ title, anchor, beside, corner, width, overWebsite, onBack, action, onClose, children }: Props) {
+export function Popover({ title, anchor, beside, corner, width, low, overWebsite, onBack, action, onClose, children }: Props) {
   const own = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -76,7 +77,7 @@ export function Popover({ title, anchor, beside, corner, width, overWebsite, onB
   const x = anchor.left + anchor.width / 2
   const above = anchor.top > innerHeight / 2 // open towards the side with more room
   const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
-  const sheet = useSheet()
+  const sheet = useSheet(low ? 0.47 : 0.62)
   let place: CSSProperties
   if (sheet) {
     place = sheet
@@ -136,7 +137,7 @@ export function Popover({ title, anchor, beside, corner, width, overWebsite, onB
 }
 
 /** On a phone it is a sheet at the bottom instead, that stays above the on-screen keyboard. */
-function useSheet(): CSSProperties | null {
+function useSheet(share: number): CSSProperties | null {
   const [, measure] = useState(0)
   useEffect(() => {
     const view = window.visualViewport
@@ -151,7 +152,7 @@ function useSheet(): CSSProperties | null {
   if (!isNarrow()) return null
   const { height, offsetTop } = window.visualViewport ?? { height: innerHeight, offsetTop: 0 }
   // Leaves the top free, so that you see what you are changing.
-  const most = Math.max(height * 0.62, Math.min(300, height - 2 * EDGE))
+  const most = Math.max(height * share, Math.min(300, height - 2 * EDGE))
   return { left: EDGE, right: EDGE, width: 'auto', bottom: innerHeight - offsetTop - height + EDGE, maxHeight: most }
 }
 

@@ -2,6 +2,7 @@ import { boundsOf, type Point } from '../shape/geometry'
 import { createShape, READY_WORDS, readyOf, type ReadyShape } from './readyShapes'
 import { drawingOf } from './solidDrawing'
 import { bodyOf, kindOf, NEW_WORDS, type Look, type Thing } from './things'
+import type { Topping } from './toppings'
 import { rolled, type Turn } from './turning'
 import type { Way, Wrap } from './wrapping'
 
@@ -26,6 +27,7 @@ export type Solid = {
   deep?: number // half of how thick it is, when you chose that
   wasPuffy?: boolean // it looked like that before it was in 3D, so it does again when it is flat
   wrap?: Wrap // its words bend with it, instead of lying flat on the front
+  topping?: Topping // icing and sprinkles
 }
 
 type Start = { flat: ReadyShape; size: [width: number, height: number] }
@@ -90,6 +92,7 @@ export function solidFor(thing: Thing): SolidShape {
   const isButton = kindOf(thing) === 'button'
   if (ready === 'pill') return 'pill'
   if (ready === 'rounded') return isButton ? 'bar' : 'cube'
+  if (isRing(thing)) return 'ring'
   const [stroke] = thing.strokes
   if (thing.strokes.length !== 1 || !stroke.shape?.read.closed || !stroke.shape.perfect) return 'own'
   const { name, path } = stroke.shape.perfect
@@ -98,6 +101,16 @@ export function solidFor(thing: Thing): SolidShape {
   if (name === 'rectangle') return isButton ? 'bar' : 'cube'
   if (name === 'triangle' && pointsUp(path)) return 'pyramid'
   return 'own'
+}
+
+/** One circle in the middle of another, like a donut. */
+function isRing({ strokes }: Thing) {
+  if (strokes.length !== 2 || !strokes.every((s) => ['circle', 'oval'].includes(s.shape?.perfect?.name ?? ''))) return false
+  const [inside, outside] = strokes.map((s) => boundsOf(s.points)).sort((a, b) => a.right - a.left - (b.right - b.left))
+  const wide = outside.right - outside.left
+  const share = (inside.right - inside.left) / wide
+  const off = Math.hypot(inside.left + inside.right - outside.left - outside.right, inside.top + inside.bottom - outside.top - outside.bottom) / 2
+  return share > 0.15 && share < 0.8 && off < wide * 0.15
 }
 
 function pointsUp(path: string) {
@@ -115,7 +128,13 @@ export function solidify(thing: Thing, shape: SolidShape): Thing {
   return {
     ...thing,
     look: !solid && thing.look === 'flat' ? 'puffy' : thing.look,
-    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn, ...(wasPuffy && { wasPuffy }), ...(solid?.wrap && { wrap: solid.wrap }) },
+    solid: {
+      shape,
+      turn: unturned ? TURNS[shape] : solid.turn,
+      ...(wasPuffy && { wasPuffy }),
+      ...(solid?.wrap && { wrap: solid.wrap }),
+      ...(solid?.topping && { topping: solid.topping }),
+    },
   }
 }
 
@@ -131,6 +150,12 @@ export function withSolid(thing: Thing, part: Partial<Solid>): Thing {
 
 /** A line on its own has no surface to write on. */
 export const canWrap = ({ solid, strokes }: Thing) => solid !== undefined && (solid.shape !== 'own' || bodyOf(strokes) !== null)
+
+/** Icing and small things on it. Without either there is nothing to keep. */
+export function withTopping(thing: Thing, part: Partial<Topping>): Thing {
+  const next = { ...thing.solid?.topping, ...part }
+  return withSolid(thing, { topping: next.bit || next.icing ? next : undefined })
+}
 
 const FIRST_WORDS = 'Your words'
 const START_WORDS = [NEW_WORDS, READY_WORDS]

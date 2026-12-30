@@ -2,6 +2,7 @@ import { paletteOf, styleOf, type AnyPalette, type ArtName, type Design, type Lo
 import { fontReady, type WordStyle } from './fonts'
 import { createShape, reshape, readyOf } from './readyShapes'
 import { changeSlide, SLIDE_HEIGHT, type Site } from './site'
+import { withSolid } from './solids'
 import { createContent, kindOf, refit, type Thing } from './things'
 
 type Size = { width: number; height: number }
@@ -281,6 +282,11 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
       strokes: thing.strokes.map((s) => ({ ...s, color: recolored(s.color, before, after) })),
     }
     const [from, to] = [was.button, now.button]
+    const { topping } = thing.solid ?? {}
+    if (topping) {
+      const [icing, colors] = [topping.icing && recolored(topping.icing, before, after), topping.colors?.map((c) => recolored(c, before, after))]
+      return withSolid(next, { topping: { ...topping, icing, colors } })
+    }
     if (thing.solid) return next
     if (kindOf(thing) === 'button' && readyOf(thing) === from) return reshape(next, to)
     // Boxes have straight or round corners, never the ends of a pill.
