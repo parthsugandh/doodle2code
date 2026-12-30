@@ -1170,7 +1170,7 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           {shaping && (
             <ShapesCard
-              plain={sheet !== null}
+              forLogo={sheet !== null}
               anchor={shaping}
               beside={isUpright(settings.spot)}
               colors={[...(slide.design ? [paletteOf(slide.design).main] : []), settings.color]}

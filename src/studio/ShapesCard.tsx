@@ -9,8 +9,9 @@ import { Swatches } from './Swatches'
 import { ThingLook } from './ThingLook'
 import { placeOf, type Thing } from './things'
 
-const USES = { button: 'Buttons', icon: 'Plain', solid: '3D' }
-type Use = keyof typeof USES
+const USES = { button: 'Buttons', icon: 'Plain' }
+const LOGO_USES = { ...USES, solid: '3D' }
+type Use = keyof typeof LOGO_USES
 const DRAWN = {
   square: [44, 44],
   rectangle: [76, 34],
@@ -25,15 +26,15 @@ type Props = {
   beside: boolean
   colors: string[] // the first one is on
   palette: { presets: string[]; recent: string[] }
-  plain?: boolean // begin with shapes that are no button
+  forLogo?: boolean // begins with shapes that are no button, and has 3D ones too
   onPresets: (presets: string[]) => void
   onPick: (make: (slide: string, spot: [number, number]) => Thing) => void
   onClose: () => void
 }
 
-/** Ready-made buttons in every style, plain shapes, and shapes in 3D. */
-export function ShapesCard({ anchor, beside, colors, palette, plain, onPresets, onPick, onClose }: Props) {
-  const [use, setUse] = useState<Use>(plain ? 'icon' : 'button')
+/** Ready-made buttons in every style, and plain shapes. For a logo there are shapes in 3D as well. */
+export function ShapesCard({ anchor, beside, colors, palette, forLogo, onPresets, onPick, onClose }: Props) {
+  const [use, setUse] = useState<Use>(forLogo ? 'icon' : 'button')
   const [color, setColor] = useState(colors[0])
   const [picking, setPicking] = useState<DOMRect | null>(null)
   // One color more than fits in the row would start a second one.
@@ -42,7 +43,7 @@ export function ShapesCard({ anchor, beside, colors, palette, plain, onPresets, 
   return (
     <>
       <Popover title="Shapes" anchor={anchor} beside={beside} width={350} onClose={onClose}>
-        <Segments label="What it is" options={USES} value={use} onChange={setUse} />
+        <Segments label="What it is" options={forLogo ? LOGO_USES : (USES as typeof LOGO_USES)} value={use} onChange={setUse} />
         <Swatches label="Color" colors={choices} value={color} onPick={setColor} more={picking !== null} onMore={(at) => setPicking(picking ? null : at)} />
         <div className="ready-shapes">
           {use === 'solid' &&

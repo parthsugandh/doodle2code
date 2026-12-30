@@ -94,7 +94,7 @@ laptop:
 - [ ] Tapping the bin and then Delete? removes a website, on an iPad and a phone too
 - [ ] Design has every font of the app, and takes your own
 - [ ] On a phone held upright your slides are one small button: tapped it grows into the row, and scrolling makes it small again
-- [ ] Shapes > 3D: add one, turn it by its round arrow, give it another surface, and make it a button that pushes in
+- [ ] On a slide, Shapes has no 3D, and a ready-made shape has no 3D button. While you make a logo, both do
 - [ ] Draw something and tap 3D: a circle, a square, a triangle and a shape of your own. Turn it to every side, change its thickness, make it a button, and make it flat again
 - [ ] Tap Words on something in 3D: the words go around a ball, a can, a cube and a drawing of your own, and turn along with Motion > Turn
 - [ ] A button can have its own color for hover and for pressed, and shrinks, lifts, ripples or stays still

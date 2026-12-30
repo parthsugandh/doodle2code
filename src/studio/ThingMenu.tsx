@@ -68,6 +68,8 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
   const { content, solid } = thing
   const ready = readyOf(thing)
   const face = solid ? faceOf(thing) : thing.fill
+  // On a slide, 3D is for what you drew yourself. Ready-made shapes that already have it keep it.
+  const canBeSolid = !onLogo || !ready || solid !== undefined
   const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => (!content && !solid) || m !== 'draw')
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll, zoom
@@ -199,17 +201,19 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
             <PlainButton label="Fill color" text="Color" {...opener('fill')}>
               <span className={face ? 'fill-dot' : 'fill-dot none'} style={{ color: face ?? '#fff' }} />
             </PlainButton>
-            <PlainButton
-              label="3D"
-              text="3D"
-              pressed={solid !== undefined}
-              onClick={(event) => {
-                if (!solid) onChange(solidify(thing, solidFor(thing)))
-                setPanel({ name: 'solid', anchor: event.currentTarget.getBoundingClientRect(), corner: aside() })
-              }}
-            >
-              <CubeIcon />
-            </PlainButton>
+            {canBeSolid && (
+              <PlainButton
+                label="3D"
+                text="3D"
+                pressed={solid !== undefined}
+                onClick={(event) => {
+                  if (!solid) onChange(solidify(thing, solidFor(thing)))
+                  setPanel({ name: 'solid', anchor: event.currentTarget.getBoundingClientRect(), corner: aside() })
+                }}
+              >
+                <CubeIcon />
+              </PlainButton>
+            )}
             <PlainButton label="Effects" text={thing.solid ? 'Surface' : 'Effects'} {...opener('look')}>
               <LookIcon />
             </PlainButton>
