@@ -1,5 +1,5 @@
 import { del, get, set } from 'idb-keyval'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Connected } from '../account/connect'
 import { tidyPictures } from './pictures'
 import { isSite, ready, VERSION, type Saved } from './saved'
@@ -46,6 +46,19 @@ async function picturesAside(): Promise<Set<string>> {
 
 let forgotten = false
 
+let kept: Site | undefined // what this device has now, whoever saved it: the account part does it too
+
+async function keep(site: Site) {
+  const before = kept
+  kept = site
+  try {
+    await set(KEY, { version: VERSION, site } satisfies Saved)
+  } catch (problem) {
+    if (kept === site) kept = before // try again with the next change
+    throw problem
+  }
+}
+
 /** Takes your website off this device. Gives the pictures that have to stay, for someone else's work. */
 export async function forgetSite(user: string): Promise<Set<string>> {
   forgotten = true
@@ -56,7 +69,7 @@ export async function forgetSite(user: string): Promise<Set<string>> {
 
 /** What the account part needs to keep on this device. */
 export const here: Here = {
-  keepSite: (site) => set(KEY, { version: VERSION, site } satisfies Saved),
+  keepSite: keep,
   readLink: () => get<Link>(LINK),
   keepLink: (link) => (link ? set(LINK, link) : del(LINK)),
   putAside: async (user, work) => set(ASIDE, { ...(await get(ASIDE)), [user]: work }),
@@ -69,22 +82,16 @@ export const here: Here = {
 
 /** Saves the website on this device whenever it changes. Tells whether that works, and can do it right now. */
 export function useSaving({ site: opened, safe }: Opened, site: Site): [works: boolean, saveNow: () => Promise<boolean>] {
-  const saved = useRef(opened)
   const [works, setWorks] = useState(safe)
 
   useEffect(() => {
-    if (!safe || site === saved.current) return
+    const isKept = () => site === (kept ?? opened)
+    if (!safe || isKept()) return
     const save = () => {
-      if (site === saved.current || forgotten) return
-      const before = saved.current
-      saved.current = site
-      set(KEY, { version: VERSION, site } satisfies Saved).then(
+      if (isKept() || forgotten) return
+      keep(site).then(
         () => setWorks(true),
-        () => {
-          // Try again with the next change.
-          if (saved.current === site) saved.current = before
-          setWorks(false)
-        },
+        () => setWorks(false),
       )
     }
     const timer = setTimeout(save, CALM)
@@ -97,7 +104,7 @@ export function useSaving({ site: opened, safe }: Opened, site: Site): [works: b
       document.removeEventListener('visibilitychange', leave)
       removeEventListener('pagehide', save)
     }
-  }, [site, safe])
+  }, [site, safe, opened])
 
   // Ask the browser not to clear it away when space runs low.
   useEffect(() => {
@@ -107,7 +114,7 @@ export function useSaving({ site: opened, safe }: Opened, site: Site): [works: b
   const saveNow = async () => {
     if (!safe) return false
     try {
-      await set(KEY, { version: VERSION, site } satisfies Saved)
+      await keep(site)
       return true
     } catch {
       return false
