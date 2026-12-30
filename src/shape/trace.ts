@@ -14,6 +14,8 @@ export type Pixels = {
 }
 export type Traced = {
   whole: string // the SVG
+  left: number // where that starts on the picture, because empty room around it is left out
+  top: number
   cut: string | null // without what lies all around the logo, or null when nothing does
   paper: boolean // whether that is almost white, like paper. Then it is no part of the logo
 }
@@ -50,8 +52,11 @@ export function trace({ data, width, height, blown = 1 }: Pixels, anyway = false
   const rough = Math.max(1, blown / 2) // the pixels of a small picture left larger steps
   const rest = shapes.filter(({ i }) => i !== back)
   const [r, g, b] = areas[back].color
+  const points = shapes.flatMap(({ lines }) => lines.flat())
   return {
     whole: write(shapes, rough),
+    left: rangeOf(points.map(([x]) => x))[0],
+    top: rangeOf(points.map(([, y]) => y))[0],
     cut: back === CLEAR || rest.length === 0 ? null : write(rest, rough),
     paper: Math.min(r, g, b) > 200 && Math.max(r, g, b) - Math.min(r, g, b) < 24,
   }

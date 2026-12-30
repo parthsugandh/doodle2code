@@ -4,7 +4,7 @@ import { isUpright, type Edge, type Spot } from './dock'
 
 /** The thinnest and thickest each tool can be. */
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
-export type Tool = keyof typeof SIZES
+export type Tool = keyof typeof SIZES | 'reshape'
 
 /** How big you see your slide while you work on it. At its biggest there is still some room around it. */
 export const ZOOM = { least: 0.5, most: 1.2 }

@@ -96,6 +96,15 @@ export function createContent(content: Content, slide: string, [x, y]: Point): T
   return { ...thing, content, x: x - content.width / 2, y: y - content.height / 2 }
 }
 
+/** What is left of a thing once you reshaped it: its new look as a picture, in a new place. Its link and motion stay. */
+export function asPicture(thing: Thing, file: string, about: string, box: Box): Thing {
+  const { solid: _, ...rest } = thing
+  const { left: x, top: y, width, height } = box
+  const content: Content = { type: 'picture', file, about, behind: kindOf(thing) === 'box', width, height }
+  const motion = thing.motion === 'draw' || thing.solid ? 'none' : thing.motion
+  return { ...rest, strokes: [], content, kind: null, look: 'flat', motion, x, y, scale: 1 }
+}
+
 /** The same drawing on another slide. */
 export function copyThing(thing: Thing, slide: string): Thing {
   lastId += 1

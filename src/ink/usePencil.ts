@@ -5,6 +5,7 @@ import type { InkPoint } from './stroke'
 
 type Handlers = {
   on?: boolean // off: leaves every touch alone
+  others?: string[] // what else may do it: 'mouse' or 'touch'
   width?: number // how many units across the element is; without it, as many as on screen
   onStart?: () => void
   onPoints: (points: InkPoint[]) => void // a few at a time, in the element's own units
@@ -16,7 +17,7 @@ type Handlers = {
  * Pencil goes; whoever uses it decides whether that draws, erases or something else.
  * Spread `events` onto the element and give it `layer` as its ref.
  */
-export function usePencil({ on = true, width, onStart, onPoints, onEnd }: Handlers) {
+export function usePencil({ on = true, others, width, onStart, onPoints, onEnd }: Handlers) {
   // Refs hold values that change many times a second. Unlike state, changing
   // one doesn't make React redraw, which keeps the ink close to the Pencil.
   const rulesRef = useRef<ReturnType<typeof createInputRules> | null>(null)
@@ -64,7 +65,7 @@ export function usePencil({ on = true, width, onStart, onPoints, onEnd }: Handle
   }
 
   function handleDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!getRules().startStroke(event.pointerId, event.pointerType)) return
+    if (!getRules().startStroke(event.pointerId, event.pointerType, others)) return
     end() // only does something if the last stroke's end got lost
     active.current = true
     // Keep getting this Pencil's events even if it slides over a button.

@@ -15,6 +15,25 @@ const likeOnline: Plugin = {
   configurePreviewServer: (server) => void server.middlewares.use(shortNames),
 }
 
+/** VTracer reads its own file from the disk when it starts. In a browser it has to get that from the website. */
+const vtracer: Plugin = {
+  name: 'vtracer-in-a-browser',
+  transform(code, id) {
+    if (!id.includes('vtracer_wasm.js')) return
+    const tail = code.indexOf('const wasmPath')
+    if (tail < 0) throw new Error('VTracer starts in another way now')
+    const start = `let wasm
+export async function start(address) {
+  if (wasm) return
+  const { instance } = await WebAssembly.instantiate(await (await fetch(address)).arrayBuffer(), __wbg_get_imports())
+  wasm = instance.exports
+  wasm.__wbindgen_start()
+}
+`
+    return { code: code.slice(0, tail).replace(/^exports\.(\w+) = \1;$/gm, 'export { $1 }') + start, map: null }
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // The home site at /, the drawing app at /draw/, the account pages, the legal pages,
@@ -33,5 +52,7 @@ export default defineConfig({
     terms: resolve(import.meta.dirname, 'terms/index.html'),
     shared: resolve(import.meta.dirname, 'shared/index.html'),
   },
-  plugins: [react(), likeOnline],
+  plugins: [react(), likeOnline, vtracer],
+  worker: { format: 'es', plugins: () => [vtracer] },
+  optimizeDeps: { exclude: ['@visioncortex/vtracer'] },
 })

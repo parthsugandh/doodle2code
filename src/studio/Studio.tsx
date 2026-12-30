@@ -1,4 +1,4 @@
-import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo, type History } from '../draw/history'
@@ -21,6 +21,7 @@ import { Popover } from '../draw/Popover'
 import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
+import { beginReshaping, findCircled, finishReshaping, type Circled, type Reshaping } from './reshaping'
 import { pickCircled } from './circle'
 import { paletteOf, type Design, type Look } from './designs'
 import { fontReady, type WordStyle } from './fonts'
@@ -76,6 +77,8 @@ import { Wall } from './Wall'
 import { Website } from './Website'
 import { Zoom } from './Zoom'
 
+const Reshape = lazy(() => import('./Reshape').then((all) => ({ default: all.Reshape })))
+
 const TAP = 8 // page units; a mark smaller than this is a tap
 const NUDGE = 48 // page units
 const HALF = 110 // page units; about half as wide as a new button
@@ -130,6 +133,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [welcomed, setWelcomed] = useState(false) // the welcome shows once, for a few seconds
   // What you circled, or are giving a web address.
   const [linking, setLinking] = useState<Linking | null>(null)
+  const [reshaping, setReshaping] = useState<Reshaping | null>(null) // what you circled, as shapes
   const [adding, setAdding] = useState<DOMRect | null>(null)
   const [shaping, setShaping] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
@@ -185,12 +189,13 @@ export function Studio({ opened }: { opened: Opened }) {
   const latest = useRef(site)
   const [saving, saveNow] = useSaving(opened, site)
   const account = useSync(opened, making?.before.present ?? site, {
-    busy: making !== null || drawing || !!changing || !!pull || !!linking,
+    busy: making !== null || drawing || !!changing || !!pull || !!linking || !!reshaping || !!opening,
     onReplace: (next) => {
       choose(null)
       setChanging(null)
       setPull(null)
       setLinking(null)
+      setReshaping(null)
       setMaking(null)
       setWork(newHistory(next)) // steps from the other one would make no sense here
       latest.current = next
@@ -311,7 +316,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [shown, trying, asPhone])
 
   // With a keyboard, Backspace does the same as the bin.
-  const canDelete = chosen && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
+  const canDelete = chosen && !reshaping && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
   useEffect(() => {
     if (canDelete === null) return
     const press = (event: KeyboardEvent) => {
@@ -325,7 +330,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [canDelete, removeThing])
 
   // With a keyboard, undo works as in any other app. Renewed every time, so it always knows the latest work.
-  const canUndoByKey = !changing && !linking && !pull && !trying && !adding && !branding && !shaping && !designing && !menu && !colorAnchor
+  const canUndoByKey = !reshaping && !opening && !changing && !linking && !pull && !trying && !adding && !branding && !shaping && !designing && !menu && !colorAnchor
   useEffect(() => {
     if (!canUndoByKey) return
     const press = (event: KeyboardEvent) => {
@@ -355,7 +360,7 @@ export function Studio({ opened }: { opened: Opened }) {
       setDrawing(false)
       setChanging({
         part: part.dataset.change!,
-        kind: part.dataset.kind as 'words' | 'picture',
+        kind: part.dataset.kind as 'words' | 'picture' | 'art',
         name: part.dataset.called!,
         words: part.dataset.empty ? '' : (part.textContent ?? ''),
         anchor: beside(onScreen(part), 250),
@@ -368,7 +373,8 @@ export function Studio({ opened }: { opened: Opened }) {
   function changePart(which: 'words' | 'pictures', part: string, to: string | undefined, gesture?: string) {
     update((all) => {
       const { [part]: _, ...others } = all.slides.find((s) => s.id === slide.id)?.[which] ?? {}
-      return changeSlide(all, slide.id, { [which]: to === undefined ? others : { ...others, [part]: to } })
+      const { [part]: _width, ...widths } = all.slides.find((s) => s.id === slide.id)?.widths ?? {}
+      return changeSlide(all, slide.id, { [which]: to === undefined ? others : { ...others, [part]: to }, ...(which === 'pictures' && { widths }) })
     }, gesture)
   }
 
@@ -664,7 +670,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   function startDrawing() {
-    if (!draws) change({ draws: true }) // only a Pencil can do this, so there is one
+    if (!draws && tool !== 'reshape') change({ draws: true }) // only a Pencil can do this, so there is one
     setWelcomed(true)
     clearTimeout(timer.current)
     setDrawing(true)
@@ -692,6 +698,12 @@ export function Studio({ opened }: { opened: Opened }) {
   function finishCircle(circled: Point[]) {
     setDrawing(false)
     if (circled.length === 0) return
+    if (!circling) {
+      const found = findCircled(circled)
+      setMissed(!found)
+      if (found) void reshape(found)
+      return
+    }
     const found = pickCircled(circled, whatYouSee())
     setMissed(!found)
     if (!found) return
@@ -700,6 +712,31 @@ export function Studio({ opened }: { opened: Opened }) {
     const on = 'thing' in from ? site.things.find((t) => t.id === from.thing)?.slide : from.slide
     if (on) setOpenSlide(on)
     setLinking({ from: found.from, anchor: anchorFor(found.from), typing: false })
+  }
+
+  async function reshape(found: Circled) {
+    if (opening) return
+    setNotice('')
+    setOpenSlide(found.targets[0].slide)
+    setOpening('Turning it into shapes')
+    try {
+      setReshaping(await beginReshaping(found, site.things))
+    } catch {
+      setNotice('This could not be turned into shapes.')
+    }
+    setOpening('')
+  }
+
+  async function finishReshape(from: Reshaping, shapes: Parameters<typeof finishReshaping>[1]) {
+    try {
+      const { change, saved } = await finishReshaping(from, shapes)
+      update(change)
+      if (!saved) setNotice('This device has no room to save that picture. It will be gone when you leave.')
+      return true
+    } catch {
+      setNotice('This could not be saved.')
+      return false
+    }
   }
 
   function linkTo(from: LinkFrom, goesTo: string | null) {
@@ -787,7 +824,12 @@ export function Studio({ opened }: { opened: Opened }) {
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
-      <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
+      <Stage
+        circling={(circling || tool === 'reshape') && !trying && !opening}
+        dotted={!circling}
+        others={circling ? [] : draws ? ['mouse'] : ['mouse', 'touch']}
+        onStart={startDrawing} onCircle={finishCircle}
+      >
         <main ref={scroller} className="page-scroll">
           {trying ? (
             <>
@@ -841,6 +883,7 @@ export function Studio({ opened }: { opened: Opened }) {
                                 links={one.links}
                                 words={one.words}
                                 pictures={one.pictures}
+                                widths={one.widths}
                                 onTap={tapSlide}
                               />
                               {blank && (
@@ -1059,7 +1102,7 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeMenu}
             />
           )}
-          {!sheet && !welcomed && !circling && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
+          {!sheet && !welcomed && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
@@ -1067,8 +1110,25 @@ export function Studio({ opened }: { opened: Opened }) {
               {draws ? 'Draw anything. It becomes your website.' : 'Tap anything to change it.'}
             </p>
           )}
-          {sheet && things.length === 0 && !drawing && !changing && (
+          {sheet && things.length === 0 && !drawing && !changing && tool !== 'reshape' && (
             <p className="hint on-sheet">{draws ? 'Draw your logo here.' : 'Add words, a picture or shapes.'}</p>
+          )}
+          {tool === 'reshape' && !circling && !drawing && !reshaping && !opening && !notice && (
+            <p key={String(missed)} className={`hint at-${settings.spot}`} role="status">
+              {missed ? 'Nothing there. Circle a drawing, words or a picture.' : 'Circle anything to change its shape.'}
+            </p>
+          )}
+          {opening && <div className="wait" />}
+          {reshaping && (
+            <Suspense>
+              <Reshape
+                {...reshaping}
+                palette={settings}
+                onPresets={(presets) => change({ presets })}
+                onDone={(shapes) => finishReshape(reshaping, shapes)}
+                onClose={() => setReshaping(null)}
+              />
+            </Suspense>
           )}
           {circling && !drawing && !linking && !pull && (
             <p className={`hint at-${settings.spot}`} role="status">
@@ -1118,6 +1178,7 @@ export function Studio({ opened }: { opened: Opened }) {
             onTool={(next) => {
               circle(false)
               setTool(next)
+              if (next === 'reshape') choose(null)
             }}
             onChange={(part) => {
               change(part)
@@ -1290,8 +1351,8 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeChanging}
             />
           )}
-          {changing && 'part' in changing && changing.kind === 'picture' && (
-            <Popover title="Picture" anchor={changing.anchor} width={250} onClose={closeChanging}>
+          {changing && 'part' in changing && changing.kind !== 'words' && (
+            <Popover title={changing.kind === 'art' ? changing.name : 'Picture'} anchor={changing.anchor} width={250} onClose={closeChanging}>
               <div className="menu-rows">
                 {!draws && (
                   <button type="button" className="menu-row" onClick={() => linkPart(changing.part)}>
@@ -1299,9 +1360,11 @@ export function Studio({ opened }: { opened: Opened }) {
                     Link to…
                   </button>
                 )}
-                <button type="button" className="menu-row" onClick={() => askForPicture(changing.part)}>
-                  Use your own picture
-                </button>
+                {changing.kind === 'picture' && (
+                  <button type="button" className="menu-row" onClick={() => askForPicture(changing.part)}>
+                    Use your own picture
+                  </button>
+                )}
                 {slide.pictures?.[changing.part] !== undefined && (
                   <button
                     type="button"
@@ -1311,10 +1374,10 @@ export function Studio({ opened }: { opened: Opened }) {
                       setChanging(null)
                     }}
                   >
-                    Put back the original
+                    {changing.kind === 'art' ? 'Back to words' : 'Put back the original'}
                   </button>
                 )}
-                {slide.pictures?.[changing.part] !== '' && (
+                {changing.kind === 'picture' && slide.pictures?.[changing.part] !== '' && (
                   <button
                     type="button"
                     className="menu-row danger-row"
@@ -1385,7 +1448,7 @@ export function Studio({ opened }: { opened: Opened }) {
 /** What you are changing: words you added, or a part that was already on the slide. */
 type Changing = { anchor: DOMRect } & (
   | { thing: number }
-  | { part: string; kind: 'words' | 'picture'; name: string; words: string }
+  | { part: string; kind: 'words' | 'picture' | 'art'; name: string; words: string }
 )
 
 /** The words or picture of the sample under a spot on the screen, or else the nearest one. */

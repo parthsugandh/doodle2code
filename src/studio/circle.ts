@@ -4,6 +4,19 @@ export type Box = { left: number; top: number; width: number; height: number }
 
 const SMALLEST = 16 // a tap still has some size, so it can pick what is under it
 
+/** Everything that is mostly in your circle or, when nothing is, the one thing your circle is in. */
+export function pickAllCircled<T extends { box: Box }>(circle: Point[], targets: T[]): T[] {
+  const { left, top, right, bottom } = boundsOf(circle)
+  const inside = targets.filter(({ box }) => {
+    const across = Math.min(right, box.left + box.width) - Math.max(left, box.left)
+    const down = Math.min(bottom, box.top + box.height) - Math.max(top, box.top)
+    return across > 0 && down > 0 && across * down >= box.width * box.height * 0.6
+  })
+  if (inside.length > 0) return inside
+  const best = pickCircled(circle, targets)
+  return best ? [best] : []
+}
+
 /**
  * What you circled: the one whose place looks most like your circle. The circle may cut
  * through it a little, or lie inside something big, but it has to be mostly one or the other.

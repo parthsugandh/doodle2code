@@ -194,6 +194,25 @@
   opacity: 0.35;
 }
 
+/* Words you reshaped. They keep their place on the line. */
+.ground .word-art {
+  display: inline-block;
+  height: auto;
+  vertical-align: top;
+}
+
+.on-phone .word-art {
+  max-width: 100%;
+}
+
+.hero-picture .drawn {
+  margin-bottom: -34px;
+}
+
+.on-phone .hero-picture .drawn {
+  margin-bottom: 0;
+}
+
 /* The sample website on a phone: one part below the other. */
 .on-phone.ground {
   font-size: 17px;

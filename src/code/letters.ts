@@ -10,7 +10,7 @@ export type Used = { family: string; weight: number; italic: boolean; text: stri
 /** What styles.css calls a font: without the word that only says how its file works. */
 export const plainName = (family: string) => family.replace(/ Variable$/, '')
 
-type Face = { family: string; weight: string; italic: boolean; range: string; get: () => Promise<Uint8Array<ArrayBuffer>>; kind: string }
+export type Face = { family: string; weight: string; italic: boolean; range: string; get: () => Promise<Uint8Array<ArrayBuffer>>; kind: string }
 
 const FORMATS: Record<string, string> = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype' }
 
@@ -61,8 +61,8 @@ const ALWAYS = 'abc' // so that you can still change the words yourself
 
 export type Fonts = { css: string; files: { name: string; get: Face['get'] }[]; families: string[] }
 
-/** The font files that these words need, and the rules that load them. */
-export async function fontsFor(all: Used[]): Promise<Fonts> {
+/** Every font file there is: the ones of the app, and your own. */
+export async function allFaces(): Promise<Face[]> {
   const own = (await keptFonts()).map(({ family, weight, italic, bytes }): Face => ({
     family: cssNameOf(family),
     weight,
@@ -71,16 +71,24 @@ export async function fontsFor(all: Used[]): Promise<Fonts> {
     kind: kindOfFont(bytes),
     get: () => Promise.resolve(new Uint8Array(bytes)),
   }))
-  const faces = [...appFaces(), ...own]
+  return [...appFaces(), ...own]
+}
+
+/** The files of a font that come closest to how it was asked for. */
+export function closestFaces(faces: Face[], { family, weight, italic }: Omit<Used, 'text'>): Face[] {
+  const same = faces.filter((face) => face.family === family)
+  const slanted = same.filter((face) => face.italic === italic)
+  const right = slanted.length > 0 ? slanted : same // the browser slants it itself
+  const closest = Math.min(...right.map((face) => offBy(face.weight, weight)))
+  return right.filter((face) => offBy(face.weight, weight) === closest)
+}
+
+/** The font files that these words need, and the rules that load them. */
+export async function fontsFor(all: Used[]): Promise<Fonts> {
+  const faces = await allFaces()
   const chosen = new Set<Face>()
-  for (const { family, weight, italic, text } of all) {
-    const same = faces.filter((face) => face.family === family)
-    const slanted = same.filter((face) => face.italic === italic)
-    const right = slanted.length > 0 ? slanted : same // the browser slants it itself
-    const closest = Math.min(...right.map((face) => offBy(face.weight, weight)))
-    for (const face of right) {
-      if (offBy(face.weight, weight) === closest && inRange(face.range, text + ALWAYS)) chosen.add(face)
-    }
+  for (const used of all) {
+    for (const face of closestFaces(faces, used)) if (inRange(face.range, used.text + ALWAYS)) chosen.add(face)
   }
   const names = new Map((await keptFonts()).map(({ family }) => [cssNameOf(family), family]))
   const name = namer()

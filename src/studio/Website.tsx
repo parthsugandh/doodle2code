@@ -59,6 +59,7 @@ export function Website({ slides, things, phone, onGo }: Props) {
         links={slide.links}
         words={slide.words}
         pictures={slide.pictures}
+        widths={slide.widths}
         onGo={onGo}
       />
       {views(things.filter((thing) => thing.slide === slide.id))}
@@ -91,6 +92,7 @@ export function Website({ slides, things, phone, onGo }: Props) {
           links={slide.links}
           words={slide.words}
           pictures={slide.pictures}
+          widths={slide.widths}
           phone
           added={
             isSample && small.things.length > 0 && (

@@ -276,6 +276,37 @@
   filter: drop-shadow(0 0 5px #5a7bffcc) drop-shadow(0 0 14px #12b5cb99);
 }
 
+/* While it becomes shapes, nothing may move. */
+.wait {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  cursor: progress;
+  touch-action: none;
+}
+
+/* The circle you draw around something: dots, so that you see that it is no ink. */
+.dots {
+  fill: none;
+  stroke: #0f2ef1;
+  stroke-dasharray: 0.01 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dots {
+    animation: march 0.7s linear infinite;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -11.01;
+  }
+}
+
 .circling [data-linked] {
   border-radius: 6px;
   outline: 2.5px dashed #0f2ef1b3;
@@ -1276,16 +1307,20 @@ a.brand:active {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  width: min(860px, 100vw - 24px);
+  width: min(876px, 100vw - 24px);
   padding: 0 20px;
   translate: -50%;
 }
 
 /* A small iPad held upright */
-@media (max-width: 880px) {
+@media (max-width: 899px) {
   .palette-tools:not(.upright) {
-    gap: 5px;
+    gap: 4px;
     padding: 0 14px;
+  }
+
+  .palette-tools:not(.upright, .few) .stand {
+    gap: 0;
   }
 
   .palette-tools:not(.upright) .plain.named {
@@ -1304,6 +1339,19 @@ a.brand:active {
   .palette-tools:not(.upright, .few) .plain:not(.named) {
     width: 38px;
   }
+
+  .palette-tools:not(.upright, .few) .stand button {
+    width: 42px;
+  }
+
+  .palette-tools:not(.upright, .few) .stand .tool-art {
+    left: 1px;
+  }
+
+  /* It is at the top of Design too. */
+  .palette-tools:not(.upright, .few) .logo-tool {
+    display: none;
+  }
 }
 
 /* Next to another app on an iPad */
@@ -1316,9 +1364,11 @@ a.brand:active {
     min-width: 40px;
     padding: 0;
   }
+}
 
-  /* It is at the top of Design too. */
-  .palette-tools:not(.upright, .few) .logo-tool {
+/* Half of a large iPad. All the other colors are behind the last one. */
+@media (max-width: 710px) {
+  .palette-tools:not(.upright, .few) .swatch:nth-of-type(n + 4):not(.more) {
     display: none;
   }
 }
@@ -1335,6 +1385,22 @@ a.brand:active {
 
   .palette-tools.upright:not(.few) > .pair:first-of-type .plain {
     width: 36px;
+  }
+
+  .palette-tools.upright:not(.few) .stand {
+    gap: 0;
+  }
+
+  .palette-tools.upright:not(.few) .stand button {
+    height: 42px;
+  }
+
+  .palette-tools.upright:not(.few) .stand .tool-art {
+    margin-top: -2px;
+  }
+
+  .palette-tools.upright:not(.few) .logo-tool {
+    display: none;
   }
 }
 
@@ -4038,7 +4104,7 @@ a.menu-row {
 /* Without a Pencil: things to add, instead of tools to draw with */
 .palette-tools.few {
   gap: 4px;
-  width: min(536px, 100vw - 24px);
+  width: min(550px, 100vw - 24px);
   padding: 0 14px;
 }
 
@@ -4070,6 +4136,11 @@ a.menu-row {
   transition:
     background 0.15s,
     scale 0.4s var(--spring);
+}
+
+.studio .add-tools button[aria-pressed='true'] {
+  background: #0f2ef114;
+  color: var(--blue);
 }
 
 .add-tools button:active {

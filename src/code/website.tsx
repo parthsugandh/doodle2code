@@ -306,7 +306,7 @@ class Writer {
     this.#sample = true
     const spot = <div className="added" />
     const [ground] = this.#draw(
-      <SlideGround ground={slide.ground} height={slide.height} links={slide.links} words={slide.words} pictures={slide.pictures} added={spot} onGo={() => {}} />,
+      <SlideGround ground={slide.ground} height={slide.height} links={slide.links} words={slide.words} pictures={slide.pictures} widths={slide.widths} added={spot} onGo={() => {}} />,
     )
     ground.removeAttribute('style')
     if (stacks) ground.classList.add('stacks')

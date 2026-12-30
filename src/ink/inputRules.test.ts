@@ -15,6 +15,15 @@ describe('drawing', () => {
     expect(rules.isDrawing(1)).toBe(true)
   })
 
+  it('lets others draw for a tool that allows it, but never next to the pen', () => {
+    const rules = createInputRules()
+    expect(rules.startStroke(1, 'touch', ['mouse'])).toBe(false)
+    expect(rules.startStroke(2, 'mouse', ['mouse'])).toBe(true)
+    expect(rules.startStroke(3, 'pen', ['mouse'])).toBe(true)
+    expect(rules.startStroke(4, 'mouse', ['mouse'])).toBe(false)
+    expect(rules.isDrawing(3)).toBe(true)
+  })
+
   it('ignores a hovering pen', () => {
     const rules = createInputRules()
     expect(rules.isDrawing(1)).toBe(false)

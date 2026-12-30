@@ -20,6 +20,7 @@ export const SlidePicture = memo(
           backdrop={props.slide.backdrop}
           words={props.slide.words}
           pictures={props.slide.pictures}
+        widths={props.slide.widths}
         />
         {thingsOn(props).map((thing) => (
           <ThingCopy key={thing.id} thing={thing} />

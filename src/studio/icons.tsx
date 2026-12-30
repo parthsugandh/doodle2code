@@ -74,6 +74,11 @@ export const PencilIcon = () => <Icon><path d="M4.5 19.5l1-4.4L15.8 4.8a1.9 1.9 
 /** A mark at the top left of a website. */
 export const LogoIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle className="solid" cx="8.2" cy="9.2" r="1.9" /><path d="M13 9.200h4" /></Icon>
 /** A curve with the points it is made of. */
+export const ReshapeIcon = () => <Icon><path d="M6 17.500C6 9 18 15 18 6.500" /><rect x="3.700" y="17" width="4.600" height="4.600" rx="1" /><rect x="15.700" y="2.400" width="4.600" height="4.600" rx="1" /></Icon>
+export const CurveIcon = () => <Icon><path d="M4 18.500c1-8 4-11.500 8-11.500s7 3.500 8 11.500M5 7h14" /><circle className="solid" cx="12" cy="7" r="2.200" /></Icon>
+export const CornerIcon = () => <Icon><path d="M4 18.500L12 7l8 11.500" /><rect className="solid" x="9.800" y="4.800" width="4.400" height="4.400" rx="0.600" /></Icon>
+export const CopyIcon = () => <Icon><rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500" /><path d="M15.500 5.500A2 2 0 0013.500 4H6.500A2.500 2.500 0 004 6.500v7a2 2 0 001.500 2" /></Icon>
+export const FrontIcon = () => <Icon><path d="M12 13V4M8.500 7.300L12 3.800l3.500 3.500M7.500 11.300L4 13.300l8 4.200 8-4.200-3.500-2M4 17l8 4.200 8-4.200" /></Icon>
 /** A dark or a light sheet. */
 export const ContrastIcon = () => <Icon><circle cx="12" cy="12" r="8" /><path className="solid" d="M12 4a8 8 0 010 16z" /></Icon>
 export const TemplateIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M10 9.5v10" /></Icon>
@@ -157,6 +162,28 @@ export const EraserTool = () => (
     <path d="M7 24a13 13 0 0126 0v18H7z" fill="url(#rubber)" />
     <path d="M6 38h28v58H6z" fill="url(#sleeve)" />
     <path d="M6 44h28v2H6z" fill="#fff" opacity="0.35" />
+  </svg>
+)
+/** The nib of a fountain pen: this one does not draw, it bends what is there. */
+export const ReshapeTool = () => (
+  <svg className="tool-art" viewBox="0 0 40 96" aria-hidden="true">
+    <defs>
+      <linearGradient id="nib">
+        <stop offset="0" stopColor="#8d93a3" />
+        <stop offset="0.36" stopColor="#fbfcff" />
+        <stop offset="1" stopColor="#8a90a1" />
+      </linearGradient>
+      <linearGradient id="holder">
+        <stop offset="0" stopColor="#0a1f9e" />
+        <stop offset="0.32" stopColor="#5a7bff" />
+        <stop offset="1" stopColor="#08187c" />
+      </linearGradient>
+    </defs>
+    <path d="M20 2c2.600 12.500 11 19 11 31.500L27 45H13L9 33.500C9 21 17.400 14.500 20 2z" fill="url(#nib)" />
+    <path d="M20 6v20" fill="none" stroke="#3a3f4d" strokeWidth="1.300" strokeLinecap="round" />
+    <circle cx="20" cy="29" r="3.200" fill="#3a3f4d" />
+    <path d="M9 43h22v53H9z" fill="url(#holder)" />
+    <path d="M13 51h14" fill="none" stroke="#fff" strokeWidth="2.400" strokeLinecap="round" strokeDasharray="0.010 4.660" />
   </svg>
 )
 export const ShareIcon = () => <Icon><path d="M12 14.500V3.500M8 7.300l4-4 4 4M7.500 11H5.500v9.500h13V11h-2" /></Icon>

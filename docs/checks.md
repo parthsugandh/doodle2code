@@ -181,3 +181,12 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Draw something small on the same slide, then Decorate > My own puts it all over the shape
 - [ ] Words around it stay readable, because nothing lies on them
 - [ ] It looks the same in See website, on a phone, and in the code you download
+
+**Reshape is built.** Try it on an iPad:
+
+- [ ] Hold the fountain pen next to the eraser and circle a heading: the line is dotted. Pull a point of a letter, then Done
+- [ ] Circle a drawing of your own, a picture and a part of a photo. Simple, Medium and Fine change how many shapes you get
+- [ ] Circle an empty spot of a template: its background opens as shapes
+- [ ] Color, Copy, Front, Delete, turning, making bigger and pinching all work with the Pencil and with a finger
+- [ ] Undo brings back what was there before, and tapping reshaped sample words offers Back to words
+- [ ] It looks the same in See website, on a phone, behind a shared link and in the code you download

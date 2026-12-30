@@ -4,6 +4,7 @@ const PALM_PAUSE_MS = 500
 
 /**
  * Decides what each input may do: only the Pencil draws, and only fingers scroll.
+ * Some tools also work with a mouse or a finger; `others` says which.
  * It knows nothing about the screen, so the rules can be tested without a browser.
  * Times are in milliseconds.
  */
@@ -12,8 +13,8 @@ export function createInputRules() {
   let lastPenUp = -Infinity
 
   return {
-    startStroke(id: number, type: string): boolean {
-      if (type !== 'pen') return false
+    startStroke(id: number, type: string, others: string[] = []): boolean {
+      if (type !== 'pen' && (penId !== null || !others.includes(type))) return false
       penId = id
       return true
     },

@@ -23,8 +23,8 @@ export async function drawPicture(site: Parameters<typeof writeFirstSlide>[0]): 
   throw new Error('Could not draw this slide')
 }
 
-const ROOM = 60 // page units around it, for shadows and glow
-const LONGEST = 720 // page units
+export const ROOM = 60 // page units around it, for shadows and glow
+export const LONGEST = 720 // page units
 
 /** Only these things, as large as they go, on a picture you can see through. */
 export async function drawThings(things: Thing[]): Promise<Blob> {

@@ -10,6 +10,8 @@ import {
   PencilTool,
   PictureIcon,
   RedoIcon,
+  ReshapeIcon,
+  ReshapeTool,
   ShapesIcon,
   ShrinkIcon,
   UndoIcon,
@@ -65,8 +67,9 @@ export function Palette(props: Props) {
   const shown = carriedTo ?? resting
   const closed = isCorner(shown) || carriedTo !== null
 
-  const [min, max] = SIZES[tool]
-  const size = tool === 'pencil' ? settings.size : settings.eraser
+  const erases = tool === 'eraser'
+  const [min, max] = SIZES[erases ? 'eraser' : 'pencil']
+  const size = erases ? settings.eraser : settings.size
 
   return (
     <div ref={mover} className="mover" style={opening}>
@@ -86,7 +89,7 @@ export function Palette(props: Props) {
           {draws ? (
             <>
               <span className="held-ink" style={{ background: tool === 'pencil' ? color : '#fff' }} />
-              {tool === 'pencil' ? <PencilTool color={color} /> : <EraserTool />}
+              {tool === 'pencil' ? <PencilTool color={color} /> : erases ? <EraserTool /> : <ReshapeTool />}
             </>
           ) : (
             <AddTool />
@@ -129,6 +132,12 @@ export function Palette(props: Props) {
                   Logo
                 </button>
               )}
+              {!isNarrow() && (
+                <button type="button" aria-pressed={tool === 'reshape'} onClick={() => onTool(tool === 'reshape' ? 'pencil' : 'reshape')}>
+                  <ReshapeIcon />
+                  Reshape
+                </button>
+              )}
             </div>
           )}
           {draws && (
@@ -149,6 +158,14 @@ export function Palette(props: Props) {
                   onClick={() => onTool('eraser')}
                 >
                   <EraserTool />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Reshape"
+                  aria-pressed={tool === 'reshape' && !circling}
+                  onClick={() => onTool('reshape')}
+                >
+                  <ReshapeTool />
                 </button>
               </div>
               <div className="pair">
@@ -178,15 +195,18 @@ export function Palette(props: Props) {
               </div>
 
               <InkSlider
-                key={tool}
-                label={tool === 'pencil' ? 'Line thickness' : 'Eraser size'}
+                key={erases ? 'eraser' : 'pencil'}
+                label={erases ? 'Eraser size' : 'Line thickness'}
                 min={min}
                 max={max}
                 value={size}
-                color={tool === 'pencil' ? color : null}
+                color={erases ? null : color}
                 upright={isUpright(carriedTo ?? spot)}
                 onSlide={letGo}
-                onChange={(value) => onChange(tool === 'pencil' ? { size: value } : { eraser: value })}
+                onChange={(value) => {
+                  if (!erases) onTool('pencil') // this one has no thickness of its own
+                  onChange(erases ? { eraser: value } : { size: value })
+                }}
               />
 
               <div className="swatches">
