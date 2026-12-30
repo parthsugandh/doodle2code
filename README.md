@@ -57,11 +57,12 @@ get words, pictures and ready-made shapes instead.
 | In a chat | WhatsApp, iMessage and other chat apps show the name of your website with a picture of its first slide. You see it under Share before you send it. The picture is made on your device, and renewed when you open Share after a change. |
 | Get the code | Under Share: your website as real files. Read or copy `index.html`, `styles.css` and, only when something needs it, `script.js`, or download everything as a ZIP with its pictures and fonts. It needs no framework and no Doodle2Code: open it from a folder or put it on any web host. Names in it come from your own words, and the layout for phones is included. |
 | On phones | The website rearranges itself for a small screen: columns go below each other and words stay easy to read. What belongs together, such as ink on a photo, moves as one piece. The phone button in See website shows it on a bigger screen, and a switch in a slide's menu keeps that slide exactly as drawn. |
+| Your own logo | In See website, the pencil next to the logo puts yours there: drawn right on the spot, or from a picture. Visitors see it at the top and on the tab, and tapping it goes to the first page. A small “Made with Doodle2Code” then stands at the bottom. The code you download has your logo too. |
 | Websites and account | Behind the circle with your letter are two sections. Opening one closes the other, and Back closes both. |
 
 ## What comes next
 
-1. Your own logo instead of doodle2code's, backups and older versions, and a domain of your own
+1. Backups and older versions, and a domain of your own
 2. Drawing tools that are still missing: colors for the whole website with a warning when text is hard to read, choosing
    what sits in front or behind, scribbling over something to delete it, and handwriting that becomes text
 3. More templates, opening a website you already have, Pencil gestures, and movement between slides

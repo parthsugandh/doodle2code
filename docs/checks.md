@@ -141,6 +141,13 @@ website, slide by slide: every template, look, motion and 3D shape, on a laptop,
 - [ ] The website scrolls while Share is open, and a tap on it only closes Share
 - [ ] Back to flat, at the top of the 3D window, brings back what you had before you tapped 3D
 
+**Your own logo is built**, and is waiting for a test on the preview:
+
+- [ ] In See website, the pencil next to the logo opens Your logo, and drawing on the little sheet is smooth with the Pencil
+- [ ] A picture of your logo is not blurry and has no empty room around it
+- [ ] Someone who opens your link sees your logo, also on the tab. Tapping it goes to the first page
+- [ ] Made with Doodle2Code, at the bottom, goes to the login page
+
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
 - They say that there are no cookies, trackers, forms or files from other companies. Change them **before** adding any

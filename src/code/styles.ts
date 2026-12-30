@@ -341,6 +341,39 @@ svg.thing {
   display: none !important;
 }
 `,
+  logo: `/* Your logo, on every page */
+.logo {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: var(--logo-room);
+  height: 44px;
+  border-radius: 22px;
+  background: #fbfcffb3;
+  box-shadow:
+    0 0 0 0.5px #14161c1f,
+    0 2px 6px #14161c0f,
+    0 18px 48px -8px #14161c33;
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+}
+
+.logo img {
+  display: block;
+  width: calc(100% - 24px);
+  height: 30px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.logo + .pages {
+  left: calc(28px + var(--logo-room));
+  max-width: calc(100% - 44px - var(--logo-room));
+}
+`,
   nav: `/* The buttons from page to page */
 .pages {
   position: fixed;

@@ -28,7 +28,7 @@ openShared(linkIn(location)).then(
     document.title = shared.name
     root.render(
       <StrictMode>
-        <Visit site={shared.site} />
+        <Visit site={shared.site} name={shared.name} />
       </StrictMode>,
     )
   },

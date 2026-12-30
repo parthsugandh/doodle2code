@@ -1,4 +1,4 @@
-import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo } from '../draw/history'
@@ -10,7 +10,7 @@ import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
 import { sizeOf, type Point } from '../shape/geometry'
 import { Canvas } from './Canvas'
-import { ButtonIcon, HideIcon, LinkArrowIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
+import { ButtonIcon, HideIcon, LinkArrowIcon, PencilIcon, PersonIcon, PhoneIcon, PictureIcon, PlayIcon, ShareIcon, ShowIcon, TemplateIcon, WordsIcon } from './icons'
 import { isNarrow, isTablet, thisScreen, useNarrow } from './hands'
 import { openOwnFonts, ownFamilies } from './ownFonts'
 import type { PdfPage } from './pdf'
@@ -52,7 +52,9 @@ import {
   webPages,
   type Written,
 } from './site'
-import { Logo } from './Logo'
+import { Logo, MadeWith, OwnBrand } from './Logo'
+import { LogoCard } from './LogoCard'
+import { shapeOf } from './ownLogo'
 import { ShareCard } from './ShareCard'
 import { CodeCard } from './CodeCard'
 import { showPart } from './showPart'
@@ -131,6 +133,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [menu, setMenu] = useState<DOMRect | null>(null)
   const [sharing, setSharing] = useState<DOMRect | null>(null)
   const [coding, setCoding] = useState(false) // Share turned into the code
+  const [branding, setBranding] = useState<DOMRect | null>(null) // your own logo
   const [colorAnchor, setColorAnchor] = useState<DOMRect | null>(null)
   const timer = useRef(0)
   const fresh = useRef<number | null>(null) // drawn, but the Pencil is not resting yet
@@ -220,6 +223,7 @@ export function Studio({ opened }: { opened: Opened }) {
     setSharing(null)
     setCoding(false)
   }, [])
+  const closeBranding = useCallback(() => setBranding(null), [])
   const closeMenu = useCallback(() => setMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
   const closeAdding = useCallback(() => setAdding(null), [])
@@ -541,6 +545,12 @@ export function Studio({ opened }: { opened: Opened }) {
     else setNotice('Your work could not be saved, so leaving now would lose it.')
   }
 
+  function leaveFor(event: MouseEvent) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return // in a tab of its own
+    event.preventDefault()
+    void goHome()
+  }
+
   /** Undo or redo, and show the slide where it happened. */
   function step(move: typeof undo) {
     const next = move(work)
@@ -693,14 +703,17 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   return (
-    <div className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}`}>
+    <div style={trying ? shapeOf(site.logo) : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
       <Stage circling={circling} onStart={startDrawing} onCircle={finishCircle}>
         <main ref={scroller} className="page-scroll">
           {trying ? (
-            <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} onGo={goTo} />
+            <>
+              <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} onGo={goTo} />
+              {site.logo && <MadeWith onClick={leaveFor} />}
+            </>
           ) : (
             <Board many={many} small={glide.many > 2}>
               {ready.map((one) => {
@@ -823,20 +836,28 @@ export function Studio({ opened }: { opened: Opened }) {
       </Stage>
 
       <header>
-        {/* Always the way home, also from the finished website. */}
-        <a
-          className="brand glass"
-          href="/"
-          draggable={false}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey) return // in a tab of its own
-            event.preventDefault()
-            void goHome()
-          }}
-        >
-          <Logo alt="doodle2code, back to the home page" />
-          {!trying && !saving && <span className="unsaved">Not saved</span>}
-        </a>
+        {trying && site.logo ? (
+          <OwnBrand logo={site.logo} name={site.name ?? account?.name ?? 'My website'} first={pages[0][0].id} onGo={goTo} />
+        ) : (
+          // Our logo is always the way home, also from the finished website.
+          <a className="brand glass" href="/" draggable={false} onClick={leaveFor}>
+            <Logo alt="doodle2code, back to the home page" />
+            {!trying && !saving && <span className="unsaved">Not saved</span>}
+          </a>
+        )}
+
+        {/* For you, not for visitors. */}
+        {trying && (
+          <button
+            type="button"
+            className="change-logo glass"
+            aria-label="Your own logo"
+            aria-expanded={branding !== null}
+            onClick={(event) => setBranding(branding ? null : event.currentTarget.getBoundingClientRect())}
+          >
+            <PencilIcon />
+          </button>
+        )}
 
         {!trying && (
           <button
@@ -881,6 +902,7 @@ export function Studio({ opened }: { opened: Opened }) {
 
         <button type="button" className="try glass" onClick={(event) => {
             closeSharing()
+            closeBranding()
             choose(null)
             circle(false)
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
@@ -922,6 +944,16 @@ export function Studio({ opened }: { opened: Opened }) {
         </nav>
       )}
 
+      {trying && branding && (
+        <LogoCard
+          anchor={branding}
+          website={account?.open ?? 'here'}
+          logo={site.logo}
+          colors={settings.colors}
+          onChange={(logo) => update((all) => ({ ...all, logo }))}
+          onClose={closeBranding}
+        />
+      )}
       {sharing && !coding && <ShareCard anchor={sharing} account={account} site={site} onCode={() => setCoding(true)} onClose={closeSharing} />}
       {sharing && coding && (
         <CodeCard

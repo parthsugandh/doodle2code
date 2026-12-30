@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { wayDown } from '../page/wayDown'
-import { Logo } from '../studio/Logo'
+import { Logo, MadeWith, OwnBrand } from '../studio/Logo'
 import { useNarrow } from '../studio/hands'
+import { putOnTab, shapeOf } from '../studio/ownLogo'
 import { showPart } from '../studio/showPart'
 import { webPages, type Site } from '../studio/site'
 import '../studio/studio.css'
@@ -10,7 +11,7 @@ import { Website } from '../studio/Website'
 type Spot = { slide: string; smooth: boolean }
 
 /** A finished website, for someone who only looks at it. The same as See website in the app. */
-export function Visit({ site }: { site: Site }) {
+export function Visit({ site, name }: { site: Site; name: string }) {
   const pages = webPages(site.slides)
   const [spot, setSpot] = useState<Spot>(() => ({ slide: location.hash.slice(1), smooth: false }))
   const page = pages.find((slides) => slides.some((slide) => slide.id === spot.slide)) ?? pages[0]
@@ -45,6 +46,11 @@ export function Visit({ site }: { site: Site }) {
     return () => cancelAnimationFrame(frame)
   }, [spot, first])
 
+  const { logo } = site
+  useEffect(() => {
+    if (logo) putOnTab(logo).catch(() => {}) // then ours stays
+  }, [logo])
+
   // The header makes room while you scroll down.
   useEffect(() => {
     const view = scroller.current!
@@ -56,14 +62,19 @@ export function Visit({ site }: { site: Site }) {
   }, [])
 
   return (
-    <div className="studio trying visit">
+    <div className={logo ? 'studio trying visit own-logo' : 'studio trying visit'} style={shapeOf(logo)}>
       <main ref={scroller} className="page-scroll">
         <Website key={first} slides={page} things={site.things} phone={phone} onGo={goTo} />
+        {logo && <MadeWith />}
       </main>
       <header>
-        <a className="brand glass" href="/" draggable={false}>
-          <Logo alt="Made with doodle2code" />
-        </a>
+        {logo ? (
+          <OwnBrand logo={logo} name={name} first={pages[0][0].id} onGo={goTo} />
+        ) : (
+          <a className="brand glass" href="/" draggable={false}>
+            <Logo alt="Made with doodle2code" />
+          </a>
+        )}
       </header>
       {pages.length > 1 && !site.hidePageButtons && (
         <nav className="web-pages glass" aria-label="Web pages">

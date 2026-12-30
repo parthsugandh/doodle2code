@@ -75,7 +75,7 @@ class Writer {
   readonly #title: string
   readonly #page = document.implementation.createHTMLDocument()
   readonly #ownFonts = new Map(ownFamilies().map((family) => [cssNameOf(family), family]))
-  readonly #class = namer(['added', 'draws', 'fill', 'line', 'pages', 'photo', 'sketch', 'words'])
+  readonly #class = namer(['added', 'draws', 'fill', 'line', 'logo', 'pages', 'photo', 'sketch', 'words'])
   readonly #image = namer()
   readonly #ids = new Map<string, string>() // slides
   readonly #files = new Map<string, string>() // and the page each is on
@@ -112,7 +112,7 @@ class Writer {
       return
     }
     const kind = { 'image/jpeg': 'jpg', 'image/svg+xml': 'svg' }[blob.type] ?? (/^image\/(\w+)$/.exec(blob.type)?.[1] || 'png')
-    const file = `images/${this.#image('picture')}.${kind}`
+    const file = `images/${this.#image(name === this.#site.logo?.file ? 'logo' : 'picture')}.${kind}`
     this.#pictures.set(name, file)
     this.#assets.push({ name: file, get: async () => new Uint8Array(await blob.arrayBuffer()) })
   }
@@ -121,6 +121,10 @@ class Writer {
     const pages = webPages(this.#site.slides)
     const bodies = pages.map((slides) => this.#body(slides))
     flushSync(() => this.#root.unmount())
+    if (this.#logo) {
+      this.#blocks.add('logo')
+      this.#css.wide.push(this.#logoStyle())
+    }
     if (pages.length > 1 && !this.#site.hidePageButtons) this.#blocks.add('nav')
     this.#use({ family: HANKEN, weight: 400, italic: false, text: '' })
     if (this.#blocks.has('nav')) this.#use({ family: HANKEN, weight: 600, italic: false, text: pages.map((p) => p[0].name).join('') })
@@ -193,16 +197,32 @@ class Writer {
       this.#make('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
       this.#make('title', {}, title),
       ...(about ? [this.#make('meta', { name: 'description', content: about })] : []),
+      ...(this.#logo ? [this.#make('link', { rel: 'icon', href: this.#logo })] : []),
       this.#make('link', { rel: 'stylesheet', href: 'styles.css' }),
       ...(solids ? ['3d/shapes.js', '3d/engine.js'] : []).map((src) => this.#make('script', { src, defer: '' })),
       ...(script ? [this.#make('script', { src: 'script.js', defer: '' })] : []),
     ]
     const main = this.#make('main', {}, ...body)
-    const nav = this.#blocks.has('nav') ? [this.#nav(first)] : []
+    const top = [...(this.#logo ? [this.#brand(this.#logo)] : []), ...(this.#blocks.has('nav') ? [this.#nav(first)] : [])]
     // Without this, an iPhone does not show that you press something.
     const presses = this.#blocks.has('press') ? ' ontouchstart' : ''
     const print = (nodes: Node[]) => nodes.map((node) => printNode(node, 1)).join('')
-    return `<!doctype html>\n<!-- ${NOTE} -->\n<html lang="en">\n<head>\n${print(head)}</head>\n<body${presses}>\n${print([...nav, main])}</body>\n</html>\n`
+    return `<!doctype html>\n<!-- ${NOTE} -->\n<html lang="en">\n<head>\n${print(head)}</head>\n<body${presses}>\n${print([...top, main])}</body>\n</html>\n`
+  }
+
+  get #logo(): string | undefined {
+    return this.#pictures.get(this.#site.logo?.file ?? '')
+  }
+
+  /** Your logo, that goes to the first page. */
+  #brand(file: string): Element {
+    return this.#make('a', { class: 'logo', href: 'index.html' }, this.#make('img', { src: file, alt: `${this.#title}, first page` }))
+  }
+
+  #logoStyle(): string {
+    const { width, height, light } = this.#site.logo!
+    const room = Math.max(44, Math.min(140, Math.round((30 * width) / height)) + 24)
+    return `/* How wide your logo is. The buttons beside it start from there. */\n${rule('body', [`--logo-room: ${room}px`])}${light ? `\n${rule('.logo', ['background: #14161cd9'])}` : ''}`
   }
 
   #nav(current: Slide): Element {
@@ -619,6 +639,17 @@ class Writer {
       PHONE_BASE,
       ...(both ? [rule('.on-wide', ['display: none !important']), rule('.on-phone', ['display: revert !important'])] : []),
       ...sample.phone,
+      ...(this.#blocks.has('logo') && this.#blocks.has('nav')
+        ? [
+            rule('.logo + .pages', [
+              'top: auto',
+              'bottom: calc(16px + env(safe-area-inset-bottom))',
+              'left: 50%',
+              'max-width: calc(100% - 24px)',
+              'translate: -50%',
+            ]),
+          ]
+        : []),
       ...(this.#blocks.has('photo') ? [rule('img.thing,\n.thing img', ['object-fit: cover'])] : []),
       ...this.#css.phone,
     ]

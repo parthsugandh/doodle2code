@@ -336,6 +336,7 @@
 
 /* Along the top, around your slides */
 .brand,
+.change-logo,
 .account,
 .share,
 .see-phone,
@@ -352,6 +353,154 @@
 .brand {
   left: 16px;
   padding: 0 18px;
+}
+
+/* How wide the logo is with its glass. Everything beside it starts from there. */
+.studio {
+  --brand: 162px;
+}
+
+@media (max-width: 859px) {
+  .studio {
+    --brand: 44px;
+  }
+}
+
+.studio.own-logo {
+  --logo-most: 180px;
+  --logo-wide: min(var(--logo-most), calc(30px * var(--logo-shape)));
+  --brand: max(44px, calc(var(--logo-wide) + 24px));
+}
+
+@media (max-width: 859px) {
+  .studio.own-logo {
+    --logo-most: 130px;
+  }
+}
+
+.studio .brand.own {
+  box-sizing: border-box;
+  justify-content: center;
+  width: var(--brand);
+  padding: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.studio .brand.own img {
+  width: var(--logo-wide);
+  height: 30px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.brand.own span {
+  overflow: hidden;
+  padding: 0 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A white logo would be lost on light glass. */
+.brand.on-dark {
+  background: #14161cd9;
+}
+
+.studio .brand.on-dark {
+  color: #fff;
+}
+
+.studio .change-logo {
+  left: calc(24px + var(--brand));
+  justify-content: center;
+  width: 44px;
+}
+
+/* On a phone your own buttons take the rest. A visitor does not have those. */
+@media (max-width: 599px) {
+  .studio.own-logo:not(.visit) {
+    --logo-most: 70px;
+  }
+
+  .studio .change-logo {
+    left: calc(20px + var(--brand));
+  }
+}
+
+.made-with {
+  position: sticky;
+  top: 100%; /* on a short page it still goes to the bottom of the screen */
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  background: #fff;
+  color: #5c5c57;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* On a phone the page buttons float down here. */
+@media (max-width: 599px) {
+  .studio:has(.web-pages) .made-with {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+.made-with img {
+  width: 16px;
+  height: 16px;
+}
+
+/* Paper for your logo */
+.logo-pad {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.logo-pad svg:not(.icon) {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.logo-pad > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--quiet);
+  pointer-events: none;
+}
+
+.studio .logo-pad button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.studio .use-logo {
+  width: 100%;
+  height: 46px;
+  margin-top: 14px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+}
+
+.studio .use-logo:disabled {
+  opacity: 0.4;
 }
 
 a.brand:active {
@@ -421,7 +570,8 @@ a.brand:active {
 }
 
 .share:active,
-.see-phone:active {
+.see-phone:active,
+.change-logo:active {
   scale: 0.9;
 }
 
@@ -550,6 +700,15 @@ a.brand:active {
   font-size: 16px;
   background: none;
   outline: none;
+}
+
+/* Things you can choose, with a drawing in front */
+.studio .icon-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink);
 }
 
 .studio .code-row {
@@ -844,14 +1003,14 @@ a.brand:active {
   --header-away: 0 -130px; /* its shadow too */
 }
 
-.studio :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
+.studio :is(.brand, .change-logo, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
   transition:
     translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.4s var(--spring),
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(.as-phone, :has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
+.studio[data-down]:not(.as-phone, :has(.circling, .popover, .lifting, .carried)) :is(.brand, .change-logo, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
@@ -871,7 +1030,7 @@ a.brand:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
+  .studio :is(.brand, .change-logo, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top) {
     transition: none;
   }
 }
@@ -2788,13 +2947,14 @@ a.brand:active {
 
 /* The web pages, while you look at the finished website */
 .web-pages {
+  --change-logo: 52px;
   position: absolute;
   top: 16px;
-  left: 190px; /* beside the logo */
+  left: calc(28px + var(--brand) + var(--change-logo)); /* beside the logo */
   z-index: 5;
   display: flex;
   box-sizing: border-box;
-  max-width: calc(100% - 458px);
+  max-width: calc(100% - 296px - var(--brand) - var(--change-logo));
   height: 44px;
   padding: 4px;
   overflow-x: auto;
@@ -2823,7 +2983,8 @@ a.brand:active {
 /* Someone who only looks has no buttons at the right. */
 @media (width >= 600px) {
   .visit .web-pages {
-    max-width: calc(100% - 206px);
+    --change-logo: 0px;
+    max-width: calc(100% - 44px - var(--brand));
   }
 }
 

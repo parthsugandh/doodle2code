@@ -1,6 +1,7 @@
 import { OLD_NAMES, PAGE_PARTS, type PagePart } from '../page/parts'
 import type { Design } from './designs'
 import type { Point } from '../shape/geometry'
+import type { OwnLogo } from './ownLogo'
 import { copyThing, createContent, placeOf, type Content, type Thing } from './things'
 
 /**
@@ -26,11 +27,13 @@ export type Site = {
   slides: Slide[]
   things: Thing[]
   hidePageButtons?: boolean // when you draw your own way from page to page
+  logo?: OwnLogo // on the finished website, instead of ours
 }
 
 /** Every picture of your own that the website shows. */
-export function picturesIn({ slides, things }: Site): Set<string> {
+export function picturesIn({ slides, things, logo }: Site): Set<string> {
   return new Set([
+    ...(logo ? [logo.file] : []),
     ...slides.flatMap((s) => [...Object.values(s.pictures ?? {}), ...(s.backdrop ? [s.backdrop] : [])]),
     ...things.flatMap((t) => (t.content?.type === 'picture' ? [t.content.file] : [])),
   ])
