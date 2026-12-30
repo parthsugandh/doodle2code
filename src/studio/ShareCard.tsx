@@ -32,7 +32,7 @@ export function ShareCard({ anchor, account, site, onCode, onClose }: Props) {
 
   if (naming && row && key !== undefined)
     return (
-      <Popover title="Short name" anchor={anchor} width={336} onClose={onClose}>
+      <Popover title="Short name" anchor={anchor} width={336} overWebsite onClose={onClose}>
         <NameForm
           now={row.short}
           start={row.short ?? suggestName(row.name)}
@@ -43,7 +43,7 @@ export function ShareCard({ anchor, account, site, onCode, onClose }: Props) {
     )
 
   return (
-    <Popover title="Share" anchor={anchor} width={336} onClose={onClose}>
+    <Popover title="Share" anchor={anchor} width={336} overWebsite onClose={onClose}>
       {account ? (
         <button
           type="button"

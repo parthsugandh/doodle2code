@@ -110,6 +110,12 @@ describe('a drawing that becomes 3D', () => {
     expect({ ...flatten(ball), solid: undefined }).toEqual({ ...flat, solid: undefined })
   })
 
+  it('looks as it did before when you go back to flat', () => {
+    const puffy = { ...draw(round(300, 300, 100)), look: 'puffy' as const }
+    const cube = solidify(solidify(puffy, 'ball'), 'cube')
+    expect({ ...flatten(cube), solid: undefined }).toEqual({ ...puffy, solid: undefined })
+  })
+
   it('keeps how you turned it and how it is used when it gets another shape', () => {
     const cube = solidify(draw(round(300, 300, 100)), 'cube')
     const turned = turnBy({ ...cube, kind: 'button', words: 'Go' }, 40, 10)

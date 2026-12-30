@@ -2912,6 +2912,7 @@ a.brand:active {
   min-width: 0;
   padding: 6px 16px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .popover-arrow {
@@ -2945,7 +2946,7 @@ a.brand:active {
   font-weight: 600;
 }
 
-.popover-action {
+.studio .popover-action {
   position: absolute;
   right: 0;
   min-width: 44px;

@@ -23,7 +23,7 @@ import type { Slide } from './site'
 import { isWeb } from './links'
 import { FeelPicker, LookPicker, MomentPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
-import { canWrap, solidFor, solidify, wrapWords } from './solids'
+import { canWrap, flatten, solidFor, solidify, wrapWords } from './solids'
 import { SolidPicker } from './SolidPicker'
 import { WrapPicker } from './WrapPicker'
 import { answers, colorAt, withTouch, type Moment } from './touch'
@@ -327,7 +327,28 @@ export function ThingMenu({ thing, places, settings, onSettings, onChange, onWri
       )}
 
       {panel?.name === 'solid' && (
-        <Popover title="3D" anchor={panel.anchor} corner={panel.corner} width={330} onClose={close}>
+        <Popover
+          title="3D"
+          anchor={panel.anchor}
+          corner={panel.corner}
+          width={330}
+          action={
+            solid && (
+              // For when you did not mean to make it 3D.
+              <button
+                type="button"
+                className="popover-action"
+                onClick={() => {
+                  onChange(flatten(thing))
+                  close()
+                }}
+              >
+                Back to flat
+              </button>
+            )
+          }
+          onClose={close}
+        >
           <SolidPicker thing={thing} onChange={onChange} />
         </Popover>
       )}

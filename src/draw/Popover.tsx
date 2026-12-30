@@ -7,6 +7,7 @@ type Props = {
   beside?: boolean // next to upright tools instead of above or below the button
   corner?: { left?: number; right?: number; below?: number } // up in a corner instead, clear of the keyboard and of what is below
   width: number
+  overWebsite?: boolean // the finished website under it still scrolls
   onBack?: () => void // a button to go back, in the top left corner
   action?: ReactNode // a button in the top right corner
   onClose: () => void
@@ -23,7 +24,7 @@ const SIDE = 96 // the room upright tools take up at the side of the screen
  * A small window that points at the button that opened it. Tap anywhere else to close it. One
  * opened from another window lies on top of that; there, the same button closes it again.
  */
-export function Popover({ title, anchor, beside, corner, width, onBack, action, onClose, children }: Props) {
+export function Popover({ title, anchor, beside, corner, width, overWebsite, onBack, action, onClose, children }: Props) {
   const own = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -53,6 +54,21 @@ export function Popover({ title, anchor, beside, corner, width, onBack, action, 
     }
   }, [onClose])
 
+  // Without a backdrop the website can scroll. A tap on it only closes the window, so it never opens a link too.
+  useEffect(() => {
+    if (!overWebsite) return
+    const closeOnTapOutside = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || event.target.closest('.popover, [aria-expanded="true"]')) return
+      if (event.target.closest('.page-scroll')) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      onClose()
+    }
+    document.addEventListener('click', closeOnTapOutside, { capture: true })
+    return () => document.removeEventListener('click', closeOnTapOutside, { capture: true })
+  }, [overWebsite, onClose])
+
   // Closing waits for the end of the tap. Any sooner, and the same tap would also land on
   // what is under the window, and let go of what you had chosen there.
   const down = useRef<[x: number, y: number]>([0, 0])
@@ -80,16 +96,18 @@ export function Popover({ title, anchor, beside, corner, width, onBack, action, 
 
   return (
     <>
-      <div
-        className="popover-backdrop"
-        onClick={onClose}
-        onPointerDown={(event) => (down.current = [event.clientX, event.clientY])}
-        // A swipe or a stroke never becomes a click.
-        onPointerUp={(event) => {
-          if (Math.hypot(event.clientX - down.current[0], event.clientY - down.current[1]) > SLOP) onClose()
-        }}
-        onPointerCancel={onClose}
-      />
+      {!overWebsite && (
+        <div
+          className="popover-backdrop"
+          onClick={onClose}
+          onPointerDown={(event) => (down.current = [event.clientX, event.clientY])}
+          // A swipe or a stroke never becomes a click.
+          onPointerUp={(event) => {
+            if (Math.hypot(event.clientX - down.current[0], event.clientY - down.current[1]) > SLOP) onClose()
+          }}
+          onPointerCancel={onClose}
+        />
+      )}
       <div ref={own} className="popover" role="dialog" aria-label={title} style={{ width, ...place }}>
         {!beside && !corner && !sheet && (
           <span

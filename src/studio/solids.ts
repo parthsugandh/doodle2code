@@ -24,6 +24,7 @@ export type Solid = {
   shape: SolidShape
   turn: Turn
   deep?: number // half of how thick it is, when you chose that
+  wasPuffy?: boolean // it looked like that before it was in 3D, so it does again when it is flat
   wrap?: Wrap // its words bend with it, instead of lying flat on the front
 }
 
@@ -109,16 +110,19 @@ function pointsUp(path: string) {
 /** Gives a thing sides, or other ones. It stays where it is, and keeps its colors, words and link. */
 export function solidify(thing: Thing, shape: SolidShape): Thing {
   const { solid } = thing
+  const wasPuffy = solid ? solid.wasPuffy : thing.look === 'puffy'
   const unturned = !solid || String(solid.turn) === String(TURNS[solid.shape])
   return {
     ...thing,
     look: !solid && thing.look === 'flat' ? 'puffy' : thing.look,
-    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn, ...(solid?.wrap && { wrap: solid.wrap }) },
+    solid: { shape, turn: unturned ? TURNS[shape] : solid.turn, ...(wasPuffy && { wasPuffy }), ...(solid?.wrap && { wrap: solid.wrap }) },
   }
 }
 
+/** Takes the sides away again. A thing that was flat before looks as it did then. */
 export function flatten(thing: Thing): Thing {
-  return { ...thing, solid: undefined, look: thing.solid && thing.look === 'puffy' ? 'flat' : thing.look }
+  const { solid, look } = thing
+  return { ...thing, solid: undefined, look: solid && !solid.wasPuffy && look === 'puffy' ? 'flat' : look }
 }
 
 export function withSolid(thing: Thing, part: Partial<Solid>): Thing {

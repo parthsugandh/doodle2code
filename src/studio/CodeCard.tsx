@@ -68,7 +68,7 @@ export function CodeCard({ anchor, site, name, onBack, onClose }: Props) {
   }
 
   return (
-    <Popover title="Your code" anchor={anchor} width={Math.min(720, innerWidth - 32)} onBack={onBack} onClose={onClose}>
+    <Popover title="Your code" anchor={anchor} width={Math.min(720, innerWidth - 32)} overWebsite onBack={onBack} onClose={onClose}>
       <div className="code">
         <div className="code-files" role="group" aria-label="Files">
           {code?.files.map(({ name: title }, i) => (

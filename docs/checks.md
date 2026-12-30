@@ -139,6 +139,8 @@ once it is live:
 - [ ] Share shows a picture of the first slide on an iPad, with the right fonts, photos and 3D shapes
 - [ ] WhatsApp shows the name and the picture when you send the link
 - [ ] After a change to the first slide, opening Share renews the picture
+- [ ] The website scrolls while Share is open, and a tap on it only closes Share
+- [ ] Back to flat, at the top of the 3D window, brings back what you had before you tapped 3D
 
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
