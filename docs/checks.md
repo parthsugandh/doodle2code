@@ -182,3 +182,4 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Color, Copy, Front, Delete, turning, making bigger and pinching all work with the Pencil and with a finger
 - [ ] Undo brings back what was there before, and tapping reshaped sample words offers Back to words
 - [ ] It looks the same in See website, on a phone, behind a shared link and in the code you download
+- [ ] Open your second slide and tap See website: the buttons at the top are there right away

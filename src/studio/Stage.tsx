@@ -51,6 +51,7 @@ export function Stage({ circling, dotted, others, onStart, onCircle, children }:
       // A tap on a slide in the row above still opens that slide.
       const isTap = sizeOf(circle) < TAP
       if (isTap) tapped.current = { x: circle[0][0], y: circle[0][1], time: performance.now() }
+      if (!circling) return onCircle([])
       const tile = isTap && document.elementFromPoint(...circle[0])?.closest<HTMLElement>('.slides button')
       if (tile) tile.click()
       if (dotted && !tile) circled.current = performance.now()
@@ -82,9 +83,10 @@ export function Stage({ circling, dotted, others, onStart, onCircle, children }:
       ref={layer}
       className={circling ? 'stage circling' : 'stage'}
       onPointerDownCapture={circling ? down : undefined}
-      onPointerMove={circling ? events.onPointerMove : undefined}
-      onPointerUp={circling ? events.onPointerUp : undefined}
-      onPointerCancel={circling ? events.onPointerCancel : undefined}
+      // These stay on: a circle you are still drawing has to end, also when the screen changed meanwhile.
+      onPointerMove={events.onPointerMove}
+      onPointerUp={events.onPointerUp}
+      onPointerCancel={events.onPointerCancel}
       onClickCapture={click}
     >
       {children}

@@ -82,6 +82,7 @@ const Reshape = lazy(() => import('./Reshape').then((all) => ({ default: all.Res
 const TAP = 8 // page units; a mark smaller than this is a tap
 const NUDGE = 48 // page units
 const HALF = 110 // page units; about half as wide as a new button
+const JUMP = 500 // ms in which See website can still jump to your slide
 const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
 
 const HERE = 'here' // the website on screen, when your account does not have it yet
@@ -170,12 +171,18 @@ export function Studio({ opened }: { opened: Opened }) {
   const { gliding } = glide
   const hovers = useNear(scroller, settings.inSight)
   const [desk, setDesk] = useState('') // the slide the wall around it was made for
+  // See website opens at the slide you were on. That jump is not you scrolling.
+  const switched = useRef(-Infinity)
+  useLayoutEffect(() => {
+    switched.current = performance.now()
+    scroller.current!.closest('.studio')!.removeAttribute('data-down')
+  }, [trying])
   // The header makes room while you scroll down. Straight on the page, so scrolling never waits for React.
   useEffect(() => {
     const page = scroller.current!
     const isDown = wayDown()
     const look = () => {
-      const down = isDown(page.scrollTop, page.scrollHeight - page.clientHeight, gliding.current)
+      const down = isDown(page.scrollTop, page.scrollHeight - page.clientHeight, gliding.current || performance.now() - switched.current < JUMP)
       page.closest('.studio')!.toggleAttribute('data-down', down)
     }
     page.addEventListener('scroll', look, { passive: true })
