@@ -133,11 +133,10 @@ website, slide by slide: every template, look, motion and 3D shape, on a laptop,
 - [ ] The keyboard does not cover the box on a phone and an iPad
 - [ ] Turning the link off closes both links
 
-**The picture in a chat is built**, and is waiting for a test. A preview is behind a login, so chat apps can only show it
-once it is live:
+**The picture in a chat is live:**
 
 - [ ] Share shows a picture of the first slide on an iPad, with the right fonts, photos and 3D shapes
-- [ ] WhatsApp shows the name and the picture when you send the link
+- [x] WhatsApp shows the name and the picture when you send the link
 - [ ] After a change to the first slide, opening Share renews the picture
 - [ ] The website scrolls while Share is open, and a tap on it only closes Share
 - [ ] Back to flat, at the top of the 3D window, brings back what you had before you tapped 3D
