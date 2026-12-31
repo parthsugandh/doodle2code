@@ -676,7 +676,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   function startDrawing() {
-    if (!draws && tool !== 'reshape') change({ draws: true }) // only a Pencil can do this, so there is one
+    if (!draws) change({ draws: true }) // only a Pencil can do this, so there is one
     setWelcomed(true)
     clearTimeout(timer.current)
     setDrawing(true)
@@ -833,7 +833,7 @@ export function Studio({ opened }: { opened: Opened }) {
       <Stage
         circling={(circling || tool === 'reshape') && !trying && !opening}
         dotted={!circling}
-        others={circling ? [] : draws ? ['mouse'] : ['mouse', 'touch']}
+        others={circling ? [] : ['mouse']}
         onStart={startDrawing} onCircle={finishCircle}
       >
         <main ref={scroller} className="page-scroll">

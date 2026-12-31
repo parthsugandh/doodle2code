@@ -4027,13 +4027,13 @@ a.menu-row {
 /* Without a Pencil: things to add, instead of tools to draw with */
 .palette-tools.few {
   gap: 4px;
-  width: min(550px, 100vw - 24px);
+  width: min(484px, 100vw - 24px);
   padding: 0 14px;
 }
 
 .palette-tools.upright.few {
   width: 76px;
-  height: min(530px, 100dvh - 108px);
+  height: min(472px, 100dvh - 108px);
   padding: 18px 0 14px;
 }
 

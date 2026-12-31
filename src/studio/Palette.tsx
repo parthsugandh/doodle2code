@@ -10,7 +10,6 @@ import {
   PencilTool,
   PictureIcon,
   RedoIcon,
-  ReshapeIcon,
   ReshapeTool,
   ShapesIcon,
   ShrinkIcon,
@@ -130,12 +129,6 @@ export function Palette(props: Props) {
                 <button type="button" onClick={(event) => props.onLogo!(event.currentTarget.getBoundingClientRect())}>
                   <LogoIcon />
                   Logo
-                </button>
-              )}
-              {!isNarrow() && (
-                <button type="button" aria-pressed={tool === 'reshape'} onClick={() => onTool(tool === 'reshape' ? 'pencil' : 'reshape')}>
-                  <ReshapeIcon />
-                  Reshape
                 </button>
               )}
             </div>

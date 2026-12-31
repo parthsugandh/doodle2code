@@ -183,3 +183,6 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Undo brings back what was there before, and tapping reshaped sample words offers Back to words
 - [ ] It looks the same in See website, on a phone, behind a shared link and in the code you download
 - [ ] Open your second slide and tap See website: the buttons at the top are there right away
+- [ ] In Logo, open a photo with many colors and choose Sharp SVG: it is drawn once, and stays
+- [ ] A logo with a soft shadow has clean edges as an SVG
+- [ ] On a laptop, tap Draw, pick the striped tool and drag a circle with the mouse

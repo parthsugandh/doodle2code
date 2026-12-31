@@ -53,9 +53,9 @@ export type Screen = Size
 export function sizeAt(spot: Spot, screen: Screen, carried: boolean, few = false): Size {
   if (isCorner(spot)) return { width: THICK, height: THICK }
   if (isUpright(spot)) {
-    return { width: THICK, height: carried ? PILL : Math.min(few ? 530 : 680, screen.height - HEADER - 32) }
+    return { width: THICK, height: carried ? PILL : Math.min(few ? 472 : 680, screen.height - HEADER - 32) }
   }
-  return { width: carried ? PILL : Math.min(few ? 550 : 876, screen.width - 24), height: THICK }
+  return { width: carried ? PILL : Math.min(few ? 484 : 876, screen.width - 24), height: THICK }
 }
 
 /** Where the middle of the tools rests. */
