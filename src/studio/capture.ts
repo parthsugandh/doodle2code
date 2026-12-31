@@ -1,5 +1,6 @@
 import type { Point } from '../shape/geometry'
-import type { Answer, Ask, Detail } from '../shape/shapes.worker'
+import { ask, SIZES } from '../shape/ask'
+import type { Answer, Detail } from '../shape/shapes.worker'
 import { loosen } from '../shape/pieces'
 import type { Pixels } from '../shape/trace'
 import { moveShape, newId, readPath, type Box, type Paint, type Shape } from '../shape/vector'
@@ -16,9 +17,7 @@ type Layer = Shape[] | Source
 
 const LARGE = 1400 // px, for a logo
 const BLOWN = 4 // a small picture is made this much larger at most
-const SIZES: Record<Detail, number> = { simple: 700, medium: 900, fine: 1100 } // px, for a photo
 const MORE = 40 // units around a thing, for what sticks out of it such as the tail of a letter
-const PATIENCE = 14_000 // ms
 
 type Place = { left: number; top: number; zoom: number } // of the slide on the screen
 
@@ -326,17 +325,3 @@ function pixelsOf({ image, from, crisp }: Source, by: number): Pixels {
   if (crisp) for (let at = 3; at < data.length; at += 4) data[at] = (data[at] - 110) * 3
   return { data, width, height }
 }
-
-function ask(question: Ask): Promise<Answer> {
-  const worker = new Worker(new URL('../shape/shapes.worker.ts', import.meta.url), { type: 'module' })
-  return new Promise<Answer>((done, fail) => {
-    worker.onmessage = ({ data }: MessageEvent<Answer>) => {
-      if (data && data.shapes.length === 0) fail(new Error('There is nothing on this picture'))
-      else done(data)
-    }
-    worker.onerror = () => fail(new Error('Could not trace this picture'))
-    setTimeout(() => fail(new Error('This takes too long')), PATIENCE)
-    worker.postMessage(question, [...new Set([question.large?.data.buffer, question.small.data.buffer])].filter((one) => one !== undefined))
-  }).finally(() => worker.terminate())
-}
-

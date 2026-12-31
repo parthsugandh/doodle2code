@@ -61,14 +61,32 @@ describe('trace', () => {
     expect(count(cut!, /<path/g)).toBe(1)
   })
 
+  it('keeps cream apart from the white next to it', () => {
+    const { cut } = drawn(picture(200, (x, y) => (Math.hypot(x - 100, y - 100) < 50 ? [255, 243, 226] : Math.hypot(x - 100, y - 100) < 70 ? BLUE : WHITE)))
+    expect(count(cut!, /<path/g)).toBe(2)
+  })
+
+  it('leaves no crumbs of a soft shadow', () => {
+    let seed = 1
+    const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 12 - 6
+    const size = 300
+    const data = new Uint8ClampedArray(size * size * 4)
+    for (let i = 0; i < size * size; i++) {
+      const [x, y, off] = [i % size, Math.floor(i / size), noise()]
+      const shadow = 255 - 110 * Math.exp(-(Math.max(0, Math.hypot(x - 150, y - 165) - 90) ** 2) / 400) + off
+      const ball = [230 + off, 140 + off, 20 + off, 255]
+      data.set(Math.hypot(x - 150, y - 150) < 90 ? ball : [shadow, shadow, shadow, 255], i * 4)
+    }
+    expect(count(drawn({ data, width: size, height: size }).whole, /M/g)).toBeLessThan(15) // it was 81 before
+  })
+
   it('says when there is nothing on it', () => {
     expect(() => drawn(picture(40, () => [0, 0, 0, 0]))).toThrow()
   })
 
-  it('does not draw a photo, unless you ask for it', () => {
+  it('does not draw a photo', () => {
     const wave = (n: number) => 127 + 127 * Math.sin(n)
     const photo = () => picture(90, (x, y) => [wave(x / 5 + y / 9), wave(y / 4 - x / 11), wave((x * y) / 160)])
     expect(trace(photo())).toBe('photo')
-    expect(trace(photo(), true)).toHaveProperty('whole')
   })
 })

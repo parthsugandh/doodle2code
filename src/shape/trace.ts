@@ -27,19 +27,24 @@ type Slope = { from: Point; to: Point; stops: { at: number; color: Color }[] }
 const CLEAR = 0 // the first area is where there is nothing
 const STEP = 9 // from 0 to 255: a larger step between two pixels is an edge
 const SAME = 36 // colors closer than this are one color
+const CREAM = 16 // but two large areas may be this close, like cream next to white
+const LARGE = 0.003 // of the picture
+const SOFT = 0.45 // an edge with less of a step than this share of the two colors is no edge
 const FAR = 50 // a pixel further than this from every mix of colors is a thin line
 const ELSEWHERE = 22 // how much better a color from further away has to fit
 const MOST = 24 // areas; more is a photo
 
-/** A photo has far too many colors to be drawn with shapes. It takes long and looks bad, so that only happens when you ask for it `anyway`. */
-export function trace({ data, width, height, blown = 1 }: Pixels, anyway = false): Traced | 'photo' {
+/** A photo has far too many colors to be drawn this way. */
+export function trace({ data, width, height, blown = 1 }: Pixels): Traced | 'photo' {
   const wide = Math.max(1, Math.round(blown))
   let colors = soften(new Float32Array(data), data, width, height)
   for (let i = 1; i < wide; i++) colors = soften(colors, data, width, height)
   const { of, areas, busy } = findAreas(colors, data, width, height, wide)
-  if (busy && !anyway) return 'photo'
+  if (busy) return 'photo'
   const edges = settleEdges(colors, data, of, areas, width, height, 10 * wide)
   const small = Math.max(6, Math.round((width * height) / 60_000)) * (2 * wide - 1)
+  dropSpecks(edges, width, height, small)
+  dropShadows(edges, colors, areas, width, height, 2 * wide)
   dropSpecks(edges, width, height, small)
 
   const back = backOf(edges.of, areas, width, height)
@@ -163,8 +168,11 @@ function findAreas(colors: Float32Array, data: Uint8ClampedArray, width: number,
   found.sort((a, b) => b.area.size - a.area.size)
   const areas = [nothing]
   let left = 0
+  const large = (area: Area) => area.size > count * LARGE
+  const limit = (a: Area, b: Area) => (large(a) && large(b) ? CREAM : SAME)
   for (const { area, pixels } of found) {
-    let same = areas.findIndex((a, i) => i !== CLEAR && !a.slope && !area.slope && apart(a.color, area.color) < SAME)
+    const closest = area.slope ? -1 : nearest(area.color, areas, (a) => !a.slope)
+    let same = closest > CLEAR && apart(areas[closest].color, area.color) < limit(areas[closest], area) ? closest : -1
     if (same < 0 && areas.length > MOST) {
       left += area.size
       same = nearest(area.color, areas)
@@ -418,6 +426,65 @@ function dropSpecks({ of, share }: Mix, width: number, height: number, small: nu
   }
 }
 
+/** A shadow or a glow fades out, so it has no outline. It would only leave crumbs around the logo. */
+function dropShadows({ of, share }: Mix, colors: Float32Array, areas: Area[], width: number, height: number, reach: number) {
+  const count = width * height
+  const seen = new Uint8Array(count)
+  const queue = new Int32Array(count)
+  for (let start = 0; start < count; start++) {
+    if (seen[start]) continue
+    const mine = of[start]
+    let end = 1
+    queue[0] = start
+    seen[start] = 1
+    const beside = new Map<number, { all: number; soft: number }>()
+    for (let next = 0; next < end; next++) {
+      const at = queue[next]
+      const [x, y] = [at % width, Math.floor(at / width)]
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        if (x + dx < 0 || y + dy < 0 || x + dx >= width || y + dy >= height) continue
+        const near = at + dy * width + dx
+        if (of[near] === mine) {
+          if (!seen[near]) {
+            seen[near] = 1
+            queue[end++] = near
+          }
+          continue
+        }
+        const side = beside.get(of[near]) ?? { all: 0, soft: 0 }
+        beside.set(of[near], side)
+        side.all += 1
+        if (mine === CLEAR || of[near] === CLEAR) continue
+        // The largest step there is in a few pixels, from inside this one to inside the other.
+        const [inside, outside] = [walk(at, -dx, -dy, mine), walk(near, dx, dy, of[near])]
+        const most = Math.max(...inside.flatMap((a) => outside.map((b) => away(a, b))))
+        if (most < SOFT * apart(colorAt(areas[mine], x, y), colorAt(areas[of[near]], x + dx, y + dy))) side.soft += 1
+      }
+    }
+    if (end > count * LARGE * 4) continue
+    const border = [...beside.values()].reduce((sum, { all }) => sum + all, 0)
+    const [into, { soft }] = [...beside].reduce((a, b) => (b[1].soft > a[1].soft ? b : a), [-1, { all: 0, soft: 0 }])
+    if (into < 0 || soft < border * 0.25) continue
+    for (let i = 0; i < end; i++) {
+      of[queue[i]] = into
+      share[queue[i]] = 1
+    }
+  }
+
+  function walk(from: number, dx: number, dy: number, area: number) {
+    const spots = [from]
+    for (let k = 1; k <= reach; k++) {
+      const [x, y] = [(from % width) + dx * k, Math.floor(from / width) + dy * k]
+      if (x < 0 || y < 0 || x >= width || y >= height || of[y * width + x] !== area) break
+      spots.push(y * width + x)
+    }
+    return spots
+  }
+  function away(a: number, b: number) {
+    return Math.hypot(colors[a * 4] - colors[b * 4], colors[a * 4 + 1] - colors[b * 4 + 1], colors[a * 4 + 2] - colors[b * 4 + 2])
+  }
+}
+
 /** The area that lies all around the logo, such as white paper. */
 function backOf(of: Int16Array, areas: Area[], width: number, height: number) {
   const sides = new Map<number, number>()
@@ -605,11 +672,11 @@ function between(colors: Float32Array, a: number, b: number) {
   return most
 }
 
-/** The area with the color closest to this one. Never the one where there is nothing. */
-function nearest(color: Color, areas: Area[]) {
+/** The area with the color closest to this one, of those that `may`. Never the one where there is nothing. */
+function nearest(color: Color, areas: Area[], may: (area: Area) => boolean = () => true) {
   let best = -1
   areas.forEach((area, i) => {
-    if (i !== CLEAR && (best < 0 || apart(color, area.color) < apart(color, areas[best].color))) best = i
+    if (i !== CLEAR && may(area) && (best < 0 || apart(color, area.color) < apart(color, areas[best].color))) best = i
   })
   return best
 }

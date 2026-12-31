@@ -1,8 +1,8 @@
+import { ask, SIZES } from '../shape/ask'
 import type { Pixels, Traced } from '../shape/trace'
+import { writeSvg } from '../shape/vector'
 
 const LARGEST = 1400 // px; more only makes it slower
-const SMALLER = 300 // px, for a photo that would take too long
-const PATIENCE = 3000 // ms
 const BLOWN = 4 // a small picture is made this much larger at most
 const LOOK = 320 // px, to find where on the picture the logo is
 const OTHER = 40 // from 0 to 255; how different something is from what lies around it
@@ -10,7 +10,7 @@ const ROOM = 0.04 // left around the logo, as a share of its size
 
 /**
  * Draws a picture of a logo again as shapes, so that it stays sharp at any size. Fails if it is not a picture.
- * A photo is only drawn when you ask for it `anyway`.
+ * A photo has far too many colors for that. It is only drawn when you ask for it `anyway`, with many flat shapes.
  */
 export async function toSvg(from: Blob, anyway = false): Promise<Traced | 'photo'> {
   const address = URL.createObjectURL(from)
@@ -20,13 +20,16 @@ export async function toSvg(from: Blob, anyway = false): Promise<Traced | 'photo
     await image.decode()
     const [width, height] = [image.naturalWidth || 600, image.naturalHeight || 600]
     const cut = whereIsIt(image, width, height)
-    const draw = (largest: number, patience?: number) => {
+    const pixels = (largest: number): Pixels => {
       const blown = Math.min(BLOWN, largest / Math.max(cut.width, cut.height))
       const [across, down] = [cut.width, cut.height].map((side) => Math.max(1, Math.round(side * blown)))
-      const { data } = pixelsOf(image, cut, across, down)
-      return inWorker({ data, width: across, height: down, blown }, anyway, patience)
+      return { data: pixelsOf(image, cut, across, down).data, width: across, height: down, blown }
     }
-    return (anyway && (await draw(LARGEST, PATIENCE).catch(() => null))) || (await draw(anyway ? SMALLER : LARGEST))
+    if (!anyway) return await inWorker(pixels(LARGEST))
+    const draw = (detail: keyof typeof SIZES) => ask({ large: null, small: pixels(SIZES[detail]), detail })
+    const drawn = await draw('medium').catch(() => draw('simple')) // an older iPad may need too long
+    const { shapes, width: across, height: down } = drawn!
+    return { whole: writeSvg(shapes, { left: 0, top: 0, width: across, height: down }), left: 0, top: 0, cut: null, paper: false }
   } finally {
     URL.revokeObjectURL(address)
   }
@@ -75,13 +78,11 @@ export function around(data: Uint8ClampedArray, w: number, h: number, scale: num
   }
 }
 
-/** Fails when it takes longer than `patience`. */
-function inWorker(pixels: Pixels, anyway: boolean, patience?: number): Promise<Traced | 'photo'> {
+function inWorker(pixels: Pixels): Promise<Traced | 'photo'> {
   const worker = new Worker(new URL('../shape/trace.worker.ts', import.meta.url), { type: 'module' })
   return new Promise<Traced | 'photo'>((done, fail) => {
     worker.onmessage = ({ data }: MessageEvent<Traced | 'photo' | null>) => (data ? done(data) : fail(new Error('There is nothing on this picture')))
     worker.onerror = () => fail(new Error('Could not trace this picture'))
-    if (patience) setTimeout(() => fail(new Error('This takes too long')), patience)
-    worker.postMessage({ pixels, anyway }, [pixels.data.buffer])
+    worker.postMessage(pixels, [pixels.data.buffer])
   }).finally(() => worker.terminate())
 }

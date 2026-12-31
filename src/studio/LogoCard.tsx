@@ -232,26 +232,27 @@ type PictureProps = { from: File; name: string; busy: boolean; onUse: (cut: CutL
 
 /** A picture you picked: drawn again as an SVG, or as it is. You use the one you see. */
 function FromPicture({ from, name, busy, onUse }: PictureProps) {
-  const [traced, setTraced] = useState<Traced | 'photo' | null>() // null when there is nothing to draw again
+  const [traced, setTraced] = useState<Traced | null>() // null when there is nothing to draw again
+  const [photo, setPhoto] = useState(false) // stays so, also once it is drawn
   const [open, setOpen] = useState(false) // whether you see through what lies around the logo
   const [chosen, choose] = useState<keyof typeof FORMS>()
 
-  const anyway = traced === 'photo' && chosen === 'svg'
+  const anyway = photo && (chosen === 'svg' || !!traced) // once drawn, going back and forth starts nothing
   useEffect(() => {
     let here = true
     toSvg(from, anyway).then(
       (found) => {
         if (!here) return
+        if (found === 'photo') return setPhoto(true)
         setTraced(found)
-        if (found !== 'photo') setOpen(found.paper)
+        setOpen(found.paper)
       },
       () => here && setTraced(null),
     )
     return () => void (here = false)
   }, [from, anyway])
 
-  const done = traced === 'photo' ? undefined : traced
-  const svg = done && ((open && done.cut) || done.whole)
+  const svg = traced && ((open && traced.cut) || traced.whole)
   const file = useMemo(() => (svg ? new Blob([svg], { type: 'image/svg+xml' }) : null), [svg])
   const [drawn, same] = [useCut(file), useCut(from)]
 
@@ -264,7 +265,7 @@ function FromPicture({ from, name, busy, onUse }: PictureProps) {
   }
   const cannot = traced === null || drawn?.logo === null
   // A photo has too many colors to look good as an SVG.
-  const form = cannot ? 'same' : (chosen ?? (traced === 'photo' ? 'same' : 'svg'))
+  const form = cannot ? 'same' : (chosen ?? (photo ? 'same' : 'svg'))
   const ready = form === 'svg' ? drawn : same
   return (
     <>
@@ -272,7 +273,7 @@ function FromPicture({ from, name, busy, onUse }: PictureProps) {
         {ready ? <img src={ready.address} alt={FORMS[form]} /> : <p role="status">{form === 'svg' ? 'Drawing it again as shapes…' : 'Opening your picture…'}</p>}
       </div>
       {!cannot && <Segments label="Use it as" options={FORMS} value={form} onChange={choose} />}
-      {form === 'svg' && done?.cut && (
+      {form === 'svg' && traced?.cut && (
         <button type="button" className="menu-row" role="switch" aria-checked={open} onClick={() => setOpen(!open)}>
           See-through background
           <span className="switch" />
