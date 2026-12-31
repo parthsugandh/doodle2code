@@ -163,26 +163,27 @@ export const EraserTool = () => (
     <path d="M6 44h28v2H6z" fill="#fff" opacity="0.35" />
   </svg>
 )
-/** The nib of a fountain pen: this one does not draw, it bends what is there. */
+const CONE = 'M20 3q1.100 0 1.600 1.500L31 38q-11 4-22 0L18.400 4.500Q18.900 3 20 3z'
+/** A striped cone without a tip: this one does not draw, it picks what you put a circle around. */
 export const ReshapeTool = () => (
   <svg className="tool-art" viewBox="0 0 40 96" aria-hidden="true">
     <defs>
-      <linearGradient id="nib">
-        <stop offset="0" stopColor="#8d93a3" />
-        <stop offset="0.36" stopColor="#fbfcff" />
-        <stop offset="1" stopColor="#8a90a1" />
+      <linearGradient id="stripes" gradientUnits="userSpaceOnUse" x1="20" y1="4" x2="22.400" y2="8.300" spreadMethod="repeat">
+        <stop offset="0.5" stopColor="#c9cdd8" />
+        <stop offset="0.56" stopColor="#3a3f4d" />
+        <stop offset="0.94" stopColor="#3a3f4d" />
+        <stop offset="1" stopColor="#c9cdd8" />
       </linearGradient>
-      <linearGradient id="holder">
-        <stop offset="0" stopColor="#0a1f9e" />
-        <stop offset="0.32" stopColor="#5a7bff" />
-        <stop offset="1" stopColor="#08187c" />
+      <linearGradient id="round">
+        <stop offset="0" stopColor="#000" stopOpacity="0.34" />
+        <stop offset="0.33" stopColor="#fff" stopOpacity="0.34" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.38" />
       </linearGradient>
     </defs>
-    <path d="M20 2c2.600 12.500 11 19 11 31.500L27 45H13L9 33.500C9 21 17.400 14.500 20 2z" fill="url(#nib)" />
-    <path d="M20 6v20" fill="none" stroke="#3a3f4d" strokeWidth="1.300" strokeLinecap="round" />
-    <circle cx="20" cy="29" r="3.200" fill="#3a3f4d" />
-    <path d="M9 43h22v53H9z" fill="url(#holder)" />
-    <path d="M13 51h14" fill="none" stroke="#fff" strokeWidth="2.400" strokeLinecap="round" strokeDasharray="0.010 4.660" />
+    <path d="M9 37.500q11 4 22 0V96H9z" fill="#3a3f4d" />
+    <path d="M9 37.500q11 4 22 0V96H9z" fill="url(#round)" />
+    <path d={CONE} fill="url(#stripes)" />
+    <path d={CONE} fill="url(#round)" />
   </svg>
 )
 export const ShareIcon = () => <Icon><path d="M12 14.500V3.500M8 7.300l4-4 4 4M7.500 11H5.500v9.500h13V11h-2" /></Icon>

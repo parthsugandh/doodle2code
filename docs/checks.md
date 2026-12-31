@@ -176,7 +176,7 @@ to the login page until you are logged in (the small script at the top of both).
 
 **Reshape is built.** Try it on an iPad:
 
-- [ ] Hold the fountain pen next to the eraser and circle a heading: the line is dotted. Pull a point of a letter, then Done
+- [ ] Pick the striped tool next to the eraser and circle a heading: the line is dotted. Pull a point of a letter, then Done
 - [ ] Circle a drawing of your own, a picture and a part of a photo. Simple, Medium and Fine change how many shapes you get
 - [ ] Circle an empty spot of a template: its background opens as shapes
 - [ ] Color, Copy, Front, Delete, turning, making bigger and pinching all work with the Pencil and with a finger
