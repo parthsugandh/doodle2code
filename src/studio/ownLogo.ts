@@ -107,7 +107,7 @@ export function offSheet(site: Site): Site {
   return things.length === site.things.length ? site : { ...site, things }
 }
 
-const ROOM = { width: 560, height: 330 } // page units that your logo gets on the sheet
+const ROOM = { width: 680, height: 440 } // page units that your logo gets on the sheet
 
 /** The parts your logo was made of, large and in the middle of the sheet. Without parts it is a picture. */
 export function onSheet({ file, width, height, drawn }: OwnLogo): Thing[] {

@@ -89,4 +89,12 @@ describe('trace', () => {
     const photo = () => picture(90, (x, y) => [wave(x / 5 + y / 9), wave(y / 4 - x / 11), wave((x * y) / 160)])
     expect(trace(photo())).toBe('photo')
   })
+
+  it('does not draw a photo that is cut out either', () => {
+    // Small patches of all kinds of colors, with nothing or paper around them.
+    const patch = (x: number, y: number): Color => [(Math.floor(x / 9) * 83) % 256, (Math.floor(y / 9) * 61) % 256, (Math.floor((x + y) / 18) * 97) % 256]
+    const inside = (x: number, y: number) => Math.hypot(x - 100, y - 100) < 50
+    expect(trace(picture(200, (x, y) => (inside(x, y) ? patch(x, y) : WHITE)))).toBe('photo')
+    expect(trace(picture(200, (x, y) => (inside(x, y) ? patch(x, y) : [0, 0, 0, 0])))).toBe('photo')
+  })
 })

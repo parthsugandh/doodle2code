@@ -33,6 +33,7 @@ const SOFT = 0.45 // an edge with less of a step than this share of the two colo
 const FAR = 50 // a pixel further than this from every mix of colors is a thin line
 const ELSEWHERE = 22 // how much better a color from further away has to fit
 const MOST = 24 // areas; more is a photo
+const MANY = 18 // areas; a logo hardly ever has this many
 
 /** A photo has far too many colors to be drawn this way. */
 export function trace({ data, width, height, blown = 1 }: Pixels): Traced | 'photo' {
@@ -187,7 +188,10 @@ function findAreas(colors: Float32Array, data: Uint8ClampedArray, width: number,
     for (const at of pixels) of[at] = same
   }
   const edges = of.reduce((sum, area) => sum + (area < 0 ? 1 : 0), 0)
-  return { of, areas, busy: left > count * 0.02 || edges > count * 0.45 }
+  // Around a photo that is cut out there can be a lot of nothing or paper, and that says nothing about the photo.
+  const rest = count - areas.reduce((sum, area) => Math.max(sum, area.size), 0)
+  const cutOut = areas.length > MANY && edges > rest * 0.3
+  return { of, areas, busy: left > count * 0.02 || edges > count * 0.45 || cutOut }
 }
 
 /** The color of an area or, when it slowly changes, how it goes from one side to the other. */

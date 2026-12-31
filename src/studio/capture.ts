@@ -17,6 +17,7 @@ type Layer = Shape[] | Source
 
 const LARGE = 1400 // px, for a logo
 const BLOWN = 4 // a small picture is made this much larger at most
+const MANY = 4000 // outlines; a photo as an SVG has more, and then you cannot pull at any of them
 const MORE = 40 // units around a thing, for what sticks out of it such as the tail of a letter
 
 type Place = { left: number; top: number; zoom: number } // of the slide on the screen
@@ -248,12 +249,14 @@ const KNOWN = new Set(['svg', 'g', 'defs', 'style', 'title', 'desc', 'metadata',
 const MARKS = /^(id|class|style|d|points|transform|gradient(units|transform)|offset|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|fx|fy|width|height|viewbox|preserveaspectratio|href|opacity|display|visibility|(fill|stroke|stop)(-\w+)*)$/i
 
 /**
- * The shapes in an SVG file, in its own pixels. Null when it holds more than shapes, such as words or a picture.
+ * The shapes in an SVG file, in its own pixels. Null when it holds more than shapes, such as words or a picture, or far too many.
  * Only parts that draw something are taken over, because a file from elsewhere can also hold a script.
  */
 async function fromFile(text: string, size: Box): Promise<Shape[] | null> {
   const file = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement
   if (file.localName !== 'svg') return null
+  const outlines = Array.from(file.querySelectorAll('path'), (path) => path.getAttribute('d')?.match(/m/gi)?.length ?? 0)
+  if (outlines.reduce((sum, one) => sum + one, 0) > MANY) return null
   let odd = false
   const copy = (from: Element): Element | null => {
     const name = from.localName

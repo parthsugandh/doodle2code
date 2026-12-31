@@ -498,14 +498,40 @@
   font-size: 14px;
 }
 
+/* This one you can look at up close. */
 .logo-shown.large {
-  height: 208px;
+  position: relative;
+  box-sizing: border-box;
+  height: 280px;
+  padding: 8px 0 44px; /* the zoom buttons are below it */
+  overflow: hidden;
   color: var(--quiet);
   font-size: 14px;
+  touch-action: none; /* two fingers would make the whole screen bigger */
+}
+
+.logo-shown.large[data-closer] {
+  cursor: grab;
 }
 
 .logo-shown.large img {
-  max-height: 168px;
+  max-height: 208px;
+  -webkit-touch-callout: none;
+}
+
+.logo-shown.large > * {
+  grid-area: 1 / 1;
+}
+
+.logo-shown .zoom {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50%;
+}
+
+.logo-shown.large[aria-busy='true'] .zoom {
+  display: none;
 }
 
 /* All your websites; the ring is around the one you are changing. */
@@ -557,6 +583,21 @@
   display: none;
 }
 
+/* What you draw does not make the browser draw a photo under it again, many times a second. */
+.studio.making-logo .live-ink {
+  will-change: transform;
+}
+
+/* Two fingers make the sheet bigger. */
+.studio.making-logo .page-scroll[data-closer] {
+  overflow: hidden;
+  touch-action: none;
+
+  .canvas {
+    touch-action: none;
+  }
+}
+
 /* On top while you make your logo */
 .logo-bar {
   position: absolute;
@@ -587,6 +628,38 @@
   padding: 0 18px;
   border-radius: 22px;
   font-weight: 600;
+}
+
+.logo-bar .zoom {
+  width: 116px;
+  height: 44px;
+  background: none;
+  box-shadow: none;
+}
+
+.studio .logo-bar .zoom button {
+  min-width: 0;
+  padding: 0;
+}
+
+/* No room for the title next to everything else. It is still there for VoiceOver. */
+@media (width < 480px) {
+  .logo-shown.large {
+    height: 244px;
+  }
+
+  .logo-shown.large img {
+    max-height: 176px;
+  }
+
+  .logo-bar h1 {
+    color: transparent;
+    font-size: 0;
+  }
+
+  .studio .logo-bar button {
+    padding: 0 14px;
+  }
 }
 
 .studio .logo-bar .sheet-color {
@@ -1058,7 +1131,7 @@ a.brand:active {
 
 /* With a mouse, or a Pencil that is noticed above the screen, all of this only shows when you
    are near it (see useNear.ts). The arrows can always be held, also when you do not see them. */
-.studio[data-calm] :is(.zoom, .stretch, .corner .icon):not(:has(:focus-visible), :focus-visible) {
+.studio[data-calm] :is(.under .zoom, .stretch, .corner .icon):not(:has(:focus-visible), :focus-visible) {
   opacity: 0;
   pointer-events: none;
 }
@@ -1069,18 +1142,18 @@ a.brand:active {
   }
 
   /* Next to the arrow you are at */
-  .zoom {
+  .under .zoom {
     position: absolute;
     top: 7px;
     right: 22px;
   }
 
-  &[data-side='left'] .zoom {
+  &[data-side='left'] .under .zoom {
     right: auto;
     left: 22px;
   }
 
-  &:is([data-near^='top'], [data-near^='bottom']) .zoom,
+  &:is([data-near^='top'], [data-near^='bottom']) .under .zoom,
   &[data-near='middle'] .stretch,
   &[data-near='top left'] .corner.top.left .icon,
   &[data-near='top right'] .corner.top.right .icon,

@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Popover, Segments } from '../draw/Popover'
 import type { Traced } from '../shape/trace'
+import { STEPPED } from './closer'
 import { AddIcon, DeleteIcon, DownloadIcon, PencilIcon, PictureIcon } from './icons'
 import { around, cutLogo, keepLogo, logoFrom, type CutLogo, type OwnLogo } from './ownLogo'
 import { usePicture } from './pictures'
 import { plain, saveFile } from './saveFile'
 import type { Thing } from './things'
 import { toSvg } from './toSvg'
+import { useCloser } from './useCloser'
+import { Zoom } from './Zoom'
 
 const NO_ROOM = 'This device has no room to save that logo. It will be gone when you leave.'
 const NO_PICTURE = 'That file could not be opened as a picture.'
@@ -55,9 +58,9 @@ export function SaveLogo({ thing, things, anchor, onSave, onClose }: SaveProps) 
 
   return (
     <Popover title="Your logo" anchor={anchor} width={300} onClose={onClose}>
-      <div className={ready?.cut?.light ? 'logo-shown on-dark' : 'logo-shown'} aria-busy={!ready}>
+      <Look dark={ready?.cut?.light} busy={!ready}>
         {ready?.cut && <img src={ready.address} alt="Your logo" />}
-      </div>
+      </Look>
       {group.length > 1 && (
         <Segments label="What is on it" options={{ one: 'Only this', all: 'All together' }} value={which} onChange={setWhich} />
       )}
@@ -148,7 +151,7 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
           ))}
         </div>
       ) : (
-        <Shown logo={logo} />
+        <Shown logo={logo} closely />
       )}
       <div className="menu-rows" aria-busy={busy}>
         {logo && (
@@ -192,13 +195,30 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
   )
 }
 
-export function Shown({ logo }: { logo: Branded['logo'] }) {
-  return logo ? <Kept logo={logo} /> : <div className="logo-shown none">No logo yet</div>
+export function Shown({ logo, closely }: { logo: Branded['logo']; closely?: boolean }) {
+  return logo ? <Kept logo={logo} closely={closely} /> : <div className="logo-shown none">No logo yet</div>
 }
 
-function Kept({ logo }: { logo: NonNullable<Branded['logo']> }) {
+function Kept({ logo, closely }: { logo: NonNullable<Branded['logo']>; closely?: boolean }) {
   const address = usePicture(logo.file)
-  return <div className={logo.light ? 'logo-shown on-dark' : 'logo-shown'}>{address && <img src={address} alt="Logo" />}</div>
+  const image = address && <img src={address} alt="Logo" />
+  if (closely) return <Look dark={logo.light}>{image}</Look>
+  return <div className={logo.light ? 'logo-shown on-dark' : 'logo-shown'}>{image}</div>
+}
+
+/** A logo that you can look at up close. */
+function Look({ dark, busy, children }: { dark?: boolean; busy?: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const closer = useCloser({ area: () => box.current, target: () => box.current?.querySelector('img'), twice: true })
+  useEffect(() => {
+    if (busy) closer.reset() // the next one starts whole
+  }, [busy, closer])
+  return (
+    <div ref={box} className={`logo-shown large${dark ? ' on-dark' : ''}`} aria-busy={busy}>
+      {children}
+      <Zoom goal={closer.goal} onZoom={closer.zoomTo} label="How close you look" closer={STEPPED} />
+    </div>
+  )
 }
 
 type Ready = { from: unknown; logo: CutLogo | null; address: string } // no logo when it could not be made into one
@@ -269,9 +289,9 @@ function FromPicture({ from, name, busy, onUse }: PictureProps) {
   const ready = form === 'svg' ? drawn : same
   return (
     <>
-      <div className={`logo-shown large${ready?.logo?.light ? ' on-dark' : ''}`} aria-busy={!ready}>
+      <Look dark={ready?.logo?.light ?? false} busy={!ready}>
         {ready ? <img src={ready.address} alt={FORMS[form]} /> : <p role="status">{form === 'svg' ? 'Drawing it again as shapes…' : 'Opening your picture…'}</p>}
-      </div>
+      </Look>
       {!cannot && <Segments label="Use it as" options={FORMS} value={form} onChange={choose} />}
       {form === 'svg' && traced?.cut && (
         <button type="button" className="menu-row" role="switch" aria-checked={open} onClick={() => setOpen(!open)}>
@@ -283,8 +303,10 @@ function FromPicture({ from, name, busy, onUse }: PictureProps) {
         {cannot
           ? 'There are no clear shapes on this one, so it stays a picture.'
           : form === 'same'
-            ? 'Your own picture. Best for a photo.'
-            : 'Made of shapes instead of pixels, so it stays sharp at any size. Best for a logo with a few plain colors.'}
+            ? 'Your own picture. A photo is the smallest file this way.'
+            : photo
+              ? 'Thousands of small shapes instead of pixels, so it stays sharp however close you look.'
+              : 'Made of shapes instead of pixels, so it stays sharp at any size.'}
       </p>
       <button type="button" className="use-logo" disabled={!ready || busy} onClick={() => onUse(ready!.logo!)}>
         Use as my logo

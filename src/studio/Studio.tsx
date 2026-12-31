@@ -28,6 +28,7 @@ import { fontReady, type WordStyle } from './fonts'
 import { LinkCard } from './LinkCard'
 import { linkName, linkOf, setLink, type LinkFrom } from './links'
 import { useSaving, type Opened } from './save'
+import { useCloser } from './useCloser'
 import { useGlide } from './useGlide'
 import { firstOnDesk } from './desk'
 import { useNear } from './useNear'
@@ -55,6 +56,7 @@ import {
 } from './site'
 import { Logo, MadeWith, OwnBrand } from './Logo'
 import { LogoCard, type Branded } from './LogoCard'
+import { STEPPED } from './closer'
 import { asDrawn, keepLogo, logoFrom, offSheet, onSheet, shapeOf, SHEET, sheetFor, type OwnLogo } from './ownLogo'
 import { ShareCard } from './ShareCard'
 import { CodeCard } from './CodeCard'
@@ -218,6 +220,11 @@ export function Studio({ opened }: { opened: Opened }) {
     },
     [site.things, slide.id],
   )
+  const closer = useCloser({
+    area: () => scroller.current,
+    target: () => scroller.current?.querySelector<HTMLElement>('.cell.open > .page-frame'),
+    on: sheet !== null,
+  })
   // Zoomed out, the other slides lie around it, and you can work on any of them.
   const spots = sheet ? 1 : Math.min(glide.many, site.slides.length)
   const at = Math.max(0, site.slides.indexOf(slide))
@@ -843,12 +850,12 @@ export function Studio({ opened }: { opened: Opened }) {
               {site.logo && <MadeWith onClick={leaveFor} />}
             </>
           ) : (
-            <Board many={many} small={glide.many > 2}>
+            <Board many={many} small={!sheet && glide.many > 2}>
               {ready.map((one) => {
                 const isOpen = one === slide
                 const shown = onDesk.includes(one)
                 const leaving = shown ? undefined : glide.leaving.get(one.id)
-                const zoom = (leaving?.zoom ?? glide.zoom) / ZOOM.most
+                const zoom = sheet ? (narrow ? 1 : 1 / ZOOM.most) : (leaving?.zoom ?? glide.zoom) / ZOOM.most
                 const blank = !sheet && !one.design && isFree(site, one.id)
                 return (
                   <Activity key={one.id} mode={shown || leaving ? 'visible' : 'hidden'}>
@@ -866,7 +873,7 @@ export function Studio({ opened }: { opened: Opened }) {
                     >
                       <PageFrame
                         zoom={zoom}
-                        corners={isOpen && <Corners goal={glide.goal} onPull={glide.pullTo} onLetGo={glide.glideTo} />}
+                        corners={isOpen && !sheet && <Corners goal={glide.goal} onPull={glide.pullTo} onLetGo={glide.glideTo} />}
                       >
                         <Canvas
                           things={isOpen ? things : site.things.filter((t) => t.slide === one.id)}
@@ -928,7 +935,7 @@ export function Studio({ opened }: { opened: Opened }) {
                                 onStretch={(height, gesture) => update((all) => stretchSlide(all, one.id, height), gesture)}
                               />
                             )}
-                            <Zoom goal={glide.goal} onZoom={glide.glideTo} />
+                            {!sheet && <Zoom goal={glide.goal} onZoom={glide.glideTo} />}
                           </>
                         ) : (
                           <p className="slide-name">{one.name || 'Untitled'}</p>
@@ -976,6 +983,7 @@ export function Studio({ opened }: { opened: Opened }) {
             Cancel
           </button>
           <h1>Your logo</h1>
+          <Zoom goal={closer.goal} onZoom={closer.zoomTo} label="How close you look" closer={STEPPED} />
           <button type="button" className="sheet-color" aria-label="Dark sheet" aria-pressed={making.dark} onClick={() => setMaking({ ...making, dark: !making.dark })}>
             <ContrastIcon />
           </button>
