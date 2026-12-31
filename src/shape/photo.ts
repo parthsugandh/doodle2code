@@ -1,14 +1,16 @@
+import { slopeIn, type Color } from './slopes'
 import type { Pixels } from './trace'
 
 export const EDGE = 16 // px
 
 const STEP = 4 // from 0 to 255; colors this close count as one, which saves a third of the file
 const CLEAR = 128 // from 0 to 255: less than this and you see through it
+const SLOPES = 2000 // pieces at most whose color changes, or the file gets too large
 const NEAR = 40 // from 0 to 255; a piece this close to the color that stands for nothing is nothing
 const NOTHING = ['#ff00ff', '#00ff00', '#00ffff', '#ffff00', '#ff0000', '#0000ff']
 
-type Color = [r: number, g: number, b: number]
 const colorOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Color
+const hexOf = (color: Color) => `#${color.map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`
 const apart = (a: Color, b: Color) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /** VTracer rounds the corners of the picture itself too. So its edges go on for a bit, and are cut off afterwards. */
@@ -46,28 +48,48 @@ export function fillClear({ data }: Pixels): string | null {
 }
 
 /**
- * What VTracer made of a photo, as a small file that is quick to draw. All pieces of one color are together,
- * but not in one path, because Safari takes seconds for a path that goes all over the picture.
+ * What VTracer made of a photo, as a small file that is quick to draw. Pieces of one color are together, but
+ * not in one path, because Safari takes seconds for a path that goes all over the picture. On larger pieces the
+ * color goes over into another one like it does on the photo, or a face would be full of patches.
  */
-export function packed(svg: string, width: number, height: number, nothing: string | null): string {
-  const pieces = new Map<string, string[]>()
-  for (const [, line, hex] of svg.matchAll(/<path d="([^"]+)" fill="(#\w{6})"/g)) {
-    const color = colorOf(hex)
-    if (nothing && apart(color, colorOf(nothing)) < NEAR) continue
-    const near = `#${color.map((part) => Math.min(255, Math.round(part / STEP) * STEP).toString(16).padStart(2, '0')).join('')}`
-    const known = pieces.get(near)
+export function packed(svg: string, photo: Pixels, nothing: string | null): string {
+  const { width, height } = photo
+  const clear = nothing ? colorOf(nothing) : null
+  const seen = Array.from(svg.matchAll(/<path d="([^"]+)" fill="(#\w{6})"/g), ([, line, hex]) => ({ line, color: colorOf(hex) }))
+  const pieces = seen
+    .filter(({ color }) => !clear || apart(color, clear) >= NEAR)
+    .map((piece) => ({ ...piece, slope: slopeIn(piece.line, photo, EDGE, clear) }))
+  const gains = pieces.flatMap(({ slope }) => (slope ? [slope.gain] : [])).sort((a, b) => b - a)
+  const least = gains[SLOPES - 1] ?? 0
+  const flat = new Map<string, string[]>()
+  const slopes: string[] = []
+  const sloping: string[] = []
+  for (const { line, color, slope } of pieces) {
+    if (slope && slope.gain >= least) {
+      const id = `s${slopes.length.toString(36)}`
+      const [x1, y1, x2, y2] = [...slope.from, ...slope.to].map((one) => Math.round(one))
+      const [from, to] = slope.colors.map(hexOf)
+      slopes.push(
+        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">` +
+          `<stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`,
+      )
+      sloping.push(`<path fill="url(#${id})" d="${line}"/>`)
+      continue
+    }
+    const near = hexOf(color.map((part) => Math.min(255, Math.round(part / STEP) * STEP)) as Color)
+    const known = flat.get(near)
     if (known) known.push(line)
-    else pieces.set(near, [line])
+    else flat.set(near, [line])
   }
-  if (pieces.size === 0) return ''
-  const colors = Array.from(pieces, ([color, lines]) => `<g fill="${color}">${lines.map((line) => `<path d="${line}"/>`).join('')}</g>`)
+  if (flat.size + sloping.length === 0) return ''
+  const colors = Array.from(flat, ([color, lines]) => `<g fill="${color}">${lines.map((line) => `<path d="${line}"/>`).join('')}</g>`)
   const room = `x="${EDGE}" y="${EDGE}" width="${width}" height="${height}"`
-  const back = nothing ? '' : `<rect ${room} fill="${[...pieces].reduce((most, one) => (one[1].length > most[1].length ? one : most))[0]}"/>`
+  const back = nothing ? '' : `<rect ${room} fill="#808080"/>`
   // Smooth edges let a bit of what is behind them through, and you would see lines between the pieces.
   // So the same pieces are behind them, with hard edges.
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${EDGE} ${EDGE} ${width} ${height}" width="${width}" height="${height}">` +
-    `<defs><g id="photo">${colors.join('')}</g></defs>${back}` +
+    `<defs>${slopes.join('')}<g id="photo">${sloping.join('')}${colors.join('')}</g></defs>${back}` +
     `<use href="#photo" shape-rendering="crispEdges"/><use href="#photo"/></svg>`
   )
 }

@@ -184,7 +184,8 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] It looks the same in See website, on a phone, behind a shared link and in the code you download
 - [ ] Open your second slide and tap See website: the buttons at the top are there right away
 - [ ] In Logo, open a photo with many colors and choose Sharp SVG: it is drawn once, and stays
-- [ ] That SVG looks like the photo, also up close: eyes, hair and patterns are there
+- [ ] That SVG looks like the photo, also up close: eyes, hair and patterns are there, and skin has no patches, also
+      with trees behind you
 - [ ] A photo without its background keeps its face too, and you still see through what was cut out
 - [ ] Two fingers bring you closer to the picture in Logo, and on the sheet of your logo. One finger moves it then, two
       taps bring you closer and back, and the Pencil still draws right under its tip

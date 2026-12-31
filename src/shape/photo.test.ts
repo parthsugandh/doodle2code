@@ -4,22 +4,31 @@ import { EDGE, fillClear, packed } from './photo'
 const picture = (...colors: [number, number, number, number][]) => ({ data: new Uint8ClampedArray(colors.flat()), width: colors.length, height: 1 })
 const path = (line: string, color: string) => `<path d="${line}" fill="${color}"/>`
 
+const grey = { data: new Uint8ClampedArray(40 * 30 * 4).fill(120), width: 40, height: 30 }
+
 describe('packed', () => {
   it('puts pieces of almost the same color together', () => {
-    const svg = packed(path('M0,0L1,1Z', '#101010') + path('M5,5L6,6Z', '#111111') + path('M8,8L9,9Z', '#ff8000'), 40, 30, null)
+    const svg = packed(path('M0,0L1,1Z', '#101010') + path('M5,5L6,6Z', '#111111') + path('M8,8L9,9Z', '#ff8000'), grey, null)
     expect(svg.match(/<g fill/g)).toHaveLength(2)
     expect(svg).toContain('<path d="M0,0L1,1Z"/><path d="M5,5L6,6Z"/></g>')
   })
 
+  it('lets a large piece go over into another color, like on the photo', () => {
+    const data = grey.data.map((one, i) => (i % 4 === 0 ? 50 + 3 * ((i / 4) % 40) : one))
+    const svg = packed(path('M16,16L56,16L56,46L16,46Z', '#646464'), { ...grey, data }, null)
+    expect(svg.match(/<linearGradient/g)).toHaveLength(1)
+    expect(svg).toContain('<path fill="url(#s0)" d="M16,16')
+  })
+
   it('cuts off the edge that was added', () => {
-    expect(packed(path('M0,0L1,1Z', '#101010'), 40, 30, null)).toContain(`viewBox="${EDGE} ${EDGE} 40 30"`)
+    expect(packed(path('M0,0L1,1Z', '#101010'), grey, null)).toContain(`viewBox="${EDGE} ${EDGE} 40 30"`)
   })
 
   it('leaves out what you see through', () => {
-    const svg = packed(path('M0,0L1,1Z', '#fe02ff') + path('M5,5L6,6Z', '#111111'), 40, 30, '#ff00ff')
+    const svg = packed(path('M0,0L1,1Z', '#fe02ff') + path('M5,5L6,6Z', '#111111'), grey, '#ff00ff')
     expect(svg.match(/<path/g)).toHaveLength(1)
     expect(svg).not.toContain('<rect')
-    expect(packed(path('M0,0L1,1Z', '#ff00ff'), 40, 30, '#ff00ff')).toBe('')
+    expect(packed(path('M0,0L1,1Z', '#ff00ff'), grey, '#ff00ff')).toBe('')
   })
 })
 
