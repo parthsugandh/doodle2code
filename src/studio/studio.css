@@ -236,6 +236,46 @@
   scrollbar-width: none;
 }
 
+/* Your logo and the page buttons lie on that same phone, in the places a visitor has them. */
+.phone-screen {
+  --brand: 44px;
+
+  position: absolute;
+  inset: 76px 0 20px;
+  z-index: 5;
+  width: 390px;
+  max-height: 844px;
+  margin: auto;
+  overflow: clip;
+  border-radius: 40px;
+  pointer-events: none;
+}
+
+.phone-screen > * {
+  pointer-events: auto;
+}
+
+.own-logo .phone-screen {
+  --logo-wide: min(130px, calc(30px * var(--logo-shape)));
+  --brand: max(44px, calc(var(--logo-wide) + 24px));
+}
+
+.studio .phone-screen .brand {
+  left: 12px;
+}
+
+.studio .phone-screen .brand:not(.own) {
+  padding: 0 9px;
+}
+
+.studio .phone-screen .brand:not(.own) img {
+  width: 26px;
+}
+
+.as-phone:has(.web-pages) .made-with {
+  padding-bottom: 76px;
+}
+
 .as-phone .slide .ground,
 .as-phone .page-frame {
   border-radius: 0;
@@ -1200,11 +1240,16 @@ a.brand:active {
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(.as-phone, :has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
+.studio[data-down]:not(:has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {
   translate: var(--header-away);
+}
+
+/* Around the phone there is room enough, so there your own buttons stay. */
+.studio.as-phone :is(.share, .see-phone, .try) {
+  --header-away: 0 0;
 }
 
 /* Small as it is on a phone, it can stay. */
@@ -3194,44 +3239,8 @@ a.brand:active {
   font-weight: 600;
 }
 
-/* How your website was before, by day */
-.moments h3 {
-  margin: 14px 0 6px;
-  color: var(--quiet);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.moments section:first-child h3 {
-  margin-top: 4px;
-}
-
-.studio .moment {
-  display: flex;
-  flex: 1;
-  gap: 10px;
-  align-items: center;
-  min-height: 48px;
-  text-align: left;
-}
-
-.moment b {
-  flex: 1;
-  font-weight: 600;
-}
-
-.moment small {
-  color: var(--quiet);
-  font-size: 13px;
-}
-
-.moment .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--quiet);
-}
-
-.moment-slides {
+/* How your website was before */
+.older-slides {
   --mini: 144;
 
   display: grid;
@@ -3244,12 +3253,13 @@ a.brand:active {
 }
 
 /* Stays in sight, however many slides there are. */
-.moment-back {
+.older-back {
   position: sticky;
   bottom: -16px; /* over the edge of the window, or slides would show under it */
   z-index: 1;
   margin: 14px 0 -16px;
   padding: 2px 0 16px;
+  border-radius: 0 0 8px 8px; /* stays within the round corners of the window */
   background: #fff;
 }
 
@@ -3266,7 +3276,7 @@ a.brand:active {
   opacity: 0.6;
 }
 
-.moment-back .note {
+.older-back .note {
   margin: 8px 0 0;
   text-align: center;
 }
@@ -3357,6 +3367,30 @@ a.brand:active {
 .web-pages [aria-current] {
   background: var(--ink);
   color: #fff;
+}
+
+/* At the bottom of the phone, where your thumb can reach them. Below are the same for a real one. */
+.phone-screen .web-pages {
+  --header-away: 0 130px;
+
+  top: auto;
+  right: 0;
+  bottom: 16px;
+  left: 0;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  height: 52px;
+  margin: 0 auto;
+  border-radius: 26px;
+}
+
+.phone-screen .web-pages button {
+  height: 44px;
+  border-radius: 22px;
+}
+
+.phone-screen .web-pages button:not([aria-current]) {
+  color: var(--ink);
 }
 
 /* Someone who only looks has no buttons at the right. */

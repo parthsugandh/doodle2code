@@ -5,10 +5,10 @@ import type { OwnLogo } from './ownLogo'
 import { usePicture } from './pictures'
 
 /** On a phone or an upright iPad there is only room for the "d". The same width as in studio.css. */
-export function Logo({ alt }: { alt: string }) {
+export function Logo({ alt, small }: { alt: string; small?: boolean }) {
   return (
     <picture>
-      <source media="(max-width: 859px)" srcSet={icon} />
+      <source media={small ? 'all' : '(max-width: 859px)'} srcSet={icon} />
       <img src={logo} alt={alt} />
     </picture>
   )

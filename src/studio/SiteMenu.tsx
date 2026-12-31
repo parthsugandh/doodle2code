@@ -9,7 +9,7 @@ import {
   PersonIcon,
   ShowIcon,
 } from './icons'
-import { OlderVersions } from './OlderVersions'
+import { OlderVersion } from './OlderVersion'
 import { PROBLEM } from './problem'
 import type { Site } from './site'
 import type { AccountView } from './useSync'
@@ -58,7 +58,7 @@ export function MenuCard(props: Props) {
       setOlder(false)
       requestAnimationFrame(() => document.getElementById('menu-older')?.focus())
     }
-    return <OlderVersions anchor={anchor} account={account} onBringBack={onBringBack} onBack={close} onClose={onClose} />
+    return <OlderVersion anchor={anchor} account={account} onBringBack={onBringBack} onBack={close} onClose={onClose} />
   }
 
   return (

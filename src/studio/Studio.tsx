@@ -841,6 +841,40 @@ export function Studio({ opened }: { opened: Opened }) {
     }
   }
 
+  const brand =
+    trying && site.logo ? (
+      <OwnBrand logo={site.logo} name={site.name ?? account?.name ?? 'My website'} first={pages[0][0].id} onGo={goTo} />
+    ) : (
+      // Our logo is always the way home, also from the finished website.
+      <a className="brand glass" href="/" draggable={false} onClick={leaveFor}>
+        <Logo alt="doodle2code, back to the home page" small={asPhone} />
+        {!trying && !saving && <span className="unsaved">Not saved</span>}
+      </a>
+    )
+  const webNav = trying && pages.length > 1 && (
+    <nav className="web-pages glass" aria-label="Web pages">
+      {!site.hidePageButtons && pages.map((p) => (
+        <button
+          key={p[0].id}
+          type="button"
+          aria-current={p === page ? 'page' : undefined}
+          onClick={() => goTo(p[0].id)}
+        >
+          {p[0].name || 'Untitled'}
+        </button>
+      ))}
+      {/* For you, not for visitors, just like the button to go back. */}
+      <button
+        type="button"
+        className="page-buttons-switch"
+        aria-label={site.hidePageButtons ? 'Show the page buttons' : 'Hide the page buttons'}
+        onClick={() => update((all) => ({ ...all, hidePageButtons: !all.hidePageButtons }))}
+      >
+        {site.hidePageButtons ? <ShowIcon /> : <HideIcon />}
+      </button>
+    </nav>
+  )
+
   return (
     <div style={trying ? shapeOf(site.logo) : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}${making ? ' making-logo' : ''}`}>
       {!trying && (
@@ -1003,15 +1037,7 @@ export function Studio({ opened }: { opened: Opened }) {
       )}
 
       {!making && <header>
-        {trying && site.logo ? (
-          <OwnBrand logo={site.logo} name={site.name ?? account?.name ?? 'My website'} first={pages[0][0].id} onGo={goTo} />
-        ) : (
-          // Our logo is always the way home, also from the finished website.
-          <a className="brand glass" href="/" draggable={false} onClick={leaveFor}>
-            <Logo alt="doodle2code, back to the home page" />
-            {!trying && !saving && <span className="unsaved">Not saved</span>}
-          </a>
-        )}
+        {!asPhone && brand}
 
         {!trying && (
           <button
@@ -1073,28 +1099,14 @@ export function Studio({ opened }: { opened: Opened }) {
         </button>
       </header>}
 
-      {trying && pages.length > 1 && (
-        <nav className="web-pages glass" aria-label="Web pages">
-          {!site.hidePageButtons && pages.map((p) => (
-            <button
-              key={p[0].id}
-              type="button"
-              aria-current={p === page ? 'page' : undefined}
-              onClick={() => goTo(p[0].id)}
-            >
-              {p[0].name || 'Untitled'}
-            </button>
-          ))}
-          {/* For you, not for visitors, just like the button to go back. */}
-          <button
-            type="button"
-            className="page-buttons-switch"
-            aria-label={site.hidePageButtons ? 'Show the page buttons' : 'Hide the page buttons'}
-            onClick={() => update((all) => ({ ...all, hidePageButtons: !all.hidePageButtons }))}
-          >
-            {site.hidePageButtons ? <ShowIcon /> : <HideIcon />}
-          </button>
-        </nav>
+      {/* On the phone they are where a visitor has them. */}
+      {asPhone ? (
+        <div className="phone-screen">
+          {brand}
+          {webNav}
+        </div>
+      ) : (
+        webNav
       )}
 
       {sharing && !coding && <ShareCard anchor={sharing} account={account} site={site} onCode={() => setCoding(true)} onClose={closeSharing} />}

@@ -35,7 +35,7 @@ export function Websites({ list, onOpen, onRename, onOlder, onEmpty, onSample }:
       {onOlder && (
         <button type="button" className="menu-row older" id="menu-older" onClick={onOlder}>
           <ClockIcon />
-          Older versions
+          Older version
         </button>
       )}
       <h3>Create new</h3>

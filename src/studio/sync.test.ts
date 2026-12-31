@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ready, type Saved } from './saved'
 import { addSlide, EMPTY_SITE, SAMPLE_SITE, type Site } from './site'
-import { cardName, freeName, hasWork, printOf, Refused, Sync, type Aside, type ChatCard, type Here, type Link, type Row, type Shelf } from './sync'
+import { cardName, freeName, hasWork, printOf, Refused, Sync, type Aside, type ChatCard, type Here, type Link, type Older, type Row, type Shelf } from './sync'
 
 /** An account in memory, like the real one: it gives back copies, with the parts in another order. */
 class Account implements Shelf {
@@ -69,22 +69,15 @@ class Account implements Shelf {
     this.check()
     this.cards.set(id, cardName(id, card.print))
   }
-  olds: { id: number; website: string; saved: Saved }[] = []
-  async versions(id: string) {
+  olds = new Map<string, Older<Saved>>()
+  async older(id: string) {
     this.check()
-    return this.olds
-      .filter((old) => old.website === id)
-      .map(({ id, saved }) => ({ id, saved: String(id), slides: saved.site.slides.length }))
-      .reverse()
-  }
-  async readVersion(version: number) {
-    this.check()
-    const old = this.olds.find(({ id }) => id === version)
-    return old ? shuffled(old.saved) : null
+    const old = this.olds.get(id)
+    return old ? { at: old.at, site: shuffled(old.site) } : null
   }
   async keepVersion(id: string) {
     this.check()
-    this.olds.push({ id: ++this.clock, website: id, saved: structuredClone(this.sites.get(id)!.saved) })
+    this.olds.set(id, { at: String(++this.clock), site: structuredClone(this.sites.get(id)!.saved) })
   }
   async bring() {
     this.check()
@@ -469,16 +462,16 @@ it('knows your work from an untouched website, in any order', async () => {
   expect(await printOf(shuffled(SAMPLE_SITE))).toBe(await printOf(SAMPLE_SITE))
 })
 
-describe('older versions', () => {
-  it('keeps how it is now, also what was not sent yet, and gives it back', async () => {
+describe('the older version', () => {
+  it('is how it is now, also what was not sent yet, and there is only one', async () => {
     const sync = phone.open(account)
-    sync.changed(named(SAMPLE_SITE, 'Before'))
-    expect(await sync.keepNow()).toBe(true)
+    for (const name of ['First', 'Second']) {
+      sync.changed(named(SAMPLE_SITE, name))
+      expect(await sync.keepNow()).toBe(true)
+    }
     sync.changed(named(SAMPLE_SITE, 'After'))
     await sync.run()
-    const [version] = (await sync.versions())!
-    expect(version.slides).toBe(SAMPLE_SITE.slides.length)
-    expect(nameOf((await sync.readVersion(version.id))!)).toBe('Before')
+    expect(nameOf((await sync.older())!.site)).toBe('Second')
     expect(names(account)).toEqual(['After'])
   })
 
@@ -488,13 +481,12 @@ describe('older versions', () => {
     await sync.run()
     account.online = false
     expect(await sync.keepNow()).toBe(false)
-    expect(await sync.versions()).toBeNull()
-    expect(await sync.readVersion(1)).toBeNull()
+    await expect(sync.older()).rejects.toThrow()
   })
 
-  it('has none for a website that is not in your account yet', async () => {
+  it('is not there for a website that is not in your account yet', async () => {
     const sync = phone.open(account)
     await sync.run()
-    expect(await sync.versions()).toEqual([])
+    expect(await sync.older()).toBeNull()
   })
 })

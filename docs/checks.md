@@ -193,10 +193,15 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] A logo with a soft shadow has clean edges as an SVG
 - [ ] On a laptop, tap Draw, pick the striped tool and drag a circle with the mouse
 
-**Older versions are built.** Try it with your own account:
+**The older version is built.** Try it with your own account:
 
-- [ ] Work for more than ten minutes. Tap your letter, Websites, Older versions: there is a time you can tap
+- [ ] Open a website you did not change for ten minutes and move something. Tap your letter, Websites, Older version: there it is without that change
 - [ ] You see the slides as they were, with their photos, drawings and fonts
-- [ ] Bring this back shows that version, and what you had just before is in the list too. Undo works as well
-- [ ] Delete a slide and close the page. Open it again: the version with that slide is there
+- [ ] Bring this back shows that version, and what you had just before takes its place. Undo works as well
+- [ ] Delete a slide and close the page. Open it again: the older version still has that slide
 - [ ] Without internet it says so, and nothing changes
+
+**Your logo is inside the phone.** Tap See website, then the phone:
+
+- [ ] Your logo is at the top of the phone, and the page buttons are at its bottom
+- [ ] Both make room while you scroll down, and come back when you scroll up

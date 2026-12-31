@@ -1,6 +1,6 @@
 import { getPicture, keepPicture } from '../studio/pictures'
 import type { Saved } from '../studio/saved'
-import { cardName, Refused, type Shelf } from '../studio/sync'
+import { cardName, Refused, type Older, type Shelf } from '../studio/sync'
 import { cloud } from './cloud'
 
 type Share = { key: string; is_on: boolean; short_name: string | null; picture: string | null }
@@ -77,18 +77,16 @@ export function shelfOf(user: string): Shelf {
       if (error && !isThere(error)) throw error
       await cloud.from('shares').update({ picture: name, about: about ?? null }).eq('website', id).throwOnError()
     },
-    async versions(id) {
+    async older(id) {
       const { data } = await cloud
         .from('versions')
-        .select('id, saved:saved_at, slides')
+        .select('at:saved_at, site')
         .eq('website', id)
         .order('saved_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
         .throwOnError()
-      return data
-    },
-    async readVersion(version) {
-      const { data } = await cloud.from('versions').select('site').eq('id', version).maybeSingle().throwOnError()
-      return data && (data.site as Saved)
+      return data as Older<Saved> | null
     },
     async keepVersion(id) {
       await cloud.rpc('keep_version', { of_website: id }).throwOnError()
