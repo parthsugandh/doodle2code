@@ -12,6 +12,9 @@ export type Row = {
   logo?: { file: string; light: boolean } // of its own
 }
 
+/** How a website was at some moment. Your account keeps these by itself while you work. */
+export type Version = { id: number; saved: string; slides: number }
+
 /** Your account. Everything here can fail when there is no internet. */
 export interface Shelf {
   list(): Promise<Row[]> // the latest one first
@@ -23,6 +26,9 @@ export interface Shelf {
   share(id: string, on: boolean): Promise<void> // lets anyone with its link look at it, or stops that
   nameLink(id: string, name: string | null): Promise<boolean> // null takes it away. false when you cannot have it
   showInChat(id: string, card: ChatCard): Promise<void>
+  versions(id: string): Promise<Version[]> // the latest one first
+  readVersion(version: number): Promise<Saved | null>
+  keepVersion(id: string): Promise<void> // how it is right now
   bring(pictures: Set<string>): Promise<boolean> // false when your account has no room for them
 }
 
@@ -364,6 +370,31 @@ export class Sync {
       await this.refresh()
     } catch {
       // It is only a picture, and the next time you open Share it is tried again.
+    }
+  }
+
+  /** How the website that is open here was before. null when your account cannot be reached. */
+  async versions(): Promise<Version[] | null> {
+    try {
+      return this.link ? await this.shelf.versions(this.link.id) : []
+    } catch {
+      return null
+    }
+  }
+
+  async readVersion(version: number): Promise<Site | null> {
+    const saved = await this.shelf.readVersion(version).catch(() => null)
+    return saved && isSite(saved) ? ready(saved.site) : null
+  }
+
+  /** Makes sure that how it is now stays, for just before you go back to an older version. */
+  async keepNow(): Promise<boolean> {
+    try {
+      if (!(await this.isSafe()) || !this.link) return false
+      await this.shelf.keepVersion(this.link.id)
+      return true
+    } catch {
+      return false
     }
   }
 

@@ -83,6 +83,7 @@ export const ContrastIcon = () => <Icon><circle cx="12" cy="12" r="8" /><path cl
 export const TemplateIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M10 9.5v10" /></Icon>
 export const SampleIcon = () => <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M7 9h6M7 12h4M12.5 19.500l3.500-6 4.500 5" /></Icon>
 export const CheckIcon = () => <Icon><path d="M5 12.500l4.500 4.500L19 7.500" /></Icon>
+export const ClockIcon = () => <Icon><path d="M4 12a8 8 0 108-8 8 8 0 00-6.900 4M4.500 4v4.300h4.300M12 7.800V12l3 2" /></Icon>
 export const ChevronIcon = () => <Icon><path d="M9 6l6 6-6 6" /></Icon>
 export const PagesIcon = () => <Icon><rect x="3.5" y="7.500" width="14" height="12" rx="2.500" /><path d="M7 4.500h11a2.500 2.500 0 012.500 2.500v8.500" /></Icon>
 export const PersonIcon = () => <Icon><circle cx="12" cy="8.500" r="4" /><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" /></Icon>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckIcon, DeleteIcon, PencilIcon, SampleIcon, TemplateIcon } from './icons'
+import { CheckIcon, ClockIcon, DeleteIcon, PencilIcon, SampleIcon, TemplateIcon } from './icons'
 
 export type Listed = {
   id: string
@@ -13,12 +13,13 @@ type Props = {
   list: Listed[]
   onOpen?: (id: string) => void
   onRename: (id: string, name: string) => Promise<boolean>
+  onOlder?: () => void // how the one that is open was before
   onEmpty: () => void
   onSample: () => void
 }
 
 /** Your websites: open one, give it another name, delete it, or begin a new one. */
-export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
+export function Websites({ list, onOpen, onRename, onOlder, onEmpty, onSample }: Props) {
   return (
     <>
       <ul className="websites">
@@ -31,6 +32,12 @@ export function Websites({ list, onOpen, onRename, onEmpty, onSample }: Props) {
           />
         ))}
       </ul>
+      {onOlder && (
+        <button type="button" className="menu-row older" id="menu-older" onClick={onOlder}>
+          <ClockIcon />
+          Older versions
+        </button>
+      )}
       <h3>Create new</h3>
       <div className="menu-tiles">
         <button type="button" onClick={onEmpty}>

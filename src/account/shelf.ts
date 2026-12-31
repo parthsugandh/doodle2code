@@ -77,6 +77,22 @@ export function shelfOf(user: string): Shelf {
       if (error && !isThere(error)) throw error
       await cloud.from('shares').update({ picture: name, about: about ?? null }).eq('website', id).throwOnError()
     },
+    async versions(id) {
+      const { data } = await cloud
+        .from('versions')
+        .select('id, saved:saved_at, slides')
+        .eq('website', id)
+        .order('saved_at', { ascending: false })
+        .throwOnError()
+      return data
+    },
+    async readVersion(version) {
+      const { data } = await cloud.from('versions').select('site').eq('id', version).maybeSingle().throwOnError()
+      return data && (data.site as Saved)
+    },
+    async keepVersion(id) {
+      await cloud.rpc('keep_version', { of_website: id }).throwOnError()
+    },
     async bring(pictures) {
       if (pictures.size === 0) return true
       there ??= await namesIn(`${user}/pictures`)

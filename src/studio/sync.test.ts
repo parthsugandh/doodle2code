@@ -69,6 +69,23 @@ class Account implements Shelf {
     this.check()
     this.cards.set(id, cardName(id, card.print))
   }
+  olds: { id: number; website: string; saved: Saved }[] = []
+  async versions(id: string) {
+    this.check()
+    return this.olds
+      .filter((old) => old.website === id)
+      .map(({ id, saved }) => ({ id, saved: String(id), slides: saved.site.slides.length }))
+      .reverse()
+  }
+  async readVersion(version: number) {
+    this.check()
+    const old = this.olds.find(({ id }) => id === version)
+    return old ? shuffled(old.saved) : null
+  }
+  async keepVersion(id: string) {
+    this.check()
+    this.olds.push({ id: ++this.clock, website: id, saved: structuredClone(this.sites.get(id)!.saved) })
+  }
   async bring() {
     this.check()
     return true
@@ -450,4 +467,34 @@ it('knows your work from an untouched website, in any order', async () => {
   expect(hasWork(shuffled(EMPTY_SITE))).toBe(false)
   expect(hasWork(named(EMPTY_SITE, 'Mine'))).toBe(true)
   expect(await printOf(shuffled(SAMPLE_SITE))).toBe(await printOf(SAMPLE_SITE))
+})
+
+describe('older versions', () => {
+  it('keeps how it is now, also what was not sent yet, and gives it back', async () => {
+    const sync = phone.open(account)
+    sync.changed(named(SAMPLE_SITE, 'Before'))
+    expect(await sync.keepNow()).toBe(true)
+    sync.changed(named(SAMPLE_SITE, 'After'))
+    await sync.run()
+    const [version] = (await sync.versions())!
+    expect(version.slides).toBe(SAMPLE_SITE.slides.length)
+    expect(nameOf((await sync.readVersion(version.id))!)).toBe('Before')
+    expect(names(account)).toEqual(['After'])
+  })
+
+  it('says so when your account cannot be reached', async () => {
+    const sync = phone.open(account)
+    sync.changed(named(SAMPLE_SITE, 'Before'))
+    await sync.run()
+    account.online = false
+    expect(await sync.keepNow()).toBe(false)
+    expect(await sync.versions()).toBeNull()
+    expect(await sync.readVersion(1)).toBeNull()
+  })
+
+  it('has none for a website that is not in your account yet', async () => {
+    const sync = phone.open(account)
+    await sync.run()
+    expect(await sync.versions()).toEqual([])
+  })
 })

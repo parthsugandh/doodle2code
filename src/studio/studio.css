@@ -3172,6 +3172,105 @@ a.brand:active {
   color: var(--blue);
 }
 
+.studio .menu-row.older {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 50px;
+  border-top: 0.5px solid var(--hair);
+  font-weight: 600;
+  text-align: left;
+}
+
+.menu-row.older .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.menu-row.older + h3 {
+  margin: 8px 0 0;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* How your website was before, by day */
+.moments h3 {
+  margin: 14px 0 6px;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.moments section:first-child h3 {
+  margin-top: 4px;
+}
+
+.studio .moment {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  text-align: left;
+}
+
+.moment b {
+  flex: 1;
+  font-weight: 600;
+}
+
+.moment small {
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.moment .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--quiet);
+}
+
+.moment-slides {
+  --mini: 144;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--mini) * 1px), 1fr));
+  gap: 12px;
+  justify-items: center;
+  margin: 6px 0 0;
+  padding: 1px;
+  list-style: none;
+}
+
+/* Stays in sight, however many slides there are. */
+.moment-back {
+  position: sticky;
+  bottom: -16px; /* over the edge of the window, or slides would show under it */
+  z-index: 1;
+  margin: 14px 0 -16px;
+  padding: 2px 0 16px;
+  background: #fff;
+}
+
+.studio .go-back {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+}
+
+.studio .go-back:disabled {
+  opacity: 0.6;
+}
+
+.moment-back .note {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
 .menu-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;

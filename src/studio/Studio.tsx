@@ -677,6 +677,15 @@ export function Studio({ opened }: { opened: Opened }) {
     open(fresh.slides[0].id)
   }
 
+  /** Goes back to how this website was before. That is a change like any other, so you can undo it. */
+  function bringBack(old: Site) {
+    setMenu(null)
+    update(({ name }) => ({ ...old, name }))
+    if (!old.slides.some((s) => s.id === slide.id)) open(old.slides[0].id)
+    else choose(null)
+    setNotice('Your older version is back. Undo returns to what you had.')
+  }
+
   /** Replaces what is on this slide, and leaves the others alone. */
   function setThings(next: Thing[]) {
     update((all) => ({ ...all, things: [...all.things.filter((t) => t.slide !== slide.id), ...next] }))
@@ -1109,6 +1118,7 @@ export function Studio({ opened }: { opened: Opened }) {
               name={site.name ?? account?.name ?? 'My website'}
               onRename={(name) => update((all) => ({ ...all, name }))}
               onOpen={(id) => void switchTo(account!.onOpen(id))}
+              onBringBack={bringBack}
               onEmpty={() => startOver(EMPTY_SITE)}
               onSample={() => startOver(SAMPLE_SITE)}
               inSight={hovers ? settings.inSight : undefined}

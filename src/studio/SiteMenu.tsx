@@ -9,7 +9,9 @@ import {
   PersonIcon,
   ShowIcon,
 } from './icons'
+import { OlderVersions } from './OlderVersions'
 import { PROBLEM } from './problem'
+import type { Site } from './site'
 import type { AccountView } from './useSync'
 import { Websites, type Listed } from './Websites'
 import { saveFile } from './saveFile'
@@ -21,6 +23,7 @@ type Props = {
   name: string // of the website on screen
   onRename: (name: string) => void
   onOpen: (id: string) => void // another website from your account
+  onBringBack: (old: Site) => void // how the website on screen was before
   onEmpty: () => void
   onSample: () => void
   inSight?: boolean // the buttons around your slide always show; undefined when they do anyway
@@ -32,8 +35,9 @@ type Name = 'websites' | 'account'
 
 /** Behind the circle with your letter: your websites, and your account. Opening one closes the other. */
 export function MenuCard(props: Props) {
-  const { anchor, saving, account, name, onRename, onOpen, onEmpty, onSample, inSight, onInSight, onClose } = props
+  const { anchor, saving, account, name, onRename, onOpen, onBringBack, onEmpty, onSample, inSight, onInSight, onClose } = props
   const [open, setOpen] = useState<Name | null>(null)
+  const [older, setOlder] = useState(false)
   const problem = account
     ? PROBLEM[account.status]
     : !saving && 'This browser is not saving your work. Leaving or reloading will lose it.'
@@ -48,6 +52,14 @@ export function MenuCard(props: Props) {
     isOpen: open === which,
     onToggle: () => setOpen(open === which ? null : which),
   })
+
+  if (older && account) {
+    const close = () => {
+      setOlder(false)
+      requestAnimationFrame(() => document.getElementById('menu-older')?.focus())
+    }
+    return <OlderVersions anchor={anchor} account={account} onBringBack={onBringBack} onBack={close} onClose={onClose} />
+  }
 
   return (
     <Popover title="Menu" anchor={anchor} width={336} onBack={open ? back : undefined} onClose={onClose}>
@@ -67,6 +79,7 @@ export function MenuCard(props: Props) {
               onRename(next)
               return true
             }}
+            onOlder={account?.open ? () => setOlder(true) : undefined}
             onEmpty={onEmpty}
             onSample={onSample}
           />

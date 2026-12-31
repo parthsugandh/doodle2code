@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Connected } from '../account/connect'
 import type { Opened } from './save'
 import type { Site } from './site'
-import type { ChatCard, Named, News, Row, Status } from './sync'
+import type { ChatCard, Named, News, Row, Status, Version } from './sync'
 
 /** Your account, as the menu shows it. */
 export type AccountView = {
@@ -20,6 +20,9 @@ export type AccountView = {
   onShare: (on: boolean) => Promise<boolean> // the one on screen
   onNameLink: (name: string | null) => Promise<Named> // the one on screen
   onShowInChat: (card: ChatCard) => Promise<void>
+  onVersions: () => Promise<Version[] | null> // of the one on screen, like the next two; null when that did not work
+  onReadVersion: (version: number) => Promise<Site | null>
+  onKeepNow: () => Promise<boolean>
   onLeave: () => Promise<boolean> // sends the last changes, and tells whether your account has them all
   onLogOut: () => Promise<void>
   onDownload: () => Promise<Blob>
@@ -68,6 +71,9 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
   const onShare = useCallback((on: boolean) => connected!.sync.share(on), [connected])
   const onNameLink = useCallback((name: string | null) => connected!.sync.nameLink(name), [connected])
   const onShowInChat = useCallback((card: ChatCard) => connected!.sync.showInChat(card), [connected])
+  const onVersions = useCallback(() => connected!.sync.versions(), [connected])
+  const onReadVersion = useCallback((version: number) => connected!.sync.readVersion(version), [connected])
+  const onKeepNow = useCallback(() => connected!.sync.keepNow(), [connected])
   if (!connected) return null
   const { sync, email, initial, settle, logOut, downloadAll, deleteAccount } = connected
   return {
@@ -85,6 +91,9 @@ export function useSync({ account, site: given }: Opened, site: Site, watch: Wat
     onShare,
     onNameLink,
     onShowInChat,
+    onVersions,
+    onReadVersion,
+    onKeepNow,
     onLeave: settle,
     onLogOut: logOut,
     onDownload: downloadAll,

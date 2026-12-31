@@ -192,3 +192,11 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Your hand on the sheet while you draw does not zoom
 - [ ] A logo with a soft shadow has clean edges as an SVG
 - [ ] On a laptop, tap Draw, pick the striped tool and drag a circle with the mouse
+
+**Older versions are built.** Try it with your own account:
+
+- [ ] Work for more than ten minutes. Tap your letter, Websites, Older versions: there is a time you can tap
+- [ ] You see the slides as they were, with their photos, drawings and fonts
+- [ ] Bring this back shows that version, and what you had just before is in the list too. Undo works as well
+- [ ] Delete a slide and close the page. Open it again: the version with that slide is there
+- [ ] Without internet it says so, and nothing changes
