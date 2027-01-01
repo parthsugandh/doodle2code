@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { changeShape, type Finish } from '../draw/shapes'
-import type { Point } from '../shape/geometry'
 import { HEADER } from './dock'
 import {
   BoxIcon,
@@ -63,9 +62,48 @@ const EDGE = 12
 const ROOMY = 1000 // px
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
+const BESIDE = 16 // between the thing and the arrow that links it
+
+type Rect = { left: number; top: number; right: number; bottom: number }
+
+/** A place next to something where nothing else is: on its right, its left, or at one of its corners. */
+function besideIt(box: Rect, width: number, height: number, inTheWay: Rect[]): { x: number; y: number; covers: number } {
+  const middle = (box.top + box.bottom - height) / 2
+  const [right, left] = [box.right + BESIDE, box.left - BESIDE - width]
+  const [above, below] = [box.top - BESIDE - height, box.bottom + BESIDE]
+  const center = (box.left + box.right - width) / 2
+  const places: [number, number][] = [
+    [right, middle],
+    [left, middle],
+    [right, above],
+    [left, above],
+    [center, above],
+    [box.right - width, above],
+    [box.left, above],
+    [right, below],
+    [left, below],
+    [center, below],
+  ]
+  const onScreen = places.filter(
+    ([x, y]) => x >= EDGE && x + width <= innerWidth - EDGE && y >= HEADER && y + height <= innerHeight - EDGE,
+  )
+  if (onScreen.length === 0) onScreen.push([innerWidth - EDGE - width, Math.max(HEADER, middle)])
+  // How much of it lies on something else. The first place without any wins.
+  const spots = onScreen.map(([x, y]) => {
+    const covers = inTheWay.reduce((sum, r) => {
+      const across = Math.min(x + width, r.right) - Math.max(x, r.left)
+      const down = Math.min(y + height, r.bottom) - Math.max(y, r.top)
+      return sum + (across > 0 && down > 0 ? across * down : 0)
+    }, 0)
+    return { x, y, covers }
+  })
+  return spots.reduce((best, spot) => (spot.covers < best.covers ? spot : best))
+}
+
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
 export function ThingMenu({ thing, things, places, settings, onSettings, onChange, onWrite, linkName, away, onPull, onLogo, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
+  const arrow = useRef<HTMLButtonElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [moment, setMoment] = useState<Moment>('rest')
   const kind = kindOf(thing)
@@ -98,6 +136,21 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
       const x = Math.max(roomAt('left'), Math.min(left, innerWidth - width - roomAt('right')))
       const y = Math.max(highest, Math.min(top, lowest - height))
       element.style.translate = `${x}px ${y}px`
+
+      const button = arrow.current
+      if (!button) return
+      const menuBox = { left: x, top: y, right: x + width, bottom: y + height }
+      const others = [...document.querySelectorAll(`.canvas .thing:not(.thing-box, [data-thing="${thing.id}"])`)]
+      const fixed = [...document.querySelectorAll('.palette, .slides, .brand')]
+      const inTheWay = [menuBox, ...[...others, ...fixed].map((e) => e.getBoundingClientRect())]
+      // With the name of the page where there is room for it, and without where there is not.
+      delete button.dataset.short
+      let place = besideIt(target, button.offsetWidth, button.offsetHeight, inTheWay)
+      if (place.covers > 0) {
+        button.dataset.short = ''
+        place = besideIt(target, button.offsetWidth, button.offsetHeight, inTheWay)
+      }
+      button.style.translate = `${place.x}px ${place.y}px`
     }
     follow()
     addEventListener('scroll', follow, { capture: true, passive: true })
@@ -131,12 +184,6 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
     if (!target || innerWidth < ROOMY) return undefined
     const side = target.left + target.width / 2 > innerWidth / 2 + 1 ? 'left' : 'right'
     return { [side]: spot === side || strip === side ? TOOLS : 16 }
-  }
-
-  /** The menu goes away while you pull, so the arrow starts at the thing itself, on the side of the menu. */
-  function tailFor(y: number): Point {
-    const box = document.querySelector(`.canvas [data-thing="${thing.id}"]`)!.getBoundingClientRect()
-    return [box.left + box.width / 2, y > box.bottom ? box.bottom : box.top]
   }
 
   function setFinish(finish: Finish) {
@@ -238,29 +285,6 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
             <MotionIcon />
           </PlainButton>
         )}
-        {onPull && kind !== 'box' && (
-          <button
-            type="button"
-            className={`plain named link-handle${linkName === null ? '' : ' linked'}`}
-            aria-label={linkName === null ? 'Link to…' : `Goes to ${linkName}`}
-            onPointerDown={(event) => {
-              // Capturing keeps the moves coming, wherever the arrow is pulled.
-              event.currentTarget.setPointerCapture(event.pointerId)
-              const { clientX: x, clientY: y, pointerId } = event
-              close()
-              onPull({ from: { thing: thing.id }, x, y, pointerId, tail: tailFor(y) })
-            }}
-            onClick={(event) => {
-              // The keyboard and VoiceOver press it without a pointer.
-              if (event.detail > 0) return
-              const { x, y } = event.currentTarget.getBoundingClientRect()
-              onPull({ from: { thing: thing.id }, x, y, pointerId: null, tail: tailFor(y) })
-            }}
-          >
-            <LinkArrowIcon />
-            <span className="plain-name">{linkName ?? 'Link'}</span>
-          </button>
-        )}
         {onLogo && canBeLogo && (
           <PlainButton label="Save as my logo" text="Logo" {...opener('logo')}>
             <LogoIcon />
@@ -270,6 +294,31 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
           <DeleteIcon />
         </PlainButton>
       </div>
+
+      {onPull && kind !== 'box' && (
+        <button
+          ref={arrow}
+          type="button"
+          className={`link-handle${linkName === null ? '' : ' linked'}`}
+          aria-label={linkName === null ? 'Link to…' : `Goes to ${linkName}`}
+          onPointerDown={(event) => {
+            // Capturing keeps the moves coming, wherever the arrow is pulled.
+            event.currentTarget.setPointerCapture(event.pointerId)
+            const { clientX: x, clientY: y, pointerId } = event
+            close()
+            onPull({ from: { thing: thing.id }, x, y, pointerId })
+          }}
+          onClick={(event) => {
+            // The keyboard and VoiceOver press it without a pointer.
+            if (event.detail > 0) return
+            const { x, y } = event.currentTarget.getBoundingClientRect()
+            onPull({ from: { thing: thing.id }, x, y, pointerId: null })
+          }}
+        >
+          <LinkArrowIcon />
+          {linkName !== null && <span>{linkName}</span>}
+        </button>
+      )}
 
       {panel?.name === 'words' && (
         <Popover title={kind === 'button' ? 'Button' : 'Words'} anchor={panel.anchor} corner={panel.corner} width={canWrap(thing) ? 330 : 300} onClose={close}>

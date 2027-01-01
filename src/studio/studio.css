@@ -2699,7 +2699,8 @@ a.brand:active {
   }
 
   .thing-menu,
-  .web-pages {
+  .web-pages,
+  .link-handle {
     animation: arrive 0.35s var(--spring);
   }
 
@@ -2788,20 +2789,55 @@ a.brand:active {
   from { opacity: 0; scale: 0.94; }
 }
 
-/* Arrows that link things. This button is in the menu, so nothing on the page is ever in its way. */
+/* Arrows that link things. White with an outline, like the menu, so that you see it on every color. */
 .studio .link-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--line);
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
   touch-action: none; /* pulling it never scrolls the page */
+  transition: scale 0.4s var(--spring);
 }
 
 .studio .link-handle.linked {
-  color: var(--blue);
+  padding: 0 16px 0 10px;
 }
 
-.link-handle .plain-name {
-  max-width: 76px;
+.link-handle span {
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+/* Blue says that it goes somewhere, where there is no room for the name. */
+.studio .link-handle[data-short] {
+  padding: 0;
+  background: var(--blue);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3.5px var(--ink);
+  color: #fff;
+}
+
+.link-handle[data-short] span {
+  display: none;
+}
+
+.link-handle:active {
+  scale: 1.1;
 }
 
 .thing-menu.away {

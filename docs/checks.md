@@ -229,8 +229,8 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Under Design, other letters change on all five slides, and nothing overlaps. Undo brings the old ones back
 - [ ] On a new website, choose colors and letters first and then a template: you get five slides in your own look
 
-**Link and Logo in the menu.** Tap a button on a blue slide:
+**The link arrow and Logo.** Tap a button on a blue slide:
 
-- [ ] Link is in the menu, and nothing lies on the button next to it any more. You can see the outline of what you tapped
-- [ ] Tap Link and choose a slide. Then pull an arrow out of Link with your finger, and with the Pencil
+- [ ] The white link arrow is beside it, and never on the button next to it. You can see the outline of what you tapped
+- [ ] Tap the arrow and choose a slide. Then pull it with your finger, and with the Pencil
 - [ ] Words and ready-made buttons have no Logo. A shape, a picture and what you drew do
