@@ -94,11 +94,13 @@ export function hangCurtain() {
   if (hanging || waiting || calm() || !root.classList.contains('opening')) return
   hanging = true
   const { curtain, tiles } = hang(innerWidth / 2, innerHeight / 2)
-  const settings = { duration: GROW, easing: 'ease-out', fill: 'backwards' } as const
+  // A slow ripple from the middle: each tile's blue melts into its color, then its shape springs up on it.
+  const melt = { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' } as const
+  const spring = { duration: 700, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' } as const
   const colored = all(
     tiles.flatMap(({ box, face, color, wait }) => [
-      box.animate([{ backgroundColor: COLOR.blue }, { backgroundColor: color }], { ...settings, delay: wait }),
-      face.animate([{ transform: 'scale(0) rotate(-60deg)' }, { transform: 'none' }], { ...settings, delay: wait }),
+      box.animate([{ backgroundColor: COLOR.blue }, { backgroundColor: color }], { ...melt, delay: wait * 2.6 }),
+      face.animate([{ transform: 'scale(0) rotate(-70deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ...spring, delay: wait * 2.6 + 140 }),
     ]),
   ).catch(() => {})
   root.classList.remove('opening')
@@ -115,7 +117,17 @@ export async function openCurtain() {
   try {
     await now.colored
     await nextFrame()
-    await drop(now.tiles)
+    // The same ripple, the other way: the tiles turn and shrink away from the middle, and the app comes through.
+    await all(
+      now.tiles.map(({ box, wait }, i) =>
+        box.animate([{ transform: FULL, opacity: 1 }, { transform: `scale(0) rotate(${i % 2 ? 50 : -50}deg)`, opacity: 0.4 }], {
+          duration: 520,
+          delay: wait * 2.2,
+          easing: 'cubic-bezier(.55,0,.75,.35)',
+          fill: 'both',
+        }),
+      ),
+    )
   } finally {
     root.classList.remove('opening')
     now.curtain.remove()
