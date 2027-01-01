@@ -1579,13 +1579,13 @@ a.brand:active {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  width: min(930px, 100vw - 24px);
+  width: min(876px, 100vw - 24px);
   padding: 0 20px;
   translate: -50%;
 }
 
 /* A small iPad held upright */
-@media (max-width: 959px) {
+@media (max-width: 899px) {
   .palette-tools:not(.upright) {
     gap: 4px;
     padding: 0 14px;
@@ -1595,14 +1595,16 @@ a.brand:active {
     gap: 0;
   }
 
-  /* All the other colors are behind the last one. */
-  .palette-tools:not(.upright, .few) .swatch:nth-of-type(n + 4):not(.more) {
-    display: none;
-  }
-
   .palette-tools:not(.upright) .plain.named {
     min-width: 44px;
     padding: 0 2px;
+  }
+}
+
+/* All the other colors are behind the last one. */
+@media (max-width: 810px) {
+  .palette-tools:not(.upright, .few) .swatch:nth-of-type(n + 4):not(.more) {
+    display: none;
   }
 }
 
@@ -1654,7 +1656,7 @@ a.brand:active {
 }
 
 /* An iPad on its side, with the bars of the browser */
-@media (max-height: 835px) {
+@media (max-height: 790px) {
   .palette-tools.upright:not(.few) {
     gap: 2px;
   }
@@ -1684,7 +1686,7 @@ a.brand:active {
   }
 }
 
-@media (max-height: 730px) {
+@media (max-height: 690px) {
   .palette-tools.upright:not(.few) .swatch:nth-of-type(n + 2):not(.more) {
     display: none;
   }
@@ -1711,7 +1713,7 @@ a.brand:active {
   flex-direction: column;
   gap: 5px;
   width: 76px;
-  height: min(740px, 100dvh - 108px);
+  height: min(680px, 100dvh - 108px);
   padding: 18px 0 14px;
   translate: 0 -50%;
 }

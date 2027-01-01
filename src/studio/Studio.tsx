@@ -127,7 +127,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [tablet] = useState(() => isTablet(thisScreen()))
   const draws = settings.draws ?? tablet
   // On an iPad a finger scrolls, because there is a Pencil to draw with. Anywhere else there is not.
-  const byHand = draws && (settings.byHand ?? !tablet)
+  const byHand = draws && !tablet
   const others = useMemo(() => (byHand ? ['mouse', 'touch'] : []), [byHand])
   const [held, setHeld] = useState(false) // what is chosen was tapped, not just drawn, so a mouse or a finger moves it
   const [tool, setTool] = useState<Tool>('pencil')
@@ -1231,8 +1231,6 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           <Palette
             draws={draws}
-            byHand={byHand}
-            onByHand={(on) => change({ byHand: on })}
             onDraws={(on) => {
               circle(false)
               setTool('pencil')

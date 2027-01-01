@@ -194,5 +194,3 @@ export const CubeIcon = () => <Icon><path d="M12 3.500l7.500 4.250v8.500L12 20.5
 export const TurnIcon = () => <Icon><path d="M4.500 12a7.500 7.500 0 0112.800-5.300L19.500 9M19.500 4.500V9H15M19.500 12a7.500 7.500 0 01-12.800 5.300L4.500 15M4.500 19.500V15H9" /></Icon>
 export const PlusIcon = () => <Icon><path d="M6 12h12M12 6v12" /></Icon>
 export const ResizeIcon = () => <Icon><path d="M7 7l10 10M7 12.500V7h5.500M17 11.500V17h-5.500" /></Icon>
-export const MouseIcon = () => <Icon><path d="M12 3.500a5.500 5.500 0 015.500 5.500v6a5.500 5.500 0 01-11 0V9A5.500 5.500 0 0112 3.500zM12 7.500v3" /></Icon>
-export const FingerIcon = () => <Icon><path d="M9.500 13.500V5.250a1.750 1.750 0 013.500 0v5.500l4.300 1a2.200 2.200 0 011.700 2.500l-.6 3.500a3.500 3.500 0 01-3.450 2.900h-2.700a4 4 0 01-3.100-1.500l-3.300-4.100a1.600 1.600 0 012.350-2.150z" /></Icon>

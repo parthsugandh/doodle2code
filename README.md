@@ -21,7 +21,7 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 | Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. |
 | Floating tools | Pencil, eraser, Reshape, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
 | Reshape | The striped tool next to the eraser, for a Pencil or a mouse. Put a dotted circle around words, a drawing, a picture, a part of a photo or the background, and it becomes shapes with points. Pull, add, round or delete points, and recolor, copy, turn or delete whole shapes. A photo becomes flat shapes, in three levels of detail. It happens on your device. |
-| Without a Pencil | Phones and laptops start with words, pictures and ready-made shapes (square, rectangle, rounded, circle). Draw brings the pencil and eraser, and there a mouse, a trackpad or a finger draws as well. The Mouse or Finger button turns that on and off. On an iPad it starts off, because there a finger scrolls; when it is on, two fingers scroll. |
+| Without a Pencil | Phones and laptops start with words, pictures and ready-made shapes (square, rectangle, rounded, circle). Draw brings the pencil and eraser, and there a mouse, a trackpad or a finger draws as well. On a phone one finger draws, and two or three scroll. On an iPad only the Pencil draws, and a finger scrolls. |
 | Zoom | Pull an arrow on a corner of your slide, or use minus and plus under it, to work on it smaller or bigger, from 50% to 120%. Below 100% you see two slides and below 75% four, as soon as you let go, and you can work on any of them right away. Visitors never notice. |
 | Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 
@@ -108,7 +108,7 @@ npm run dev
 
 To try it on an iPad, run `npm run dev -- --host` and open the "Network" address it prints, with the iPad on the same
 Wi-Fi. Judge smoothness on an `https` link, such as a Vercel preview: browsers only share the Pencil's extra in-between
-points on secure pages. Only the Pencil draws, unless you turn on Finger; until then a finger scrolls, taps and moves things.
+points on secure pages. Only the Pencil draws; a finger scrolls, taps and moves things.
 
 ## Where things are
 

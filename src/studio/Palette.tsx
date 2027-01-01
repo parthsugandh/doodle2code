@@ -5,9 +5,7 @@ import {
   AddTool,
   CircleIcon,
   EraserTool,
-  FingerIcon,
   LogoIcon,
-  MouseIcon,
   PencilIcon,
   PencilTool,
   PictureIcon,
@@ -20,14 +18,13 @@ import {
 } from './icons'
 import { InkSlider } from './InkSlider'
 import { SHAPES, type ShapeName } from '../mosaic/shapes'
-import { hasMouse, isNarrow } from './hands'
+import { isNarrow } from './hands'
 import { SIZES, type Settings, type Tool } from './settings'
 import { useCarry } from './useCarry'
 import { useScreen } from './useScreen'
 
 type Props = {
   draws: boolean // without a Pencil, there are things to add instead of tools to draw with
-  byHand: boolean // a mouse or a finger draws too
   tool: Tool
   settings: Settings
   canUndo: boolean
@@ -38,7 +35,6 @@ type Props = {
   onCircling: (on: boolean) => void
   onChange: (part: Partial<Settings>) => void
   onDraws: (draws: boolean) => void // drawing tools, or the ones to tap
-  onByHand: (on: boolean) => void
   onAdd: (anchor: DOMRect) => void // everything you do not draw
   onWords: () => void
   onPicture: () => void
@@ -56,7 +52,7 @@ const DABS: ShapeName[] = ['circle', 'arch', 'square', 'leaf', 'quarter'] // the
  * which shows how they will land: lying down, upright, or as a circle in a corner.
  */
 export function Palette(props: Props) {
-  const { draws, byHand, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
+  const { draws, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
   const screen = useScreen()
   const resting = tucked ? cornerFor(spot) : spot
@@ -246,21 +242,9 @@ export function Palette(props: Props) {
             </>
           )}
 
-          {draws && (
-            <PlainButton
-              label={hasMouse() ? 'Mouse draws' : 'Finger draws'}
-              text={hasMouse() ? 'Mouse' : 'Finger'}
-              className="hand-tool"
-              pressed={byHand}
-              onClick={() => props.onByHand(!byHand)}
-            >
-              {hasMouse() ? <MouseIcon /> : <FingerIcon />}
-            </PlainButton>
-          )}
           <PlainButton
             label={draws ? 'Simple tools' : 'Drawing tools'}
             text={draws ? 'Simple' : 'Draw'}
-            className="switch-tools"
             onClick={() => props.onDraws(!draws)}
           >
             {draws ? <ShapesIcon /> : <PencilIcon />}
