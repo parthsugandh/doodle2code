@@ -1,5 +1,5 @@
 import { OLD_NAMES, PAGE_PARTS, type PagePart } from '../page/parts'
-import type { Design } from './designs'
+import { paletteOf, type Design } from './designs'
 import type { Point } from '../shape/geometry'
 import type { LogoText } from './brand'
 import type { OwnLogo } from './ownLogo'
@@ -83,6 +83,12 @@ export function webPages(slides: Slide[]): Slide[][] {
     else pages[pages.length - 1].push(slide)
   }
   return pages
+}
+
+/** The color of the slide that you scroll here from. */
+export function colorBefore(slides: Slide[], slide: Slide): string | undefined {
+  const before = slides[slides.indexOf(slide) - 1]
+  return before?.design && !slide.starts ? paletteOf(before.design).paper : undefined
 }
 
 /** Whether a slide has the same big card as the one before, which stays. Then it looks like one card that slides over another. */

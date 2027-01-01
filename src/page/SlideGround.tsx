@@ -38,6 +38,7 @@ type Props = {
   words?: Record<string, string> // instead of the sample's own
   pictures?: Record<string, string>
   widths?: Record<string, number> // of what you reshaped, in the size of the letters it was made of
+  before?: string // the color of the slide before this one
   phone?: boolean // a narrow slide, where the sample's parts go below each other
   added?: ReactNode // there, what you put on the sample gets a place between its own parts
   onTap?: (x: number, y: number) => void // only while you make the website; where on the screen
@@ -46,7 +47,7 @@ type Props = {
 
 /** What a slide shows before you draw on it: nothing, the background of its template, or a part of the sample website. */
 export const SlideGround = memo(function SlideGround(props: Props) {
-  const { ground, height, design, backdrop, links, words, pictures, widths, phone, added, onTap, onGo } = props
+  const { ground, height, design, backdrop, links, words, pictures, widths, phone, before, added, onTap, onGo } = props
   /** Marks a part you can circle, and makes it a real link in the finished website. */
   const part = (id: string, name: string) => ({
     'data-part': id,
@@ -86,7 +87,7 @@ export const SlideGround = memo(function SlideGround(props: Props) {
       onClick={(event) => onTap?.(event.clientX, event.clientY)}
     >
       {backdrop && <Photo className="backdrop" file={backdrop} about="" />}
-      {ground === 'empty' && design && !backdrop && <SlideArt design={design} height={height} phone={phone} />}
+      {ground === 'empty' && design && !backdrop && <SlideArt design={design} height={height} phone={phone} before={before} />}
 
       {ground === 'top' && (
         <header className="sample-hero">

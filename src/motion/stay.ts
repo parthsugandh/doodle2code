@@ -15,7 +15,8 @@ export function letStay(sheet: HTMLElement): () => void {
   const stop = () => moves.forEach((move) => move.cancel())
   const start = () => {
     stop()
-    const scale = sheet.getBoundingClientRect().width / sheet.offsetWidth
+    // Not how big it looks right now, because it still grows a little when it opens.
+    const scale = sheet.parentElement!.offsetWidth / sheet.offsetWidth
     const end = scroller.scrollHeight - scroller.clientHeight
     moves = slides.flatMap((slide) => {
       const tall = slide.offsetHeight * scale

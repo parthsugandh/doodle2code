@@ -298,7 +298,7 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
         </PlainButton>
       </div>
 
-      {onPull && kind !== 'box' && (
+      {onPull && kind !== 'box' && !(content?.type === 'text' && content.folds) && (
         <button
           ref={arrow}
           type="button"

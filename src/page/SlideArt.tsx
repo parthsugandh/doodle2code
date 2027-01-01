@@ -1,4 +1,5 @@
 import { memo, useId, type ReactNode } from 'react'
+import { contrast } from '../draw/color'
 import { chance, pickBy } from '../mosaic/chance'
 import { SHAPE_NAMES, SHAPES, type ShapeName } from '../mosaic/shapes'
 import { paletteOf, type Design } from '../studio/designs'
@@ -6,7 +7,7 @@ import { pencilAt } from './pixelPencil'
 
 const WIDTH = 1024 // the same as in PageFrame
 const PHONE = 390 // the same as in phone.ts, which also keeps room for the shapes
-const LIGHT = '#f0f0ee' // what the slide before a scribble or pixels usually looks like
+const LIGHT = '#f0f0ee'
 const DARK = '#101010'
 const WAVES = 24 // the squares go away in this many steps
 
@@ -14,9 +15,18 @@ const FINE = ['grid', 'gather', 'arc'] // arts with fine dots all over the slide
 const ARC = 1300 // the ticks lie on a circle this big
 const ARC_TOP = 318
 
+type Props = {
+  design: Design
+  height: number
+  phone?: boolean
+  before?: string // the color of the slide before this one
+}
+
 /** What lies behind everything on a slide with a template: shapes from the mosaic, in the slide's own colors. */
-export const SlideArt = memo(function SlideArt({ design, height, phone }: { design: Design; height: number; phone?: boolean }) {
+export const SlideArt = memo(function SlideArt({ design, height, phone, before }: Props) {
   const { paper, card, ink, bits } = paletteOf(design)
+  // A scribble and pixels begin in the color of the slide before, if that is another one and the words can be read on it.
+  const begins = [before, ...bits].find((color) => color && color !== paper && contrast(color, ink) > 4) ?? paper
   const id = useId()
   const width = phone ? PHONE : WIDTH
 
@@ -78,7 +88,7 @@ export const SlideArt = memo(function SlideArt({ design, height, phone }: { desi
       const at = (chance(n * 3 + 5) + (1 - y / rows) * 0.9) / 1.9
       waves[Math.min(WAVES - 1, Math.floor(at * WAVES))] += `M${x * side} ${y * side}h${side}v${side}h-${side}z`
     }
-    return waves.map((d, n) => <path key={n} data-scroll="pixel" data-from={((n + 1) / WAVES).toFixed(3)} opacity="0" d={d} fill={paper === LIGHT ? DARK : LIGHT} shapeRendering="crispEdges" />)
+    return waves.map((d, n) => <path key={n} data-scroll="pixel" data-from={((n + 1) / WAVES).toFixed(3)} opacity="0" d={d} fill={begins} shapeRendering="crispEdges" />)
   }
   const pencil = (x: number, y: number, tall: number, lean: number) => (
     <g key={x} className="bit">
@@ -148,7 +158,7 @@ export const SlideArt = memo(function SlideArt({ design, height, phone }: { desi
       {design.art === 'frame' && (phone ? frame(16, height - 262, 358, 232) : frame(82, height - 610, 860, 560))}
       {design.art === 'scribble' && (
         <>
-          <rect width={width} height={height} fill={paper === DARK ? LIGHT : DARK} />
+          <rect width={width} height={height} fill={begins} />
           {scribble()}
         </>
       )}

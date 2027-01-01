@@ -6,11 +6,11 @@ import { letStay } from '../motion/stay'
 import '../motion/arrive.css'
 import { PageFrame } from '../page/PageFrame'
 import { SlideGround } from '../page/SlideGround'
-import { startsCovered } from './designs'
+import { paletteOf, startsCovered } from './designs'
 import { fontsOf, fontsReady, haveFonts } from './fonts'
 import { sizeOfText } from './measure'
 import { PHONE_WIDTH, phoneSlide } from './phone'
-import { isFree, liesOver, PAGE_WIDTH, type Slide } from './site'
+import { colorBefore, isFree, liesOver, PAGE_WIDTH, type Slide } from './site'
 import type { Thing } from './things'
 import { ThingView } from './ThingView'
 
@@ -62,6 +62,7 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
         ground={slide.ground}
         height={slide.height}
         design={slide.design}
+        before={colorBefore(slides, slide)}
         backdrop={slide.backdrop}
         links={slide.links}
         words={slide.words}
@@ -96,6 +97,7 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
           ground={slide.ground}
           height={isSample ? 0 : small.height}
           design={slide.design}
+          before={colorBefore(slides, slide)}
           links={slide.links}
           words={slide.words}
           pictures={slide.pictures}
@@ -157,7 +159,11 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
           aria-label={slide.name}
           data-over={!phone && !still && liesOver(slides[i - 1], slide, things) ? '' : undefined}
           data-stays={slide.stays && !still ? '' : undefined}
-          style={{ visibility: phone && !measurable ? 'hidden' : undefined }}
+          style={{
+            visibility: phone && !measurable ? 'hidden' : undefined,
+            // Cards that slide over this one have no ground of their own, so its color goes on below it.
+            boxShadow: slide.stays && !still && slide.design ? `0 ${slide.height}px ${paletteOf(slide.design).paper}` : undefined,
+          }}
         >
           {phone ? onPhone(slide, i) : asDrawn(slide)}
           {onFill && !slide.design && isFree({ slides, things }, slide.id) && (

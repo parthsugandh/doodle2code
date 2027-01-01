@@ -60,7 +60,7 @@ export function WordsCard(props: Props) {
         <label className="field">
           Words
           <textarea
-            rows={3}
+            rows={text?.folds ? 7 : 3}
             maxLength={2000}
             autoFocus
             value={words}

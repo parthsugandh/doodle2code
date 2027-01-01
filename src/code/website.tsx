@@ -17,7 +17,7 @@ import { phoneSlide } from '../studio/phone'
 import { pictureFile } from '../studio/pictures'
 import { readyOf } from '../studio/readyShapes'
 import { Ripple } from '../studio/Ripple'
-import { liesOver, menuOf, picturesIn, webPages, type Site, type Slide } from '../studio/site'
+import { colorBefore, liesOver, menuOf, picturesIn, webPages, type Site, type Slide } from '../studio/site'
 import { movesOf, specOf } from '../studio/solidSpec'
 import type { Spec } from '../studio/solidStage'
 import { ThingLook } from '../studio/ThingLook'
@@ -282,11 +282,11 @@ class Writer {
       const art: Element[] = []
       if (backdrop && this.#pictures.has(backdrop)) back.push(`url('${this.#pictures.get(backdrop)}') 0 0 / 100% auto no-repeat`)
       else if (!isSample && design && design.art !== 'plain' && !this.#site.still) {
-        art.push(this.#livingArt(name, <SlideArt design={design} height={height} />, startsCovered(design.art)))
+        art.push(this.#livingArt(name, <SlideArt design={design} height={height} before={colorBefore(slides, slide)} />, startsCovered(design.art)))
         if (phone) {
           this.#blocks.add('onlyWide')
           art[0].classList.add('on-wide')
-          art.push(this.#livingArt(`${name}-phone`, <SlideArt design={design} height={phone.height} phone />, startsCovered(design.art)))
+          art.push(this.#livingArt(`${name}-phone`, <SlideArt design={design} height={phone.height} phone before={colorBefore(slides, slide)} />, startsCovered(design.art)))
           art[1].classList.add('on-phone')
         }
       } else if (!isSample && design && design.art !== 'plain') {
@@ -314,6 +314,9 @@ class Writer {
     for (let i = 0; i < slides.length; i++) {
       let last = i
       while (last < slides.length - 1 && this.#staying(slides[last].id)) last++
+      const { design, id } = slides[i]
+      // Cards that slide over each other have no ground of their own, so it is behind all of them.
+      if (last > i && design) this.#css.wide.push(rule(`.stack:has(> #${this.#ids.get(id)!})`, [`background: ${paletteOf(design).paper}`]))
       nodes.push(...(last > i ? [this.#make('div', { class: 'stack' }, ...made.slice(i, last + 1).flat())] : made[i]))
       i = last
     }

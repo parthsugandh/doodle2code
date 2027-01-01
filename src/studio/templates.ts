@@ -408,21 +408,26 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
   return { ...changed, things: changed.things.map((t) => next.get(t.id) ?? t) }
 }
 
-/** In other colors, a card can be as dark as the words on it. Then they get the color that is easiest to read there. */
+/** In other colors, a card can be as dark as what lies on it. Then that gets the color that is easiest to see there. */
 function keepReadable(before: Thing[], after: Thing[], from: Palette, to: Palette): Thing[] {
+  const own = [from.ink, from.paper, from.card]
   return after.map((thing, i) => {
-    const { content } = thing
-    const was = before[i].content
-    if (content?.type !== 'text' || was?.type !== 'text' || ![from.ink, from.paper, from.card].includes(was.color)) return thing
-    const { left, top, width, height } = placeOf(before[i])
+    const was = before[i]
+    const isShape = !was.content && kindOf(was) === 'icon' && readyOf(was) !== undefined
+    const color = was.content?.type === 'text' ? was.content.color : isShape ? was.fill : null
+    if (!color || !own.includes(color)) return thing
+    const { left, top, width, height } = placeOf(was)
     const [x, y] = [left + width / 2, top + height / 2]
     const card = before.findLastIndex((other, n) => {
       const box = placeOf(other)
       return n < i && kindOf(other) === 'box' && x > box.left && x < box.left + box.width && y > box.top && y < box.top + box.height
     })
     const under = after[card]?.fill
-    // White on our blue is fine, and so is anything that was fine before.
-    return under && contrast(content.color, under) < 4 ? { ...thing, content: { ...content, color: easiest(to, under) } } : thing
+    if (!under) return thing
+    const best = to[easiest(to, under)]
+    if (thing.content?.type === 'text') return contrast(thing.content.color, under) < 4 ? { ...thing, content: { ...thing.content, color: best } } : thing
+    if (!thing.fill || contrast(thing.fill, under) > 1.5) return thing
+    return { ...thing, fill: best, strokes: thing.strokes.map((s) => ({ ...s, color: best })) }
   })
 }
 

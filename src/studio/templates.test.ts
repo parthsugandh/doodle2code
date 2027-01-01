@@ -115,6 +115,27 @@ describe('one set of colors for the whole website', () => {
     expect(faces).toEqual(new Set([STYLES.bold.heading, STYLES.bold.body]))
   })
 
+  it('keeps words and shapes easy to see on every card, in any colors', () => {
+    for (const name of LAYOUT_NAMES) {
+      const start = fillSlide(EMPTY_SITE, 'slide-1', name, null, measure)
+      for (const palette of Object.keys(PALETTES) as (keyof typeof PALETTES)[]) {
+        const { things } = restyleSite(start, { palette }, measure)
+        things.forEach((thing, i) => {
+          const { left, top, width, height } = placeOf(thing)
+          const [x, y] = [left + width / 2, top + height / 2]
+          const card = things.slice(0, i).findLast((other) => {
+            const box = placeOf(other)
+            return kindOf(other) === 'box' && x > box.left && x < box.left + box.width && y > box.top && y < box.top + box.height
+          })
+          if (thing.content?.type !== 'text') return
+          expect(thing.content.color).toMatch(/^#/)
+          const under = card?.fill ?? PALETTES[palette].paper
+          expect(contrast(thing.content.color, under), `${name} ${palette} ${thing.content.text}`).toBeGreaterThan(2.9)
+        })
+      }
+    }
+  })
+
   it('never lets taller letters run into each other, and can go back', () => {
     // Some letters are a lot taller than others.
     const real: Measure = (words) => {

@@ -252,6 +252,6 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] The buttons at the top, the sixteen colorful ones and the links in the footer all go to the right slide
 - [ ] Tap a question to open it, and again to close it. Tap a step on “Your start, step by step” too
 - [ ] The same on a phone: everything is below each other, and nothing is cut off
-- [ ] Choose a card and pull the round handle above it to turn it. It stops for a moment when it is straight
+- [ ] Choose a card and pull the round handle at its corner to turn it. It stops for a moment when it is straight
 - [ ] Tap a slide in the row, then its name: “Button at the top” and “Next slide slides over it” work
-- [ ] Tap a text, then Edit: “Questions that open” makes a list of it
+- [ ] Tap a text, then Words: “Questions that open” makes a list of it
