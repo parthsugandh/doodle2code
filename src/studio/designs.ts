@@ -26,6 +26,24 @@ export const PALETTES = {
     card: '#edf1ff',
     bits: [COLOR.blue, COLOR.sun, COLOR.rose, COLOR.sky, COLOR.mint],
   },
+  mosaic: {
+    name: 'Mosaic',
+    paper: '#f0f0ee',
+    ink: '#101010',
+    quiet: '#55554f',
+    main: COLOR.blue,
+    card: '#ffffff',
+    bits: [COLOR.blue, COLOR.sun, COLOR.rose, COLOR.mint, COLOR.sky, '#121212'],
+  },
+  ink: {
+    name: 'Ink',
+    paper: '#101010',
+    ink: '#ffffff',
+    quiet: '#bdbdb8',
+    main: COLOR.sun,
+    card: '#232322',
+    bits: [COLOR.sun, COLOR.rose, COLOR.sky, COLOR.mint, '#4d68ff'],
+  },
   stone: {
     name: 'Stone',
     paper: '#e9e9e6',
@@ -121,6 +139,7 @@ export type StyleName = AppStyle | `own:${string}` // your own font, by its name
 
 export const ARTS = {
   plain: 'Plain',
+  wall: 'Big mosaic',
   side: 'Mosaic at the side',
   strip: 'Mosaic at the bottom',
   corners: 'Corners',

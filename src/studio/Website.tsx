@@ -1,4 +1,7 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { arrivesAs, markSample } from '../motion/arrivals'
+import { watchArrivals } from '../motion/arrive.js'
+import '../motion/arrive.css'
 import { PageFrame } from '../page/PageFrame'
 import { SlideGround } from '../page/SlideGround'
 import { fontsOf, fontsReady, haveFonts } from './fonts'
@@ -12,6 +15,7 @@ type Props = {
   slides: Slide[]
   things: Thing[]
   phone: boolean // rearranged for a small screen
+  still?: boolean // nothing arrives while you scroll
   onGo: (slide: string) => void
   onFill?: (slide: string) => void // only for who makes it: back to a slide that is still empty
 }
@@ -20,7 +24,7 @@ const nothing = () => {}
 const PATIENCE = 1500 // ms to wait for fonts; without internet they may never come
 
 /** One web page of the finished website: its slides, joined without a gap. */
-export function Website({ slides, things, phone, onGo, onFill }: Props) {
+export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
   const fonts = useMemo(() => fontsOf(things.filter((t) => slides.some((s) => s.id === t.slide))), [slides, things])
   // Words can only be given a place on a phone once their letters are there.
   const [measurable, setMeasurable] = useState(false)
@@ -41,6 +45,7 @@ export function Website({ slides, things, phone, onGo, onFill }: Props) {
         key={thing.id}
         thing={thing}
         trying
+        arrives={arrivesAs(thing, { still })}
         chosen={false}
         drawing={false}
         onGo={onGo}
@@ -107,11 +112,29 @@ export function Website({ slides, things, phone, onGo, onFill }: Props) {
     )
   }
 
+  // Before the first picture of it, or you would see everything for a moment.
+  const first = useRef<HTMLElement>(null)
+  const ready = !phone || placed !== null
+  useLayoutEffect(() => {
+    const sheet = first.current?.parentElement
+    if (!sheet || !ready || still) return
+    for (const art of sheet.querySelectorAll<SVGElement>('.slide-art')) art.dataset.arrives = 'mosaic'
+    for (const ground of sheet.querySelectorAll('.ground')) markSample(ground)
+    // Opening goes through a curtain of tiles. It starts when they fall, or you would miss it.
+    let stop = () => {}
+    const start = setTimeout(() => (stop = watchArrivals(sheet)), document.querySelector('.curtain') ? 320 : 0)
+    return () => {
+      clearTimeout(start)
+      stop()
+    }
+  }, [ready, still, slides])
+
   return (
     <PageFrame width={phone ? PHONE_WIDTH : PAGE_WIDTH}>
       {slides.map((slide, i) => (
         <section
           key={slide.id}
+          ref={i === 0 ? first : undefined}
           id={slide.id}
           className="slide"
           aria-label={slide.name}

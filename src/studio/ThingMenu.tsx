@@ -26,7 +26,7 @@ import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
 import { isWeb } from './links'
-import { FeelPicker, LookPicker, MomentPicker, MotionPicker } from './LookPicker'
+import { FeelPicker, LookPicker, MomentPicker, ArrivalPicker, MotionPicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
 import { canWrap, flatten, solidFor, solidify, wrapWords } from './solids'
 import { SolidPicker } from './SolidPicker'
@@ -36,6 +36,7 @@ import { faceOf, kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type 
 import { ZOOMED } from './useGlide'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
+const MOVES = { seen: 'Scrolled to', tapped: 'Tapped' }
 const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', perfect: 'Perfect' }
 
 type Props = {
@@ -106,6 +107,7 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
   const arrow = useRef<HTMLButtonElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [moment, setMoment] = useState<Moment>('rest')
+  const [moving, setMoving] = useState<keyof typeof MOVES>('seen')
   const kind = kindOf(thing)
   const canPress = answers(thing)
   const at = canPress ? moment : 'rest'
@@ -465,8 +467,13 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
       {onLogo && panel?.name === 'logo' && <SaveLogo thing={thing} things={things} anchor={panel.anchor} onSave={onLogo} onClose={close} />}
 
       {panel?.name === 'motion' && (
-        <Popover title="Motion" anchor={panel.anchor} width={320} onClose={close}>
-          <MotionPicker thing={thing} motions={motions} onPick={(motion) => onChange({ ...thing, motion })} />
+        <Popover title="Motion" anchor={panel.anchor} width={320} height={180} onClose={close}>
+          <Segments label="When it moves" options={MOVES} value={moving} onChange={setMoving} />
+          {moving === 'seen' ? (
+            <ArrivalPicker thing={thing} onPick={(arrives) => onChange({ ...thing, arrives })} />
+          ) : (
+            <MotionPicker thing={thing} motions={motions} onPick={(motion) => onChange({ ...thing, motion })} />
+          )}
         </Popover>
       )}
     </>

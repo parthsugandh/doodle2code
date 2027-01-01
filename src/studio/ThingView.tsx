@@ -1,4 +1,6 @@
 import { memo, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { arrivalOf } from '../motion/arrivals'
+import type { Way } from '../motion/arrive.js'
 import { TurnIcon } from './icons'
 import { LinkTo } from './LinkTo'
 import { stretches, stretchFrom } from './readyShapes'
@@ -15,6 +17,7 @@ type Props = {
   still?: boolean // a mouse or a finger draws on it, instead of moving it
   drawing: boolean // the Pencil is busy, so nothing may get in its way
   trying: boolean // a visitor's view: buttons work, and nothing can be moved
+  arrives?: Way // and it comes into view this way
   onChoose: (id: number, byPencil?: boolean) => void
   /** `gesture` is the same for one whole drag, so that it is one step to undo. */
   onChange: (thing: Thing, gesture: string) => void
@@ -32,7 +35,7 @@ const SLOP = 5 // a finger may slip this far, in screen pixels, and still be tap
 
 /** Real HTML: a button is a <button>, and the ink is SVG inside it. */
 export const ThingView = memo(function ThingView(props: Props) {
-  const { thing, chosen, still, drawing, trying, onChoose, onChange, onGo } = props
+  const { thing, chosen, still, drawing, trying, arrives, onChoose, onChange, onGo } = props
   const drag = useRef<{ x: number; y: number; from: Thing; zoom: number; name: string } | null>(null)
   const dragged = useRef(false)
   const byPencil = useRef(false)
@@ -94,7 +97,7 @@ export const ThingView = memo(function ThingView(props: Props) {
       key={ownMotion && trying ? thing.motion : `${thing.motion} ${plays}`}
       className={`motion motion-${ownMotion ? 'none' : thing.motion}`}
     >
-      <ThingLook thing={thing} answer={answer} plays={trying ? 'always' : plays > 0 ? 'once' : undefined} drawsItself={thing.motion === 'draw'} />
+      <ThingLook thing={thing} answer={answer} plays={trying ? 'always' : plays > 0 ? 'once' : undefined} drawsItself={thing.motion === 'draw' || arrivalOf(thing) === 'draw'} />
     </span>
   )
 
@@ -142,6 +145,7 @@ export const ThingView = memo(function ThingView(props: Props) {
     <div
       className={`thing thing-${kind}${chosen && !trying ? ' chosen' : ''}`}
       data-thing={thing.id}
+      data-arrives={arrives}
       data-linked={thing.goesTo ? '' : undefined}
       style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
     >

@@ -64,7 +64,7 @@ export function Visit({ site, name }: { site: Site; name: string }) {
   return (
     <div className={logo ? 'studio trying visit own-logo' : 'studio trying visit'} style={shapeOf(logo)}>
       <main ref={scroller} className="page-scroll">
-        <Website key={first} slides={page} things={site.things} phone={phone} onGo={goTo} />
+        <Website key={first} slides={page} things={site.things} phone={phone} still={site.still} onGo={goTo} />
         {logo && <MadeWith />}
       </main>
       <header>

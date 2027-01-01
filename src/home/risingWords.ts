@@ -1,15 +1,14 @@
-/** Headings slide up word by word, and tiles land, when they first come into view. */
+import { watchArrivals } from '../motion/arrive.js'
+import '../motion/arrive.css'
+import { find } from './scene'
+
+/** Headings come up word by word, and tiles land, when they first come into view. */
 export function showRisingWords() {
-  const headings = document.querySelectorAll(
-    'h1 > span:first-child, section > h2, .heading h2, #plan h2, #scribble h2, .play-words h2',
-  )
-  for (const heading of headings) {
-    heading.innerHTML = (heading.textContent ?? '')
-      .trim()
-      .split(/\s+/)
-      .map((word, i) => `<span class="rise"><i style="--i:${i}">${word}</i></span>`)
-      .join(' ')
-  }
+  const headings = document.querySelectorAll<HTMLElement>('section > h2, .heading h2, #plan h2, .play-words h2')
+  for (const heading of headings) if (!heading.closest('#scribble')) heading.dataset.arrives = 'rise'
+  watchArrivals(document)
+  // The first heading waits for the opening, and the scribble shows its own.
+  find('h1 > span:first-child').dataset.arrives = 'rise'
 
   const arrivals = new IntersectionObserver(
     (entries) => {
@@ -21,7 +20,5 @@ export function showRisingWords() {
     },
     { threshold: 0.15 },
   )
-  // The first heading waits for the opening, and the scribble shows its own.
-  for (const heading of headings) if (!heading.closest('h1, #scribble')) arrivals.observe(heading)
   for (const part of document.querySelectorAll('#tool-list, .slab')) arrivals.observe(part)
 }

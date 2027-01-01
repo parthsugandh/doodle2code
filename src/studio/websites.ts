@@ -1,4 +1,4 @@
-import type { ArtName, Look } from './designs'
+import type { ArtName, Look, PaletteName } from './designs'
 import { addSlide, changeSlide, type Site } from './site'
 import { LAYOUTS, makeLayout, type LayoutName, type Measure, type OtherWords } from './templates'
 import { kindOf } from './things'
@@ -8,11 +8,30 @@ type Website = {
   look: Look
   art: ArtName // behind the first slide
   slides: LayoutName[]
+  palettes?: PaletteName[] // for each slide, when they are not all the same
   words: OtherWords // what it says instead of the words in the templates
 }
 
 /** Whole websites to start from: a few templates that belong together. */
 export const WEBSITES = {
+  mosaic: {
+    name: 'Mosaic',
+    look: { palette: 'mosaic', style: 'modern' },
+    art: 'wall',
+    slides: ['wall', 'statement', 'bright', 'numbers', 'contact'],
+    palettes: ['mosaic', 'mosaic', 'ink', 'sun', 'cobalt'],
+    words: {
+      'Say hello\nin two lines': 'Ideas that\nstand out',
+      'Who you are and what\nyou do, in a few words.': 'A small team that makes\nbrands easy to love.',
+      'Get started': 'Work with us',
+      'Say why you do it.\nA few honest lines,\nin your own words.\nThey light up while\nsomeone scrolls.':
+        'Most websites look\nthe same. Yours does\nnot have to. We start\nwith what makes you\ndifferent, and build\neverything on that.',
+      'First thing': 'Strategy',
+      'Second thing': 'Design',
+      'Third thing': 'Websites',
+      'happy customers': 'projects',
+    },
+  },
   business: {
     name: 'Business',
     look: { palette: 'blue', style: 'modern' },
@@ -190,6 +209,9 @@ export const WEBSITE_NAMES = Object.keys(WEBSITES) as WebsiteName[]
 const websiteOf = (name: WebsiteName): Website => WEBSITES[name]
 
 const NAMES: Record<LayoutName, string> = {
+  wall: 'Home',
+  statement: 'Why',
+  bright: 'What we do',
   opening: 'Home',
   welcome: 'Home',
   cards: 'What we do',
@@ -202,8 +224,9 @@ const NAMES: Record<LayoutName, string> = {
 
 /** Makes a whole website out of one that is still empty. Its buttons already go somewhere. */
 export function fillWebsite(empty: Site, name: WebsiteName, measure: Measure, wanted: Look | null = null): Site {
-  const { look: own, art, slides, words } = websiteOf(name)
-  const look = wanted ?? own // without a look, it gets the template's own
+  const { look: own, art, slides, palettes, words } = websiteOf(name)
+  // Without a look, it gets the template's own.
+  const looks = slides.map((_, i): Look => wanted ?? { ...own, palette: palettes?.[i] ?? own.palette })
   let site = empty
   const ids = slides.map((_, i) => {
     if (i === 0) return empty.slides[0].id
@@ -213,7 +236,7 @@ export function fillWebsite(empty: Site, name: WebsiteName, measure: Measure, wa
   })
   const last = ids.at(-1)!
   const things = slides.flatMap((layout, i) => {
-    const made = makeLayout(layout, look, ids[i], measure, words)
+    const made = makeLayout(layout, looks[i], ids[i], measure, words)
     if (ids[i] === last) return made
     const buttons = made.filter((thing) => kindOf(thing) === 'button')
     // With two buttons on the first slide, the first one goes on to the next slide.
@@ -221,7 +244,7 @@ export function fillWebsite(empty: Site, name: WebsiteName, measure: Measure, wa
     return made.map((thing) => (buttons.includes(thing) ? { ...thing, goesTo: thing === next ? ids[1] : last } : thing))
   })
   slides.forEach((layout, i) => {
-    const design = { ...look, art: i === 0 ? art : LAYOUTS[layout].art }
+    const design = { ...looks[i], art: i === 0 ? art : LAYOUTS[layout].art }
     site = changeSlide(site, ids[i], { design, name: words[NAMES[layout]] ?? NAMES[layout] })
   })
   return { ...site, things: [...site.things, ...things] }

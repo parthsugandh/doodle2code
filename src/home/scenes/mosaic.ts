@@ -1,4 +1,5 @@
 import { clamp, ease, mix, overshoot, tileShape, type Point } from '../motion'
+import { arrive } from '../../motion/arrive.js'
 import { find, isPaused, pick, still, through, type Scene } from '../scene'
 import { BRIGHT, COLOR, MARK, SHAPE_NAMES, SHAPES } from '../shapes'
 
@@ -154,8 +155,9 @@ function draw(now: number) {
 /** Called when the opening is over. */
 export function startMosaic() {
   born = performance.now()
-  find('h1').classList.add('in')
+  const title = find('h1 > span:first-child')
   if (still) return
+  arrive(title, 'rise')
   let turn = 0
   const nextWord = () => {
     const letters = [...WORDS[turn++ % WORDS.length]]

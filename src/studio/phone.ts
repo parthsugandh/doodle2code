@@ -32,7 +32,7 @@ type Group = { box: Box; pieces: Piece[] }
 type Row = { groups: Group[]; as: 'beside' | 'wrapped' | 'stack' }
 
 /** The room that the shapes of a template need below the words. */
-const ART_ROOM: Partial<Record<string, number>> = { side: 195, strip: 98, flower: 170, corners: 90, sunrise: 150 }
+const ART_ROOM: Partial<Record<string, number>> = { wall: 293, side: 195, strip: 98, flower: 170, corners: 90, sunrise: 150 }
 
 const right = (b: Box) => b.left + b.width
 const bottom = (b: Box) => b.top + b.height
@@ -141,9 +141,10 @@ function layThing(thing: Thing, room: number, region: Box): Laid {
 }
 
 /** Things that only make sense together, such as ink on a photo. They keep their places, seen from each other. */
-function layTogether(things: Thing[], room: number): Laid {
+function layTogether(things: Thing[], room: number, region: Box): Laid {
   const box = around(things.map(placeOf))
-  const by = Math.min(1, room / box.width, TALLEST / box.height)
+  const fills = box.width > region.width * 0.8 // across its card, and a card is wider on a phone
+  const by = Math.min(fills ? 2 : 1, room / box.width, TALLEST / box.height)
   return {
     width: box.width * by,
     height: box.height * by,
@@ -233,7 +234,7 @@ function piecesOf(things: Thing[], region: Box, measure: Measure): Piece[] {
       return size * by < Math.min(13, size)
     })
     if (tooSmall) return set.map(single)
-    return [{ box: whole, is: 'visual', lay: (room) => layTogether(set, room) }]
+    return [{ box: whole, is: 'visual', lay: (room, _, within) => layTogether(set, room, within) }]
   })
 
   return [

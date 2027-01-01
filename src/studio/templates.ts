@@ -1,6 +1,6 @@
 import { paletteOf, styleOf, type ArtName, type Design, type Look, type Palette } from './designs'
 import { fontReady, type WordStyle } from './fonts'
-import { createShape, reshape, readyOf } from './readyShapes'
+import { createShape, reshape, readyOf, type ReadyShape } from './readyShapes'
 import { changeSlide, SLIDE_HEIGHT, type Site } from './site'
 import { createContent, kindOf, placeOf, refit, type Thing } from './things'
 
@@ -15,15 +15,19 @@ type Align = 'left' | 'center'
 type Kit = {
   title: (text: string, size?: number, align?: Align, color?: Color) => Block
   text: (text: string, size?: number, align?: Align) => Block
+  /** A few big lines that light up while you scroll. */
+  say: (text: string) => Block
   button: (words: string, outline?: boolean) => Block
   box: (left: number, top: number, width: number, height: number) => Thing
   dot: (size: number) => Block
+  /** A shape from the mosaic in one of its colors, by number. */
+  bit: (ready: ReadyShape, left: number, top: number, size: number | [width: number, height: number], color: number) => Thing
   row: (...blocks: Block[]) => Block
   /** Puts blocks below each other. `left` is their left side or, for the center, their middle. */
   stack: (blocks: Block[], left: number, from: { top: number } | { middle: number }, align?: Align) => Thing[]
 }
 
-export type LayoutName = 'opening' | 'welcome' | 'cards' | 'steps' | 'numbers' | 'quote' | 'prices' | 'contact'
+export type LayoutName = 'wall' | 'statement' | 'bright' | 'opening' | 'welcome' | 'cards' | 'steps' | 'numbers' | 'quote' | 'prices' | 'contact'
 type Layout = { name: string; art: ArtName; look: Look; make: (kit: Kit) => Thing[] }
 
 const LEFT = 72
@@ -33,6 +37,39 @@ const CARDS = [LEFT, LEFT + 300, LEFT + 600]
 
 /** Whole slides to start from. Everything on them can be moved, changed and taken away, as if you made it yourself. */
 export const LAYOUTS: Record<LayoutName, Layout> = {
+  wall: {
+    name: 'Mosaic',
+    art: 'wall',
+    look: { palette: 'mosaic', style: 'modern' },
+    make: ({ stack, title, text, button }) => [
+      ...stack([title('Say hello\nin two lines', 72)], LEFT, { top: 88 }),
+      ...stack([text('Who you are and what\nyou do, in a few words.', 20)], LEFT, { middle: 330 }),
+      ...stack([button('Get started')], 766, { middle: 330 }),
+    ],
+  },
+  statement: {
+    name: 'Statement',
+    art: 'flower',
+    look: { palette: 'mosaic', style: 'modern' },
+    make: ({ stack, say }) =>
+      stack([say('Say why you do it.\nA few honest lines,\nin your own words.\nThey light up while\nsomeone scrolls.')], LEFT, { middle: 360 }),
+  },
+  bright: {
+    name: 'Bright cards',
+    art: 'plain',
+    look: { palette: 'ink', style: 'modern' },
+    make: ({ stack, title, text, box, bit }) => [
+      ...stack([title('What we do', 64)], LEFT, { top: 72 }),
+      ...CARDS.flatMap((left, i) => [
+        box(left, 200, CARD, 440),
+        bit('rounded', left + 14, 214, [CARD - 28, 196], i),
+        bit((['flower', 'star', 'arch'] as const)[i], left + CARD / 2 - 62, 250, 124, i === 0 ? 4 : i - 1),
+        ...stack([title(['First thing', 'Second thing', 'Third thing'][i], 30), text('Explain it in two\nor three short lines,\nin plain words.', 19)], left + 28, {
+          top: 438,
+        }),
+      ]),
+    ],
+  },
   opening: {
     name: 'Opening',
     art: 'side',
@@ -203,6 +240,10 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
   const kit: Kit = {
     title: (text, size = 60, align = 'left', color = 'ink') =>
       words(text, { font: 'heading', face: style.heading, size: Math.round(size * style.wide), align }, color),
+    say: (text) => {
+      const block = words(text, { font: 'heading', face: style.heading, size: Math.round(52 * style.wide), line: 1.22 }, 'ink')
+      return { ...block, at: (left, top) => block.at(left, top).map((thing) => ({ ...thing, arrives: 'light' as const })) }
+    },
     text: (text, size = 22, align = 'left') => words(text, { font: 'body', face: style.body, size, align }, 'quiet'),
     button: (label, outline) =>
       shape(186, 62, {
@@ -217,6 +258,11 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
       return shape(width, height, { ready, use: 'box', color: colors.card, fill: colors.card }).at(left, top)[0]
     },
     dot: (size) => shape(size, size, { ready: 'circle', use: 'icon', color: colors.main, fill: colors.main }),
+    bit: (ready, left, top, size, color) => {
+      const [width, height] = typeof size === 'number' ? [size, size] : size
+      const fill = colors.bits[color % colors.bits.length]
+      return shape(width, height, { ready, use: 'icon', color: fill, fill }).at(left, top)[0]
+    },
     row: (...blocks) => ({
       width: blocks.reduce((sum, b) => sum + b.width, 16 * (blocks.length - 1)),
       height: Math.max(...blocks.map((b) => b.height)),
@@ -265,7 +311,9 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
   const [was, now] = [styleOf(old), styleOf(design)]
   const recolored = (color: string, from: Palette, to: Palette) => {
     const part = (['paper', 'ink', 'quiet', 'main', 'card'] as const).find((c) => from[c] === color)
-    return part ? to[part] : color
+    if (part) return to[part]
+    const bit = from.bits.indexOf(color)
+    return bit < 0 ? color : to.bits[bit % to.bits.length]
   }
 
   const renew = (thing: Thing): Thing => {
@@ -347,9 +395,19 @@ function keepApart(before: Thing[], after: Thing[]): Thing[] {
 
   // How far the middle of each row moved. In between, it is something in between.
   const middles = rows.map((row) => ({ at: (row.top + row.bottom) / 2, by: row.down + row.grown / 2 - down / 2 }))
-  before.forEach((thing, i) => {
-    const { left, top, width, height } = placeOf(thing)
-    if (inRow(thing, i) || height > MOST_OF_SLIDE) return
+  /** The smallest card with words on it that this lies on. */
+  const cardUnder = (i: number) => {
+    const own = placeOf(before[i])
+    const holds = before.flatMap((thing, card) => {
+      const box = placeOf(thing)
+      const around = box.left <= own.left && box.top <= own.top && box.left + box.width >= own.left + own.width && box.top + box.height >= own.top + own.height
+      return card !== i && around && kindOf(thing) === 'box' && box.height <= MOST_OF_SLIDE ? [{ card, size: box.width * box.height }] : []
+    })
+    return holds.sort((a, b) => a.size - b.size)[0]?.card
+  }
+  const settle = (i: number) => {
+    const { left, top, width, height } = placeOf(before[i])
+    if (inRow(before[i], i) || height > MOST_OF_SLIDE) return
     const at = top + height / 2
     const inside = parts.filter((p) => {
       const middle = (p.top + p.bottom) / 2
@@ -360,12 +418,19 @@ function keepApart(before: Thing[], after: Thing[]): Thing[] {
       const middle = (Math.min(...places.map((b) => b.top)) + Math.max(...places.map((b) => b.top + b.height))) / 2
       return move(i, middle - (Math.min(...inside.map((p) => p.top)) + Math.max(...inside.map((p) => p.bottom))) / 2)
     }
+    // A picture on a card moves along with the card.
+    const card = cardUnder(i)
+    if (card !== undefined) return move(i, placeOf(moved[card]).top - placeOf(before[card]).top)
     const next = middles.findIndex((m) => m.at > at)
     if (next === 0) return move(i, middles[0].by)
     if (next < 0) return move(i, middles.at(-1)!.by)
     const [a, b] = [middles[next - 1], middles[next]]
     move(i, a.by + ((b.by - a.by) * (at - a.at)) / (b.at - a.at))
-  })
+  }
+  // Cards first, because what lies on them follows.
+  const isCard = (i: number) => kindOf(before[i]) === 'box'
+  const all = before.map((_, i) => i)
+  for (const i of [...all.filter(isCard), ...all.filter((n) => !isCard(n))]) settle(i)
   return moved
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
+import { arrivesAs, markSample } from '../motion/arrivals'
 import { SlideArt } from '../page/SlideArt'
 import { SlideGround } from '../page/SlideGround'
 import { paletteOf } from '../studio/designs'
@@ -67,7 +68,7 @@ const EDGE = 48
 export async function writeFirstSlide(site: Site): Promise<Still> {
   const [first] = site.slides
   const things = site.things.filter((thing) => thing.slide === first.id)
-  const writer = await writerOf({ ...site, slides: [{ ...first, asDrawn: true }], things }, '')
+  const writer = await writerOf({ ...site, still: true, slides: [{ ...first, asDrawn: true }], things }, '')
   return writer.writeStill()
 }
 
@@ -247,8 +248,17 @@ class Writer {
 
       const back = [design ? paletteOf(design).paper : '#fff']
       const phoneBack: string[] = []
+      const art: Element[] = []
       if (backdrop && this.#pictures.has(backdrop)) back.push(`url('${this.#pictures.get(backdrop)}') 0 0 / 100% auto no-repeat`)
-      else if (!isSample && design && design.art !== 'plain') {
+      else if (!isSample && design && design.art !== 'plain' && !this.#site.still) {
+        art.push(this.#livingArt(name, <SlideArt design={design} height={height} />))
+        if (phone) {
+          this.#blocks.add('onlyWide')
+          art[0].classList.add('on-wide')
+          art.push(this.#livingArt(`${name}-phone`, <SlideArt design={design} height={phone.height} phone />))
+          art[1].classList.add('on-phone')
+        }
+      } else if (!isSample && design && design.art !== 'plain') {
         back.push(`url('${this.#art(name, <SlideArt design={design} height={height} />)}') 0 0 / 100% auto no-repeat`)
         if (phone) phoneBack.push(`background-image: url('${this.#art(`${name}-phone`, <SlideArt design={design} height={phone.height} phone />)}')`)
       }
@@ -260,7 +270,7 @@ class Writer {
       const things = pairs.map((pair) => this.#thing(pair, isSample ? 'div' : pair.wide.id === main ? 'h1' : null, i))
       const label = { id: name, class: 'slide', 'aria-label': slide.name || 'Untitled' }
       const note = this.#page.createComment(slide.name.replace(/-+/g, '-') || 'Untitled')
-      if (!isSample) return [note, this.#make('section', label, ...things)]
+      if (!isSample) return [note, this.#make('section', label, ...art, ...things)]
       return [note, this.#make('div', { ...label, role: 'group' }, this.#ground(slide, things, phone && phone.things.length > 0 ? phone.height : null, phone !== null))]
     })
   }
@@ -288,6 +298,22 @@ class Writer {
   #art(name: string, art: ReactNode): string {
     const [svg] = this.#draw(art)
     return this.#picture(`${name}-background`, svg)
+  }
+
+  /** The shapes of a template in the page itself, where script.js can reach them. */
+  #livingArt(name: string, art: ReactNode): Element {
+    const [svg] = this.#draw(art)
+    clean(svg, `${name}-background`)
+    svg.setAttribute('class', 'art')
+    this.#blocks.add('art')
+    this.#arrives(svg, 'mosaic')
+    return svg
+  }
+
+  #arrives(element: Element, way: string) {
+    element.setAttribute('data-arrives', way)
+    this.#blocks.add('arrive')
+    this.#parts.add('arrive')
   }
 
   /** Keeps a drawing as a file of its own. */
@@ -325,6 +351,11 @@ class Writer {
       for (const { name } of [...part.attributes]) if (name.startsWith('data-') || name === 'draggable') part.removeAttribute(name)
       if (part.localName === 'a') this.#link(part, part.getAttribute('href')!.replace(/^#/, ''))
       if (part.childNodes.length === 1 && part.firstChild!.nodeType === 3) this.#breakLines(part, part.textContent!)
+    }
+    if (!this.#site.still) {
+      markSample(ground)
+      this.#blocks.add('arrive')
+      this.#parts.add('arrive')
     }
     const text = ground.textContent!
     for (const weight of [400, 600]) this.#use({ family: HANKEN, weight, italic: false, text })
@@ -392,6 +423,8 @@ class Writer {
     } else {
       element = this.#make('div', { class: classes.join(' ') }, ...inside)
     }
+    const way = arrivesAs(wide, this.#site)
+    if (way) this.#arrives(element, way)
     return element
   }
 
@@ -527,7 +560,7 @@ class Writer {
     if (wide.solid) return this.#solid(wide, small, name)
     const answer = answers(wide) ? answerOf(wide) : undefined
     const parts = (thing: Thing, id: string) => {
-      const drawn = this.#draw(<ThingLook thing={thing} answer={answer} drawsItself={thing.motion === 'draw'} />)
+      const drawn = this.#draw(<ThingLook thing={thing} answer={answer} drawsItself={thing.motion === 'draw' || arrivesAs(thing, this.#site) === 'draw'} />)
       const words = drawn.find((part) => part.classList.contains('words'))
       const shapes = drawn.filter((part) => part !== words)
       for (const part of shapes) {

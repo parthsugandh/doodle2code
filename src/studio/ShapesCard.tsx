@@ -18,6 +18,12 @@ const DRAWN = {
   rounded: [76, 40],
   pill: [76, 30],
   circle: [46, 46],
+  flower: [46, 46],
+  star: [48, 48],
+  leaf: [44, 44],
+  arch: [44, 44],
+  quarter: [44, 44],
+  slope: [44, 44],
 } as const
 const ROOM = [96, 40] // a button fits in this, in the middle of its picture
 

@@ -29,12 +29,13 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 
 | What | How it works |
 | --- | --- |
-| Start from a template | A new website starts with eight to choose from: Business, Portfolio, Shop, App, Restaurant, Event, Course and Studio. Each gives you five slides in one look, with buttons that already go somewhere, and you can change all of it. Slides you add later get a template of their own. |
+| Start from a template | A new website starts with nine to choose from: Mosaic, which looks like our own home page, Business, Portfolio, Shop, App, Restaurant, Event, Course and Studio. Each gives you five slides in one look, with buttons that already go somewhere, and you can change all of it. Slides you add later get a template of their own. |
 | Your own template | Bring a design from PowerPoint, Canva, Figma or anywhere else as a PowerPoint, a PDF or a picture. Every page or slide in it becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. Charts in a PowerPoint do not come along, but they do in a PDF of it. The file is opened on your own device and goes nowhere. |
 | Your own colors and letters | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. The letters you choose under Design go to every slide too, and nothing runs into each other when they are taller. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
 | Looks | Flat, glass, soft, puffy, metal or neon, previewed on your own drawing. |
 | Motion | Wobble, bounce, float, draw itself again, turn around in 3D, or lean towards the finger. |
+| Comes to life | On the finished website headings rise word by word, cards and buttons arrive one after the other, mosaics grow tile by tile, and big text lights up while you scroll. Choose how each thing arrives under Motion, or turn it all off under Design. The home page, the app and the downloaded code share one file for it, `src/motion/arrive.js`. Nothing is hidden without scripts, on paper, or for people who asked their device for less motion. |
 | Buttons that answer | Everything a visitor can press gets a deeper shade under the pointer and while pressed. For a button you can choose both colors, and how it moves. |
 
 ### 3D

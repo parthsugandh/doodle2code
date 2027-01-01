@@ -28,6 +28,7 @@ export type Site = {
   slides: Slide[]
   things: Thing[]
   hidePageButtons?: boolean // when you draw your own way from page to page
+  still?: boolean // nothing arrives while you scroll; it is all simply there
   logo?: OwnLogo // on the finished website, instead of ours
 }
 

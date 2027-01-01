@@ -4,6 +4,7 @@ import { inRange, kindOfFont, offBy, plainName, sayFamily } from './letters'
 import { namer, num, roundAll, slug } from './names'
 import { escapeText, escapeValue, media, rule } from './print'
 import { scriptOf } from './script'
+import { BLOCKS } from './styles'
 
 vi.mock('../studio/ownFonts', () => ({ keptFonts: () => Promise.resolve([]), widthOfOwn: () => 1 }))
 
@@ -44,6 +45,19 @@ describe('writing', () => {
   it('only brings the script that is needed', () => {
     expect(scriptOf(new Set())).toBe('')
     expect(scriptOf(new Set(['tilt'] as const))).not.toContain('ripple')
+  })
+})
+
+describe('what arrives while you scroll', () => {
+  const code = scriptOf(new Set(['arrive', 'replay', 'tilt', 'ripple'] as const))
+  it('is the same code as in the app, and works without modules', () => {
+    expect(code).not.toMatch(/^(export|import) /m)
+    expect(code).toContain('watchArrivals()')
+    expect(() => new Function(code)).not.toThrow()
+  })
+  it('never hides anything without scripts, on paper, or for people who want less motion', () => {
+    const hides = BLOCKS.arrive.slice(0, BLOCKS.arrive.indexOf('.bit'))
+    expect(hides).toMatch(/@media screen and \(scripting: enabled\) and \(prefers-reduced-motion: no-preference\) \{[^@]*opacity: 0;/)
   })
 })
 

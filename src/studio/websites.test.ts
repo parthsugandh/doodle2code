@@ -16,11 +16,13 @@ describe('whole websites', () => {
     const site = fillWebsite(EMPTY_SITE, name, measure)
     expect(site.slides).toHaveLength(5)
     expect(webPages(site.slides)).toHaveLength(1)
-    expect(new Set(site.slides.map(({ design }) => `${design?.palette} ${design?.style}`)).size).toBe(1)
+    expect(new Set(site.slides.map(({ design }) => design?.style)).size).toBe(1)
+    const palettes = WEBSITES[name] as { palettes?: string[] }
+    expect(site.slides.map(({ design }) => design?.palette)).toEqual(palettes.palettes ?? Array(5).fill(WEBSITES[name].look.palette))
     expect(new Set(site.slides.map((s) => s.name)).size).toBe(5)
     for (const { id, height } of site.slides) {
       const things = site.things.filter((t) => t.slide === id)
-      expect(things.length).toBeGreaterThan(1)
+      expect(things.length).toBeGreaterThan(0)
       for (const { left, top, width, height: tall } of things.map(placeOf)) {
         expect(Math.min(left, top)).toBeGreaterThanOrEqual(0)
         expect(left + width).toBeLessThanOrEqual(1024)

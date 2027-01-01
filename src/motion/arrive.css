@@ -1,0 +1,23 @@
+/* Waits until you scroll to it, and then script.js lets it arrive. Without scripts, on paper,
+   or for people who asked their device for less motion, everything is simply there. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-arrives]:not([data-arrived]) {
+    opacity: 0;
+  }
+
+  [data-arrives='light']:not([data-arrived]) {
+    opacity: 0.14;
+  }
+}
+
+/* You can tap the tiles of a mosaic. */
+[data-arrives='mosaic'] .tile {
+  pointer-events: auto;
+}
+
+/* The shapes of a mosaic grow and turn around their own middle. */
+.bit,
+.bit g {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}

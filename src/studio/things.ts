@@ -1,3 +1,4 @@
+import type { Arrival } from '../motion/arrivals'
 import { readableOn } from '../draw/color'
 import { createStroke, strokeIdsAfter, type DrawnStroke, type StrokeStyle } from '../draw/drawing'
 import { erase } from '../draw/erase'
@@ -47,6 +48,7 @@ export type Thing = {
   fill: string | null
   look: Look
   motion: Motion
+  arrives?: Arrival // how it comes into view on the finished website; without it, what suits it
   touch?: Touch // what it does when someone touches it
   solid?: Solid // in 3D; its strokes are then the flat shape under it
   slide: string // the slide it is on

@@ -761,23 +761,6 @@ h1 span {
   margin-bottom: 14px;
   color: var(--blue);
 }
-.rise {
-  display: inline-block;
-  overflow: clip;
-  overflow-clip-margin: 0.12em;
-  vertical-align: top;
-}
-.rise > i {
-  display: inline-block;
-  font-style: normal;
-  transform: translateY(125%) rotate(6deg);
-  transform-origin: 0 100%;
-  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: calc(var(--i) * 55ms);
-}
-.in .rise > i {
-  transform: none;
-}
 #tool-list li {
   transform: translateY(90px) rotate(var(--r));
   transition: transform 0.8s cubic-bezier(0.2, 1.25, 0.4, 1);
@@ -1477,7 +1460,6 @@ footer p.wrap {
     animation: none !important;
     transition: none !important;
   }
-  .rise > i,
   #tool-list li {
     transform: none;
   }

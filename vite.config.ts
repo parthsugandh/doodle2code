@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Connect, type Plugin } from 'vite'
+import type { Connect, Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 /** A short name, such as /parth-bakery, opens the page for shared websites. vercel.json does the same online. */
 const shortNames: Connect.NextHandleFunction = (request, _, next) => {
@@ -36,6 +37,7 @@ export async function start(address) {
 
 // https://vite.dev/config/
 export default defineConfig({
+  test: { css: { include: /arrive\.css/ } }, // a test reads it
   // The home site at /, the drawing app at /draw/, the account pages, the legal pages,
   // and shared/ for a website that someone shares. Its address is /s/ or a short name.
   appType: 'mpa',

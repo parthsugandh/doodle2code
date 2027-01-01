@@ -560,7 +560,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const isNew = !sheet && site.slides.length === 1 && isFree(site, slide.id)
   // A new slide follows the ones you already gave a template.
   const siteLook = useMemo<Look | null>(() => {
-    const design = site.slides.findLast((s) => s.design)?.design
+    const design = site.slides.find((s) => s.design)?.design
     return design ? { palette: design.palette, style: design.style } : null
   }, [site.slides])
 
@@ -932,7 +932,7 @@ export function Studio({ opened }: { opened: Opened }) {
         <main ref={scroller} className="page-scroll">
           {trying ? (
             <>
-              <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} onGo={goTo} onFill={fillEmpty} />
+              <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} still={site.still} onGo={goTo} onFill={fillEmpty} />
               {site.logo && <MadeWith onClick={leaveFor} />}
             </>
           ) : (
@@ -1364,6 +1364,8 @@ export function Studio({ opened }: { opened: Opened }) {
               onColors={(look) => changeLook(look, 'palette')}
               onLetters={(look) => void styleReady(look).then(() => changeLook(look, 'style'))}
               onDesign={changeDesign}
+              still={site.still === true}
+              onStill={(still) => update((all) => ({ ...all, still: still || undefined }))}
               onClose={closeDesigning}
             />
           )}

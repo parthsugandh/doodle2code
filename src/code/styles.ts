@@ -1,3 +1,5 @@
+import arrive from '../motion/arrive.css?raw'
+
 /** The part of styles.css that does not depend on what you made. Each block only comes along when something uses it. */
 export const BASE = `/* Every slide was drawn 1024 wide, or 390 on a phone. One --px is one step of that drawing,
    so all sizes below are the numbers of your design, and the page grows along with the screen. */
@@ -57,6 +59,17 @@ export const PHONE_BASE = `.slide {
 `
 
 export const BLOCKS = {
+  arrive: arrive,
+  art: `/* The shapes behind everything. They are in the HTML, so that they can move. */
+.art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: auto;
+}
+`,
   behind: `/* Lies behind the words and everything else. */
 .behind {
   z-index: 0;

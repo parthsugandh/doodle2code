@@ -7,6 +7,7 @@ type Props = {
   beside?: boolean // next to upright tools instead of above or below the button
   corner?: { left?: number; right?: number; below?: number } // up in a corner instead, clear of the keyboard and of what is below
   width: number
+  height?: number // if this much fits below the button, it goes there, so that you see what you change above it
   overWebsite?: boolean // the finished website under it still scrolls
   onBack?: () => void // a button to go back, in the top left corner
   action?: ReactNode // a button in the top right corner
@@ -24,7 +25,7 @@ const SIDE = 96 // the room upright tools take up at the side of the screen
  * A small window that points at the button that opened it. Tap anywhere else to close it. One
  * opened from another window lies on top of that; there, the same button closes it again.
  */
-export function Popover({ title, anchor, beside, corner, width, overWebsite, onBack, action, onClose, children }: Props) {
+export function Popover({ title, anchor, beside, corner, width, height, overWebsite, onBack, action, onClose, children }: Props) {
   const own = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -74,7 +75,8 @@ export function Popover({ title, anchor, beside, corner, width, overWebsite, onB
   const down = useRef<[x: number, y: number]>([0, 0])
 
   const x = anchor.left + anchor.width / 2
-  const above = anchor.top > innerHeight / 2 // open towards the side with more room
+  const fits = height !== undefined && anchor.bottom + GAP + height + EDGE <= innerHeight
+  const above = !fits && anchor.top > innerHeight / 2 // open towards the side with more room
   const left = Math.max(EDGE, Math.min(x - width / 2, innerWidth - width - EDGE))
   const sheet = useSheet()
   let place: CSSProperties

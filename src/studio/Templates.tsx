@@ -156,14 +156,18 @@ type CardProps = {
   onColors: (look: Look) => void // for the whole website
   onLetters: (look: Look) => void // that too
   onDesign: (design: Design) => void // for this slide
+  still: boolean // whether nothing arrives while you scroll
+  onStill: (still: boolean) => void
   onClose: () => void
 }
 
-const TABS = { layout: 'Layout', background: 'Background' }
+const SCROLLING = { lively: 'Comes to life', still: 'Stays still' }
+const TABS = { layout: 'Layout', background: 'Background', motion: 'Motion' }
+const SAMPLE_TABS = { layout: 'Layout', motion: 'Motion' } as typeof TABS
 
 /** Everything about how a slide is set up: colors, letters, layout and background. */
 export function TemplatesCard(props: CardProps) {
-  const { design, look: first, strip, ownBackground, fills, whole, onWhole, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onLetters, onDesign, onClose } = props
+  const { design, look: first, strip, ownBackground, fills, whole, onWhole, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onLetters, onDesign, still, onStill, onClose } = props
   const corner = { right: strip === 'right' ? 108 : 14, below: strip === 'bottom' ? 74 : 0 }
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const fonts = useRef<HTMLDivElement>(null)
@@ -233,8 +237,13 @@ export function TemplatesCard(props: CardProps) {
         })}
       </div>
       {addFont.problem}
-      {ownBackground && <Segments label="What to change" options={TABS} value={tab} onChange={setTab} />}
-      {ownBackground && tab === 'background' ? (
+      <Segments label="What to change" options={ownBackground ? TABS : SAMPLE_TABS} value={tab} onChange={setTab} />
+      {tab === 'motion' ? (
+        <>
+          <p className="note">When someone scrolls your website</p>
+          <Segments label="Scrolling" options={SCROLLING} value={still ? 'still' : 'lively'} onChange={(now) => onStill(now === 'still')} />
+        </>
+      ) : ownBackground && tab === 'background' ? (
         <div className="templates">
           {(Object.keys(ARTS) as ArtName[]).map((art) => (
             <button

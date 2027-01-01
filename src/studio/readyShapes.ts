@@ -1,18 +1,36 @@
 import { createLine, type DrawnStroke } from '../draw/drawing'
+import { SHAPES } from '../mosaic/shapes'
 import { pointsAlong } from '../shape/flatten'
 import { sizeOf, type Point } from '../shape/geometry'
 import { ovalPath } from '../shape/perfectShape'
 import { createThing, frameOf, placeOf, type Kind, type Look, type Thing } from './things'
 
 /** Shapes to add where there is no Pencil to draw them. */
-export const READY_SHAPES = { square: 'Square', rectangle: 'Rectangle', rounded: 'Rounded', pill: 'Pill', circle: 'Circle' }
+export const READY_SHAPES = {
+  square: 'Square',
+  rectangle: 'Rectangle',
+  rounded: 'Rounded',
+  pill: 'Pill',
+  circle: 'Circle',
+  flower: 'Flower',
+  star: 'Star',
+  leaf: 'Leaf',
+  arch: 'Arch',
+  quarter: 'Quarter',
+  slope: 'Slope',
+}
 export type ReadyShape = keyof typeof READY_SHAPES
+/** The ones that are also in the mosaic on the home page. */
+type MosaicShape = Exclude<ReadyShape, 'square' | 'rectangle' | 'rounded' | 'pill' | 'circle'>
+const MOSAIC: readonly ReadyShape[] = ['flower', 'star', 'leaf', 'arch', 'quarter', 'slope'] satisfies MosaicShape[]
+const isMosaic = (shape: ReadyShape): shape is MosaicShape => MOSAIC.includes(shape)
 export type ReadyUse = 'button' | 'icon'
 
-const SIZES: Record<ReadyUse, Record<ReadyShape, [width: number, height: number]>> = {
+const SIZES: Record<ReadyUse, Partial<Record<ReadyShape, [width: number, height: number]>>> = {
   button: { square: [140, 140], rectangle: [250, 88], rounded: [250, 88], pill: [250, 88], circle: [150, 150] },
   icon: { square: [220, 220], rectangle: [340, 210], rounded: [340, 210], pill: [340, 150], circle: [220, 220] },
 }
+const USUAL: [width: number, height: number] = [200, 200]
 const LINE = 3 // how thick its edge is, in page units
 const ROUND = 24 // how round the corners are; they stay like this when it is stretched
 const LEAST = 24
@@ -22,6 +40,12 @@ export function outlineFor(shape: ReadyShape, width: number, height: number): st
   if (shape === 'circle') {
     const [rx, ry] = [width / 2, height / 2]
     return ovalPath(rx, ry, ([x, y]) => [x + rx, y + ry])
+  }
+  if (isMosaic(shape)) {
+    // Its tile is 100 by 100. Every curve is three points.
+    const numbers = SHAPES[shape].match(/-?\d+(?:\.\d+)?/g)!.map((n, i) => Math.round(Number(n) * (i % 2 ? height : width)) / 100)
+    const curves = Array.from({ length: (numbers.length - 2) / 6 }, (_, i) => `C${numbers.slice(2 + i * 6, 8 + i * 6).join(' ')}`)
+    return `M${numbers[0]} ${numbers[1]} ${curves.join(' ')} Z`
   }
   if (shape !== 'rounded' && shape !== 'pill') return `M0 0 L${width} 0 L${width} ${height} L0 ${height} Z`
   const r = Math.min(shape === 'pill' ? Infinity : ROUND, width / 2, height / 2)
@@ -41,7 +65,7 @@ function strokeFor(ready: ReadyShape, width: number, height: number, color: stri
   const line = createLine(path, { color, size: LINE, thinning: 0 })
   const points = pointsAlong(path).map(([x, y]): Point => [x, y])
   const read = { points, closed: true, corners: [], size: sizeOf(points) }
-  const name = ready === 'rounded' || ready === 'pill' ? ('rectangle' as const) : ready
+  const name = ready === 'rounded' || ready === 'pill' || isMosaic(ready) ? ('rectangle' as const) : ready
   return { ...line, shape: { drawn: line.points, read, perfect: { name, path }, finish: 'perfect', smoothness: 0, ready } }
 }
 
@@ -66,7 +90,7 @@ export function createShape(shape: Shape, slide: string, [x, y]: Point): Thing {
 }
 
 export function createReady(ready: ReadyShape, use: ReadyUse, color: string, slide: string, spot: Point): Thing {
-  const [width, height] = SIZES[use][ready]
+  const [width, height] = SIZES[use][ready] ?? USUAL
   return createShape({ ready, use, width, height, color, fill: color }, slide, spot)
 }
 

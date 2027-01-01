@@ -234,3 +234,14 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] The white link arrow is beside it, and never on the button next to it. You can see the outline of what you tapped
 - [ ] Tap the arrow and choose a slide. Then pull it with your finger, and with the Pencil
 - [ ] Words and ready-made buttons have no Logo. A shape, a picture and what you drew do
+
+**Websites come to life.** Tap your letter, Websites, From a template, Mosaic:
+
+- [ ] See website: the heading rises word by word, and the mosaic grows tile by tile
+- [ ] Scrolling is smooth on the iPad, the big text lights up, and the cards arrive one after the other
+- [ ] Tap a tile of the mosaic: it changes
+- [ ] Tap a heading or a button, then Motion, Scrolled to: every way shows itself when you pick it
+- [ ] Design, Motion, Stays still: nothing moves anymore while you scroll
+- [ ] The downloaded website does the same
+- [ ] Shapes, Plain has a flower, star, leaf, arch, quarter and slope
+- [ ] Your older websites look the same as before, and now arrive while you scroll

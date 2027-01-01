@@ -4810,17 +4810,24 @@ a.menu-row {
 }
 
 .starter .templates {
-  --mini: calc(min(184, 256 * var(--full) - 36));
-  grid-template-columns: repeat(4, auto);
+  --mini: calc(min(168, 205 * var(--full) - 34));
+  grid-template-columns: repeat(5, auto);
   gap: 18px 16px;
   justify-content: center;
   margin-top: clamp(12px, 3vw, 28px);
 }
 
 .studio .starter .own-template {
-  order: 1; /* under the ready-made ones, where there is room */
-  justify-self: center;
-  margin-top: 6px;
+  order: 1; /* after the ready-made ones, and as big */
+  grid-column: auto;
+  flex-direction: column;
+  gap: 4px;
+  align-self: start;
+  width: calc(var(--mini) * 1px);
+  height: calc(var(--mini) * 0.703 * 1px);
+  min-height: 0;
+  padding: 6px;
+  text-align: center;
 }
 
 /* In See website, so that a blank page never looks broken. */

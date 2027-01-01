@@ -1,3 +1,5 @@
+import { ARRIVALS, arrivalOf, arrivalsFor, type Arrival } from '../motion/arrivals'
+import { arrive } from '../motion/arrive.js'
 import { Segments } from '../draw/Popover'
 import { SURFACES, turnsItself } from './solids'
 import { ThingLook } from './ThingLook'
@@ -41,6 +43,20 @@ export function LookPicker({ thing, onPick }: { thing: Thing; onPick: (look: Loo
 type MotionProps = { thing: Thing; motions: Motion[]; onPick: (motion: Motion) => void }
 
 /** Every motion, playing on your own drawing, so that you see what you pick. */
+/** How it comes into view on the finished website. It shows itself when you pick one. */
+export function ArrivalPicker({ thing, onPick }: { thing: Thing; onPick: (arrives: Arrival) => void }) {
+  const ways = arrivalsFor(thing)
+  const pick = (way: Arrival) => {
+    onPick(way)
+    const spot = document.querySelector<HTMLElement>(`.canvas [data-thing="${thing.id}"] > .thing-body`)
+    // A moment later, because lines that draw themselves have to be there first.
+    if (spot && way !== 'none' && !isCalm()) setTimeout(() => arrive(spot, way), 60)
+  }
+  const options = Object.fromEntries(ways.map((way) => [way, ARRIVALS[way]])) as Record<Arrival, string>
+  return <Segments label="How it comes into view" options={options} value={arrivalOf(thing)} onChange={pick} />
+}
+const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function MotionPicker({ thing, motions, onPick }: MotionProps) {
   const { width, height } = placeOf({ ...thing, scale: 1 })
   const scale = Math.min(ROOM[0] / width, ROOM[1] / height)

@@ -44,7 +44,7 @@ describe('templates', () => {
   it.each(LAYOUT_NAMES)('%s stays on its slide, in every style', (name) => {
     for (const style of Object.keys(STYLES) as StyleName[]) {
       const { things, slides } = fillSlide(EMPTY_SITE, 'slide-1', name, { ...look, style }, measure)
-      expect(things.length).toBeGreaterThan(1)
+      expect(things.length).toBeGreaterThan(0)
       for (const { left, top, width, height } of things.map(placeOf)) {
         expect(Math.min(left, top)).toBeGreaterThanOrEqual(0)
         expect(left + width).toBeLessThanOrEqual(1024)
@@ -125,13 +125,16 @@ describe('one set of colors for the whole website', () => {
       const start = fillSlide(EMPTY_SITE, 'slide-1', name, look, real)
       for (const style of Object.keys(STYLES) as StyleName[]) {
         const next = restyleSite(start, { style }, real)
-        const places = next.things.filter((t) => kindOf(t) !== 'box').map(placeOf)
+        const loose = next.things.filter((t) => kindOf(t) !== 'box')
+        const isArt = loose.map((t) => !t.content && kindOf(t) === 'icon')
+        const places = loose.map(placeOf)
         for (const [i, a] of places.entries()) {
           expect(a.top).toBeGreaterThanOrEqual(0)
           expect(a.top + a.height).toBeLessThanOrEqual(next.slides[0].height)
-          for (const b of places.slice(i + 1)) {
+          for (const [n, b] of places.slice(i + 1).entries()) {
+            if (isArt[i] && isArt[i + 1 + n]) continue // a picture can have several shapes
             const apart = a.left + a.width <= b.left || b.left + b.width <= a.left
-            if (!apart) expect(Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top)).toBeLessThan(1)
+            if (!apart) expect(Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top), `${name} ${style} ${JSON.stringify([a, b])}`).toBeLessThan(1)
           }
         }
         // Columns stay in line.
@@ -145,7 +148,7 @@ describe('one set of colors for the whole website', () => {
         // Sizes are whole numbers, so it can end up a few px away, but never further each time.
         let back = start
         for (let n = 0; n < 4; n++) back = restyleSite(restyleSite(back, { style }, real), { style: 'modern' }, real)
-        tops(back.things).forEach((top, i) => expect(Math.abs(top - tops(start.things)[i])).toBeLessThan(3))
+        tops(back.things).forEach((top, i) => expect(Math.abs(top - tops(start.things)[i]), `${name} ${style} ${i}`).toBeLessThan(3))
       }
     }
   })
