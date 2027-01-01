@@ -3,7 +3,9 @@ import { wasLoggedIn } from './account/loggedIn'
 import { openCurtain } from './mosaic/curtain'
 import { openSite, type OpenAccount, type Opened } from './studio/save'
 import type { Site } from './studio/site'
-import { Studio } from './studio/Studio'
+import { Studio, type Touring } from './studio/Studio'
+import { makePractice } from './tour/practice'
+import { isTourDue, stoppedAt, tourBegun } from './tour/record'
 import { hasWork } from './studio/sync'
 
 const PATIENCE = 4000 // ms to wait for the website in your account
@@ -44,17 +46,49 @@ function openAccount(site: Site): OpenAccount {
   }
 }
 
+const TUTORIAL = '#tutorial' // See tutorial on the home page comes here
+
+/** The tour runs on a practice website. Yours is only opened once it is over, so nothing can happen to it. */
+const wantsTour = () => location.hash === TUTORIAL || (wasLoggedIn() && isTourDue())
+
 export default function App() {
   const [opened, setOpened] = useState<Opened | null>(null)
+  const [tour, setTour] = useState<Touring | null>(null)
+  const [touring, setTouring] = useState(wantsTour)
 
   useEffect(() => {
-    opening ??= openAll()
-    opening.then(setOpened)
-  }, [])
+    if (!touring) {
+      opening ??= openAll()
+      void opening.then(setOpened)
+      return
+    }
+    tourBegun()
+    let here = true
+    void makePractice().then((practice) => {
+      if (!here) return
+      // A reload goes on where you were, so the address keeps saying that this is the tour.
+      if (location.hash !== TUTORIAL) history.replaceState(null, '', `${location.pathname}${TUTORIAL}`)
+      setTour({
+        practice,
+        from: stoppedAt(),
+        onEnd: (stopped) => {
+          history.replaceState(null, '', location.pathname)
+          // Without an account there is no website of your own yet: once you have seen it all, the next step is to make one.
+          if (!wasLoggedIn()) return location.assign(stopped ? '/' : '/signup/')
+          setTour(null)
+          setTouring(false)
+        },
+      })
+    })
+    return () => {
+      here = false
+    }
+  }, [touring])
 
   useEffect(() => {
-    if (opened) openCurtain()
-  }, [opened])
+    if (opened || tour) openCurtain()
+  }, [opened, tour])
 
-  return opened && <Studio opened={opened} />
+  if (tour) return <Studio key="tour" opened={{ site: tour.practice.site, safe: false }} tour={tour} />
+  return opened && !touring && <Studio key="yours" opened={opened} />
 }

@@ -30,7 +30,6 @@ const DEFAULTS = {
   inSight: false, // the arrows, zoom and "Pull for more room", also when you are not near them
   zoom: 1,
   phone: USUAL, // which one See website shows
-  tutorial: 'offer' as 'offer' | 'known', // whether to ask if you want to see it
   draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so
 }
 
@@ -38,11 +37,13 @@ export type Settings = typeof DEFAULTS
 
 const STORAGE_KEY = 'doodle2code.studio'
 
-/** Your tools, remembered on this iPad between visits. */
-export function useSettings() {
-  const [settings, setSettings] = useState(load)
+/** Your tools, remembered on this iPad between visits. With settings of its own, such as for the tour, nothing is remembered. */
+export function useSettings(own?: Partial<Settings>) {
+  const [settings, setSettings] = useState(() => (own ? { ...load(), ...own } : load()))
+  const remembers = !own
 
   useEffect(() => {
+    if (!remembers) return
     // Saving makes the browser wait, so do it once things have settled, not mid-animation.
     const timer = setTimeout(() => {
       try {
@@ -52,7 +53,7 @@ export function useSettings() {
       }
     }, 800)
     return () => clearTimeout(timer)
-  }, [settings])
+  }, [settings, remembers])
 
   const change = (part: Partial<Settings>) => setSettings((all) => ({ ...all, ...part }))
   return [settings, change] as const
@@ -63,8 +64,7 @@ function load(): Settings {
     // A phone is so small that a slide begins at its biggest there.
     const zoom = innerWidth < 600 ? ZOOM.most : DEFAULTS.zoom
     const stored = localStorage.getItem(STORAGE_KEY)
-    // Only someone who is new here gets the question.
-    const all: Settings = { ...DEFAULTS, zoom, tutorial: stored ? 'known' : 'offer', ...JSON.parse(stored ?? '{}') }
+    const all: Settings = { ...DEFAULTS, zoom, ...JSON.parse(stored ?? '{}') }
     if (!(all.zoom >= ZOOM.least && all.zoom <= ZOOM.most)) all.zoom = zoom
     return all.zoom > 1 && isUpright(all.strip) ? { ...all, strip: 'top', stripHome: all.strip } : all
   } catch {

@@ -1807,6 +1807,29 @@ a.brand:active {
   translate: 0 2px;
 }
 
+/* The second row is only the line and its colors, so all of them fit, even on the smallest phone. */
+.palette-tools.two-rows:not(.upright) .swatches .swatch:not(.more) {
+  display: grid;
+}
+
+.palette-tools.two-rows:not(.upright) .swatches {
+  flex: none;
+}
+
+.palette-tools.two-rows:not(.upright) .swatches .swatch {
+  width: clamp(30px, 8.6vw, 36px);
+}
+
+.palette-tools.two-rows:not(.upright) .ink-slider {
+  min-width: 72px;
+  max-width: none;
+  height: 52px;
+}
+
+.palette-tools.two-rows:not(.upright) .plain:not(.named) {
+  width: clamp(32px, 9vw, 40px);
+}
+
 /* An iPad next to another app */
 @media (600px <= width < 680px) {
   .palette-tools:not(.upright, .few) :is(.pair:first-of-type .plain:last-child, .swatch:nth-of-type(n + 2):not(.more)) {

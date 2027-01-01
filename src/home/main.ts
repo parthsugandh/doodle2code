@@ -4,6 +4,7 @@ import { wasLoggedIn } from '../account/loggedIn'
 import { moveBar } from '../bar/bar'
 import { swallowInto } from '../mosaic/curtain'
 import { playOpening } from './opening'
+import { setUpPhoneMenu } from './phoneMenu'
 import { find, setUpPause, type Scene } from './scene'
 import { showRisingWords } from './risingWords'
 import { app } from './scenes/app'
@@ -48,6 +49,7 @@ function layout() {
 }
 
 setUpTools()
+setUpPhoneMenu()
 setUpPause(find('#pause'), wake)
 showRisingWords()
 // Everyone else logs in first, and that page is not blue.

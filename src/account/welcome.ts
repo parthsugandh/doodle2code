@@ -1,3 +1,5 @@
+import { markTourDue } from '../tour/record'
+
 const KEY = 'doodle2code.welcome'
 const MOMENT = 60_000 // ms; logging in this soon after signing up is the first time
 
@@ -18,6 +20,8 @@ export function welcomeFor({ created_at, last_sign_in_at, user_metadata: google 
 
 /** Leaves a note for the home page, which greets you once. */
 export function leaveWelcome(welcome: Welcome) {
+  // The first time you sign in, the tour begins when you first open the drawing page.
+  if (welcome.isNew) markTourDue()
   try {
     sessionStorage.setItem(KEY, JSON.stringify(welcome))
   } catch {

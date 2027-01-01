@@ -25,7 +25,6 @@ import { Popover } from '../draw/Popover'
 import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
 import { Palette } from './Palette'
-import { BUTTON_STYLES, createButton } from './buttonStyles'
 import { beginReshaping, findCircled, finishReshaping, type Circled, type Reshaping } from './reshaping'
 import { pickCircled } from './circle'
 import { paletteOf, type Design, type Look } from './designs'
@@ -75,14 +74,15 @@ import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import { Board, Cell } from './Board'
 import { Corners } from './Corners'
-import { edgeFor, isUpright, makeRoom, stripOn, type Edge } from './dock'
+import { cornerFor, edgeFor, isCorner, isUpright, makeRoom, stripOn, type Edge } from './dock'
 import './studio.css'
 import type { News } from './sync'
 import { fillSlide, redesign, restyleSite, styleReady, type LayoutName } from './templates'
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
-import { Tutorial, TutorialOffer } from './Tutorial'
-import { stepsFor } from './tutorial'
+import { Tour, type Stage as TourStage } from '../tour/Tour'
+import { exampleBox, pretendAccount, SLIDES, type Practice } from '../tour/practice'
+import type { Scene } from '../tour/steps'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
@@ -98,7 +98,6 @@ const HALF = 110 // page units; about half as wide as a new button
 const JUMP = 500 // ms in which See website can still jump to your slide
 const PAUSE = 900 // ms after a stroke before the menu and tools return, so they never get in the way
 
-const TUTORIAL = '#tutorial' // the button on the home page goes here
 const HERE = 'here' // the website on screen, when your account does not have it yet
 const LOGO_SAVED = 'Saved as your logo. See website shows it at the top.'
 const NO_ACCOUNT = 'Your account can’t be reached, so nothing changed. Try again when you’re online.'
@@ -123,7 +122,10 @@ const CANNOT_OPEN: Record<string, string> = {
   OldPowerPoint: 'That is an older kind of PowerPoint. Save it as .pptx or PDF, and try again.',
 }
 
-export function Studio({ opened }: { opened: Opened }) {
+/** The tour: a practice website in place of yours, and what to do when it is over. */
+export type Touring = { practice: Practice; from: string | null; onEnd: (stoppedAt: string | null) => void }
+
+export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
   // While you make your logo: how everything was, for when you change your mind. A reload halfway goes on with it.
   const [making, setMaking] = useState<Making | null>(() => {
@@ -131,7 +133,7 @@ export function Studio({ opened }: { opened: Opened }) {
     if (before === opened.site) return null
     return { before: newHistory(before), dark: opened.site.logo?.light ?? false }
   })
-  const [settings, change] = useSettings()
+  const [settings, change] = useSettings(tour ? { inSight: true, draws: false } : undefined)
   const [tablet] = useState(() => isTablet(thisScreen()))
   const draws = settings.draws ?? tablet
   // On an iPad a finger scrolls, because there is a Pencil to draw with. Anywhere else there is not.
@@ -157,8 +159,8 @@ export function Studio({ opened }: { opened: Opened }) {
   const [routing, setRouting] = useState<number | null>(null) // the thing you are drawing a path for
   const [reshaping, setReshaping] = useState<Reshaping | null>(null) // what you circled, as shapes
   const [adding, setAdding] = useState<DOMRect | null>(null)
-  const [touring, setTouring] = useState<number | null>(() => (location.hash === TUTORIAL ? 0 : null)) // the step of the tutorial
-  const practice = useRef<Thing | null>(null) // a button to try things on, while there is nothing else
+  const drawnInTour = useRef<number | null>(null) // what you drew during the tour
+  const stash = useRef<History<Site> | null>(null) // the practice website, while the tour shows an empty one
   const [shaping, setShaping] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
   const [designing, setDesigning] = useState<Designing | null>(null)
@@ -215,15 +217,12 @@ export function Studio({ opened }: { opened: Opened }) {
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  // Without it in the address, a reload does not begin the tutorial again.
-  useEffect(() => {
-    if (location.hash === TUTORIAL) history.replaceState(null, '', location.pathname)
-  }, [])
-
   const site = work.present
   const latest = useRef(site)
-  const [saving, saveNow] = useSaving(opened, site)
-  const account = useSync(opened, making?.before.present ?? site, {
+  const [saving, saveNow] = useSaving(opened, site, !!tour)
+  const [, redraw] = useState(0)
+  const [pretend] = useState(() => tour && pretendAccount('you@example.com', tour.practice.site, () => redraw((n) => n + 1)))
+  const real = useSync(opened, making?.before.present ?? site, {
     busy: making !== null || drawing || !!changing || !!pull || !!linking || !!reshaping || !!opening,
     onReplace: (next) => {
       choose(null)
@@ -237,6 +236,7 @@ export function Studio({ opened }: { opened: Opened }) {
     },
     onNews: (news) => setNotice(NEWS[news]),
   })
+  const account = pretend ?? real
   // Undo can take away the slide you are on, or the thing you chose.
   const sheet = useMemo(() => making && sheetFor(making.dark), [making])
   const slide = sheet ?? site.slides.find((s) => s.id === openSlide) ?? site.slides[0]
@@ -617,45 +617,90 @@ export function Studio({ opened }: { opened: Opened }) {
     setDesigning(null)
     const made = fillWebsite(site, name, sizeOfText, look)
     update(() => made)
-    if (touring === 0) tour(1, made)
-    else setNotice(`Your ${made.slides.length} slides are ready. Tap anything to change it.`)
+    setNotice(`Your ${made.slides.length} slides are ready. Tap anything to change it.`)
   }
 
-  const hand = !draws ? 'none' : tablet ? 'pencil' : narrow ? 'finger' : 'mouse'
-  const lessons = stepsFor({ hand, narrow, blank: isBlank })
-
-  /** Goes to a step of the tutorial, and puts on the screen what it is about. */
-  function tour(to: number, on = site) {
-    const lesson = lessons[to]
+  /** Puts on the screen what a step of the tour is about. Everything else closes first, so each step begins the same. */
+  function setScene(scene: Scene) {
+    if (!tour) return
+    const { practice } = tour
+    setMenu(null)
+    closeSharing()
+    setPicking(null)
+    setBranding(null)
+    setAdding(null)
+    setShaping(null)
+    setDesigning(null)
+    setChanging(null)
+    setColorAnchor(null)
+    setLinking(null)
+    setPull(null)
+    setReshaping(null)
     circle(false)
     setNotice('')
-    change({ tutorial: 'known', spot: edgeFor(settings.spot) })
-    setTouring(lesson ? to : null)
-    if (trying !== (lesson?.needs === 'website')) look(!trying)
-    if (lesson?.needs !== 'thing') {
-      endPractice()
-      return choose(null)
-    }
-    if (on.things.length === 0) {
-      const button = createButton(BUTTON_STYLES[0], settings.color, slide.id, freeSpot())
-      practice.current = button
-      setWork((all) => ({ ...all, present: { ...all.present, things: [...all.present.things, button] } })) // nothing to undo
-      return chooseThing(button.id)
-    }
-    const all = on.things.filter((t) => t.slide === slide.id)
-    const some = all.length > 0 ? all : on.things
-    const example = some.find((t) => t.id === chosenId) ?? some.find((t) => kindOf(t) === 'button') ?? some.find((t) => t.content?.type === 'text') ?? some[0]
-    if (!example) return
-    if (example.slide !== slide.id) open(example.slide)
-    chooseThing(example.id)
-  }
+    setTool('pencil')
+    setDrawing(false)
 
-  /** The button to practice on goes away again, unless you made it yours. */
-  function endPractice() {
-    const button = practice.current
-    practice.current = null
-    if (button) setWork((all) => ({ ...all, present: { ...all.present, things: all.present.things.filter((t) => t !== button) } }))
+    // The templates only show on an empty website, so the practice one waits aside meanwhile.
+    const blank = scene.slide === 'blank'
+    let now = work
+    if (blank) {
+      stash.current ??= work
+      now = newHistory({ ...EMPTY_SITE, name: 'Practice website' })
+    } else if (stash.current) {
+      now = stash.current
+      stash.current = null
+    }
+    if (making && scene.on !== 'logo') {
+      now = making.before
+      setMaking(null)
+    }
+    // What the step is about has to be there, even if you deleted it on the way.
+    const missing = (id: number) => !now.present.things.some((t) => t.id === id)
+    const name = scene.reshape ?? (scene.thing !== 'yours' ? scene.thing : undefined)
+    const original = name && practice.site.things.find((t) => t.id === practice.things[name])
+    if (original && missing(original.id)) now = { ...now, present: { ...now.present, things: [...now.present.things, original] } }
+    let mine = drawnInTour.current
+    if (scene.thing === 'yours' && (mine === null || missing(mine))) {
+      const made = addStroke([], null, exampleBox(SLIDES.yours), style, 'smooth', SLIDES.yours)
+      const box = { ...made.things[0], kind: 'button' as const, words: 'My button', fill: style.color }
+      mine = drawnInTour.current = box.id
+      now = { ...now, present: { ...now.present, things: [...now.present.things, box] } }
+    }
+    setWork(now)
+    if (scene.on === 'logo' && !making) makeLogo(now, !now.present.logo)
+
+    const website = scene.on === 'website' || scene.on === 'phone'
+    setTrying(website)
+    setOnPhone(scene.on === 'phone')
+    const small = !!scene.small
+    if ((settings.draws ?? false) !== !!scene.draws || isCorner(settings.spot) !== small) {
+      change({ draws: !!scene.draws, spot: small ? cornerFor(settings.spot) : edgeFor(settings.spot) })
+    }
+    if (scene.on !== 'logo') {
+      const id = blank ? EMPTY_SITE.slides[0].id : SLIDES[scene.thing === 'yours' ? 'yours' : scene.slide && scene.slide !== 'blank' ? scene.slide : 'home']
+      setOpenSlide(id)
+      if (!many) setDesk(id)
+    }
+    const picked = scene.thing === 'yours' ? mine : (scene.thing && practice.things[scene.thing]) ?? null
+    choose(picked)
+    setHeld(picked !== null)
+    if (scene.reshape) {
+      const id = practice.things[scene.reshape]
+      // Reshape begins from what is on the screen, so it waits until the slide is there.
+      setTimeout(() => {
+        const element = document.querySelector<HTMLElement>(`.cell.open .canvas [data-thing="${id}"]`)
+        if (!element) return
+        const box = element.getBoundingClientRect()
+        const around: Point[] = Array.from({ length: 24 }, (_, i) => {
+          const turn = (i / 24) * Math.PI * 2
+          return [box.left + box.width / 2 + Math.cos(turn) * box.width * 0.6, box.top + box.height / 2 + Math.sin(turn) * box.height * 0.6]
+        })
+        void reshape({ targets: [{ kind: 'thing', thing: id, element, box, slide: SLIDES.home }], circle: around })
+      }, 450)
+    }
   }
+  const stage: TourStage = { set: setScene, tap: tapSlide }
 
   /** Between the slide you make and See website. */
   function look(on: boolean, from = new DOMRect(innerWidth - 80, 38)) {
@@ -947,7 +992,7 @@ export function Studio({ opened }: { opened: Opened }) {
     setThings(added.things)
     choose(added.id)
     setHeld(false)
-    if (touring === 0) setTouring(1)
+    if (tour && slide.id === SLIDES.yours) drawnInTour.current = added.id
     if (!things.some((t) => t.id === added.id)) fresh.current = added.id
     if (settings.recent[0] !== settings.color) {
       const others = settings.recent.filter((c) => c !== settings.color)
@@ -1212,8 +1257,6 @@ export function Studio({ opened }: { opened: Opened }) {
             setPicking(null)
             choose(null)
             circle(false)
-            endPractice()
-            if (touring !== null) setTouring(trying ? null : lessons.findIndex((lesson) => lesson.needs === 'website'))
             look(!trying, event.currentTarget.getBoundingClientRect())
           }}
         >
@@ -1278,7 +1321,7 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeMenu}
             />
           )}
-          {!sheet && !welcomed && touring === null && settings.tutorial === 'known' && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
+          {!sheet && !welcomed && !tour && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
@@ -1628,21 +1671,14 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
         </>
       )}
-      {touring !== null && !making && lessons[touring] && (
-        <Tutorial
-          steps={lessons}
-          at={touring}
-          next={touring === 0 && isNew ? 'Pick one for me' : touring === lessons.length - 1 ? 'Start creating' : 'Next'}
-          onGo={(to) => (touring === 0 && isNew ? pickWebsite('mosaic') : tour(to))}
-          onClose={() => {
-            change({ tutorial: 'known' })
-            endPractice()
-            setTouring(null)
-          }}
+      {tour && (
+        <Tour
+          about={{ hand: tablet ? 'pencil' : narrow ? 'finger' : 'mouse', narrow, hovers: matchMedia('(hover: hover)').matches }}
+          from={tour.from}
+          stage={stage}
+          changes={work.present}
+          onEnd={tour.onEnd}
         />
-      )}
-      {settings.tutorial === 'offer' && touring === null && !making && !trying && !opening && (
-        <TutorialOffer onYes={() => tour(0)} onNo={() => change({ tutorial: 'known' })} />
       )}
     </div>
   )

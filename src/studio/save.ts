@@ -81,8 +81,10 @@ export const here: Here = {
 }
 
 /** Saves the website on this device whenever it changes. Tells whether that works, and can do it right now. */
-export function useSaving({ site: opened, safe }: Opened, site: Site): [works: boolean, saveNow: () => Promise<boolean>] {
-  const [works, setWorks] = useState(safe)
+export function useSaving({ site: opened, safe: usable }: Opened, site: Site, off = false): [works: boolean, saveNow: () => Promise<boolean>] {
+  // Off is for the practice website of the tour: it never takes the place of yours.
+  const safe = usable && !off
+  const [works, setWorks] = useState(safe || off)
 
   useEffect(() => {
     const isKept = () => site === (kept ?? opened)
@@ -112,6 +114,7 @@ export function useSaving({ site: opened, safe }: Opened, site: Site): [works: b
   }, [safe])
 
   const saveNow = async () => {
+    if (off) return true
     if (!safe) return false
     try {
       await keep(site)
