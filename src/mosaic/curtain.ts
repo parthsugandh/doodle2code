@@ -1,46 +1,53 @@
-import { chance, pickBy } from './chance'
-import { BRIGHT, COLOR, SHAPE_NAMES, SHAPES } from './shapes'
+import { BRIGHT, COLOR, SHAPES } from './shapes'
+import { ARRIVING, FULL, layTiles, TILE } from './tiles'
 
-const TILE = 118 // px, about
-const GROW = 300 // ms for one tile
-const SPREAD = 230 // ms from the first tile to the last
-const FULL = 'scale(1.02)' // a little too big, so no gaps show between them
+const GROW = 340 // ms for one tile
+const SPREAD = 260 // ms from the first tile to the last
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-type Tile = { box: HTMLElement; face: Element; color: string; wait: number }
+type Tile = { box: HTMLElement; wait: number }
 
 let hanging = false
 
-/** Fills the screen with tiles. `wait` says when each one moves, going by how far it is from a spot. */
-function hang(x: number, y: number): { curtain: HTMLElement; tiles: Tile[] } {
-  const curtain = document.createElement('div')
-  curtain.className = 'curtain'
-  curtain.ariaHidden = 'true'
-  // Never in the way of a tap, not even while it moves.
-  curtain.style.cssText = 'position:fixed;inset:0;z-index:50;overflow:hidden;pointer-events:none'
-  const columns = Math.max(4, Math.round(innerWidth / TILE))
-  const side = innerWidth / columns
-  const rows = Math.ceil(innerHeight / side)
+/** `wait` says when each tile moves, going by how far it is from a spot. */
+function timed(curtain: HTMLElement, x: number, y: number): Tile[] {
   const furthest = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-  const tiles = Array.from({ length: columns * rows }, (_, i): Tile => {
-    const [left, top] = [(i % columns) * side, Math.floor(i / columns) * side]
-    const color = pickBy(BRIGHT, i)
-    const front = pickBy([...BRIGHT, COLOR.ink].filter((c) => c !== color), i + 500)
-    const box = document.createElement('div')
-    box.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${side}px;height:${side}px;background:${color}`
-    const turn = Math.floor(chance(i + 900) * 4) * 90
-    box.innerHTML = `<svg viewBox="0 0 100 100" style="display:block"><path d="${SHAPES[pickBy(SHAPE_NAMES, i + 200)]}" fill="${front}" transform="rotate(${turn} 50 50)"/></svg>`
-    curtain.append(box)
-    const away = Math.hypot(left + side / 2 - x, top + side / 2 - y) / furthest
-    return { box, face: box.firstElementChild!, color, wait: away * SPREAD }
+  return [...curtain.children].map((child) => {
+    const box = child as HTMLElement
+    const side = parseFloat(box.style.width)
+    const away = Math.hypot(parseFloat(box.style.left) + side / 2 - x, parseFloat(box.style.top) + side / 2 - y) / furthest
+    return { box, wait: away * SPREAD }
   })
+}
+
+/** Fills the screen with tiles, all still too small to see, and lets the browser draw them once before they move. */
+async function hang(x: number, y: number, start = 'scale(0)'): Promise<{ curtain: HTMLElement; tiles: Tile[] }> {
+  const curtain = layTiles(BRIGHT, COLOR.ink, Object.values(SHAPES), TILE, start)
   document.body.append(curtain)
+  const tiles = timed(curtain, x, y)
+  await nextFrame()
+  await nextFrame()
   return { curtain, tiles }
 }
 
 const all = (animations: Animation[]) => Promise.all(animations.map((a) => a.finished))
 const nextFrame = () => new Promise(requestAnimationFrame)
+/** Until the browser has a moment: the app's first drawing is done, so the tiles don't stutter as they go. */
+const quiet = () =>
+  new Promise<void>((done) => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 250 }) : setTimeout(done, 90)))
+
+const grow = (tiles: Tile[]) =>
+  all(
+    tiles.map(({ box, wait }) =>
+      box.animate([{ transform: 'scale(0)' }, { transform: FULL }], {
+        duration: GROW,
+        delay: wait,
+        easing: 'cubic-bezier(.2,.9,.3,1)',
+        fill: 'both',
+      }),
+    ),
+  )
 
 function drop(tiles: Tile[]) {
   return all(
@@ -60,19 +67,10 @@ export async function throughCurtain(x: number, y: number, change: () => void) {
   // A tap always counts, also while the last tiles are still falling.
   if (hanging || calm()) return change()
   hanging = true
-  const { curtain, tiles } = hang(x, y)
   let changed = false
+  const { curtain, tiles } = await hang(x, y)
   try {
-    await all(
-      tiles.map(({ box, wait }) =>
-        box.animate([{ transform: 'scale(0)' }, { transform: FULL }], {
-          duration: GROW,
-          delay: wait,
-          easing: 'cubic-bezier(.2,.9,.3,1)',
-          fill: 'both',
-        }),
-      ),
-    )
+    await grow(tiles)
     changed = true
     change()
     // Let the browser draw what is behind it first, so that nothing stutters.
@@ -86,62 +84,51 @@ export async function throughCurtain(x: number, y: number, change: () => void) {
   }
 }
 
-/** The drawing app starts blue. As soon as it can, the blue breaks into colored tiles, which stay while it loads. */
-let waiting: { curtain: HTMLElement; tiles: Tile[]; colored: Promise<unknown> } | null = null
+/** The drawing app opens behind the tiles, which stay while it loads. */
+let waiting: Promise<{ curtain: HTMLElement; tiles: Tile[] }> | null = null
 
 export function hangCurtain() {
   const root = document.documentElement
-  if (hanging || waiting || calm() || !root.classList.contains('opening')) return
-  hanging = true
-  const { curtain, tiles } = hang(innerWidth / 2, innerHeight / 2)
-  // Coming from the home page, the same tiles already cover the screen, so they simply stay.
-  let arriving = false
+  if (hanging || waiting || !root.classList.contains('opening')) return
+  // Coming from the home page, the tiles were already laid as the page loaded, just as the home page left them.
+  const early = document.querySelector<HTMLElement>('.curtain[data-early]')
   try {
-    arriving = Date.now() - Number(sessionStorage.getItem(ARRIVING) ?? 0) < 8000
     sessionStorage.removeItem(ARRIVING)
   } catch {
-    // Storage is turned off: the tiles grow in.
+    // Storage is turned off.
   }
-  for (const { box } of tiles) box.style.transform = FULL
-  // Otherwise they grow in a slow ripple from the middle, each shape springing up after its tile.
-  const grow = { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' } as const
-  const spring = { duration: 700, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' } as const
-  const colored = arriving
-    ? Promise.resolve()
-    : all(
-        tiles.flatMap(({ box, face, wait }) => [
-          box.animate([{ transform: 'scale(0)' }, { transform: FULL }], { ...grow, delay: wait * 2.2 }),
-          face.animate([{ transform: 'scale(0) rotate(-70deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ...spring, delay: wait * 2.2 + 120 }),
-        ]),
-      ).catch(() => {})
+  if (!early && calm()) return
+  hanging = true
   root.classList.remove('opening')
-  waiting = { curtain, tiles, colored }
+  const [x, y] = [innerWidth / 2, innerHeight / 2]
+  // Otherwise they grow in from the middle.
+  waiting = early ? Promise.resolve({ curtain: early, tiles: timed(early, x, y) }) : hang(x, y).then(async (up) => (await grow(up.tiles), up))
 }
 
-/** Once the app is ready, the tiles fall away and show it. */
+/** Once the app is ready, the tiles turn and shrink away from the middle, and show it. */
 export async function openCurtain() {
   const root = document.documentElement
   if (!waiting) hangCurtain()
   const now = waiting
   waiting = null
-  if (!now) return root.classList.remove('opening')
+  root.classList.remove('opening')
+  if (!now) return
+  const { curtain, tiles } = await now
   try {
-    await now.colored
+    await quiet()
     await nextFrame()
-    // The same ripple, the other way: the tiles turn and shrink away from the middle, and the app comes through.
     await all(
-      now.tiles.map(({ box, wait }, i) =>
+      tiles.map(({ box, wait }, i) =>
         box.animate([{ transform: FULL, opacity: 1 }, { transform: `scale(0) rotate(${i % 2 ? 50 : -50}deg)`, opacity: 0.4 }], {
           duration: 520,
-          delay: wait * 2.2,
+          delay: wait * 2,
           easing: 'cubic-bezier(.55,0,.75,.35)',
           fill: 'both',
         }),
       ),
     )
   } finally {
-    root.classList.remove('opening')
-    now.curtain.remove()
+    curtain.remove()
     hanging = false
   }
 }
@@ -150,7 +137,7 @@ export async function openCurtain() {
 export async function leaveThroughCurtain(x: number, y: number, to: string) {
   if (hanging || calm()) return location.assign(to)
   hanging = true
-  const { curtain, tiles } = hang(x, y)
+  const { curtain, tiles } = await hang(x, y)
   // Coming back with the back button can show this same page again, so the tiles go away then.
   addEventListener(
     'pageshow',
@@ -161,23 +148,12 @@ export async function leaveThroughCurtain(x: number, y: number, to: string) {
     { once: true },
   )
   try {
-    await all(
-      tiles.map(({ box, face, wait }) => {
-        face.animate([{ transform: 'scale(0) rotate(-60deg)' }, { transform: 'none' }], { duration: GROW, delay: wait, fill: 'backwards' })
-        return box.animate([{ transform: 'scale(0)' }, { transform: FULL }], {
-          duration: GROW,
-          delay: wait,
-          easing: 'cubic-bezier(.2,.9,.3,1)',
-          fill: 'both',
-        })
-      }),
-    )
+    await grow(tiles)
   } finally {
     location.assign(to)
   }
 }
 
-const ARRIVING = 'doodle2code.tiles' // the tiles are up: the next page takes them over just as they are
 
 /** On the way to the drawing app: the mosaic tiles grow from your tap, and the drawing page opens behind the same tiles. */
 export function swallowInto(link: HTMLAnchorElement) {

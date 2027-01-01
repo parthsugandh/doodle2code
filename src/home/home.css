@@ -681,9 +681,6 @@ h1 span {
     opacity: 1;
     translate: none;
   }
-  #guide summary + div {
-    overflow: hidden;
-  }
   #guide [open] p {
     animation: words-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards;
   }
@@ -691,8 +688,8 @@ h1 span {
     opacity: 0;
     transform: translateX(-16px);
     transition:
-      opacity 0.25s ease-in,
-      transform 0.3s ease-in;
+      opacity 0.15s ease-in,
+      transform 0.15s ease-in;
   }
   #guide summary h3 {
     transition: translate 0.35s var(--spring);

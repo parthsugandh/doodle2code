@@ -3,6 +3,8 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { BRIGHT, COLOR, SHAPES } from './src/mosaic/shapes.ts'
+import { ARRIVING, FULL, layTiles, TILE } from './src/mosaic/tiles.ts'
 
 /** A short name, such as /parth-bakery, opens the page for shared websites. vercel.json does the same online. */
 const shortNames: Connect.NextHandleFunction = (request, _, next) => {
@@ -45,6 +47,20 @@ export async function start(address) {
   },
 }
 
+/**
+ * Coming from the home page, the drawing page lays the same tiles the home page left on the screen with its very
+ * first frame, before its own code has arrived, so going from one to the other shows no empty moment between them.
+ */
+const earlyTiles: Plugin = {
+  name: 'early-tiles',
+  transformIndexHtml(_, { path }) {
+    if (!path.startsWith('/draw/')) return
+    const lay = `(${layTiles})(${[BRIGHT, COLOR.ink, Object.values(SHAPES), TILE, FULL].map((x) => JSON.stringify(x)).join(',')})`
+    const script = `try{if(Date.now()-Number(sessionStorage.getItem(${JSON.stringify(ARRIVING)}))<8e3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const c=${lay};c.dataset.early='';document.body.append(c)}}catch{}`
+    return [{ tag: 'script', children: script, injectTo: 'body-prepend' }]
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   test: { css: { include: /arrive\.css/ } }, // a test reads it
@@ -65,7 +81,7 @@ export default defineConfig({
     terms: resolve(import.meta.dirname, 'terms/index.html'),
     shared: resolve(import.meta.dirname, 'shared/index.html'),
   },
-  plugins: [react(), likeOnline, vtracer],
+  plugins: [react(), likeOnline, vtracer, earlyTiles],
   worker: { format: 'es', plugins: () => [vtracer] },
   optimizeDeps: { exclude: ['@visioncortex/vtracer'] },
 })
