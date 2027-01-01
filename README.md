@@ -29,6 +29,7 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 
 | What | How it works |
 | --- | --- |
+| Tutorial | The first time you open the app it asks if you want one. It lights up one part of the real app after the other, from your first slide to sharing. The Tutorial button on the home page runs it again |
 | Start from a template | A new website starts with nine to choose from: Mosaic, Business, Portfolio, Shop, App, Restaurant, Event, Course and Studio. Mosaic is our whole home page, from the header to the footer, in twenty slides with words that fit anyone; the others give you five slides in one look. Their buttons already go somewhere, and you can change all of it. Slides you add later get a template of their own. |
 | Your own template | Bring a design from PowerPoint, Canva, Figma or anywhere else as a PowerPoint, a PDF or a picture. Every page or slide in it becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. Charts in a PowerPoint do not come along, but they do in a PDF of it. The file is opened on your own device and goes nowhere. |
 | Your own colors and letters | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. The letters you choose under Design go to every slide too, and nothing runs into each other when they are taller. |

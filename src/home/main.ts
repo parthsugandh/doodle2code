@@ -52,7 +52,7 @@ function layout() {
 setUpTools()
 setUpPause(find('#pause'), wake)
 showRisingWords()
-for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/draw/"]')) swallowInto(link)
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
 layout()
 addEventListener('scroll', wake, { passive: true })
 document.addEventListener('visibilitychange', wake)

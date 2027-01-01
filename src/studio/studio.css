@@ -1488,7 +1488,7 @@ a.brand:active {
     rotate 0.4s var(--spring);
 }
 
-.studio[data-down]:not(:has(.circling, .popover, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
+.studio[data-down]:not(:has(.circling, .popover, .tutorial, .lifting, .carried)) :is(.brand, .account, .share, .see-phone, .try, .web-pages, .strip-mover.at-top):not(
     :focus-visible,
     :has(:focus-visible)
   ) {

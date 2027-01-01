@@ -255,3 +255,11 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Choose a card and pull the round handle at its corner to turn it. It stops for a moment when it is straight
 - [ ] Tap a slide in the row, then its name: “Button at the top” and “Next slide slides over it” work
 - [ ] Tap a text, then Words: “Questions that open” makes a list of it
+
+**The tutorial.** Tap Tutorial on the home page:
+
+- [ ] Every step lights up the right thing, and the card never lies on it
+- [ ] Draw during the first step: the card steps aside, and then shows you the menu of what you drew
+- [ ] It ends in See website, at Share. “Start creating” brings you back to your slide, just as it was
+- [ ] Turn the iPad halfway: the light moves along
+- [ ] Log in on a device that never had Doodle2Code: it asks once if you want to see how it works

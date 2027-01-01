@@ -30,6 +30,7 @@ const DEFAULTS = {
   inSight: false, // the arrows, zoom and "Pull for more room", also when you are not near them
   zoom: 1,
   phone: USUAL, // which one See website shows
+  tutorial: 'offer' as 'offer' | 'known', // whether to ask if you want to see it
   draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so
 }
 
@@ -61,7 +62,9 @@ function load(): Settings {
   try {
     // A phone is so small that a slide begins at its biggest there.
     const zoom = innerWidth < 600 ? ZOOM.most : DEFAULTS.zoom
-    const all: Settings = { ...DEFAULTS, zoom, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }
+    const stored = localStorage.getItem(STORAGE_KEY)
+    // Only someone who is new here gets the question.
+    const all: Settings = { ...DEFAULTS, zoom, tutorial: stored ? 'known' : 'offer', ...JSON.parse(stored ?? '{}') }
     if (!(all.zoom >= ZOOM.least && all.zoom <= ZOOM.most)) all.zoom = zoom
     return all.zoom > 1 && isUpright(all.strip) ? { ...all, strip: 'top', stripHome: all.strip } : all
   } catch {

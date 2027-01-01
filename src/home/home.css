@@ -1008,7 +1008,7 @@ h1 span {
   white-space: nowrap;
 }
 .top.small nav {
-  max-width: 740px;
+  max-width: 960px;
 }
 @media (hover: hover) {
   .cta:hover {
@@ -1462,5 +1462,53 @@ footer p.wrap {
   }
   #tool-list li {
     transform: none;
+  }
+}
+
+/* Opens the app with its tutorial. */
+.run {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: scale 0.3s var(--spring);
+}
+.run:active {
+  scale: 0.95;
+}
+.top nav :is(a, img) {
+  flex-shrink: 0;
+}
+#guide .run {
+  margin-bottom: 24px;
+}
+/* Less room, so only what you need first. */
+@media (max-width: 1060px) {
+  .top nav :is([href='#plan'], [href='#questions']) {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .top nav [href='#features'] {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .top nav [href='#guide'] {
+    display: none;
+  }
+}
+.run.on-phone {
+  display: none;
+}
+@media (max-width: 640px) {
+  .run.on-phone {
+    display: inline-flex;
+    margin-bottom: 18px;
   }
 }
