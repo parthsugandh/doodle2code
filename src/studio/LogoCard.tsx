@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Popover, Segments } from '../draw/Popover'
 import type { Traced } from '../shape/trace'
+import { MOST_LOGO_TEXT, type Brand, type LogoText } from './brand'
 import { STEPPED } from './closer'
 import { AddIcon, DeleteIcon, DownloadIcon, PencilIcon, PictureIcon } from './icons'
 import { around, cutLogo, keepLogo, logoFrom, type CutLogo, type OwnLogo } from './ownLogo'
+import { BrandLook } from './Logo'
 import { usePicture } from './pictures'
 import { plain, saveFile } from './saveFile'
 import type { Thing } from './things'
 import { toSvg } from './toSvg'
+import type { Settings } from './settings'
 import { useCloser } from './useCloser'
+import { FontPicker, WordColors } from './WordsCard'
 import { Zoom } from './Zoom'
 
 const NO_ROOM = 'This device has no room to save that logo. It will be gone when you leave.'
@@ -85,12 +89,17 @@ type CardProps = {
   place: Pick<ComponentProps<typeof Popover>, 'anchor' | 'beside'>
   websites: Branded[]
   onChange: (id: string, logo: OwnLogo | undefined) => Promise<boolean> // false when it did not work
+  brand: Brand // of the website you have open
+  logoText?: LogoText
+  onText: (text: LogoText) => void // the name beside it
+  palette: Settings
+  onPresets: (presets: string[]) => void
   onEdit: (id: string, fresh: boolean) => void // on a sheet of its own; fresh begins with an empty one
   onClose: () => void
 }
 
 /** The logos of all your websites. Choose one, and change it or make another. */
-export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardProps) {
+export function LogoCard({ place, websites, onChange, brand, logoText, onText, palette, onPresets, onEdit, onClose }: CardProps) {
   const [chosen, choose] = useState(() => websites.find((one) => one.isOpen)?.id)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
@@ -151,8 +160,9 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
           ))}
         </div>
       ) : (
-        <Shown logo={logo} closely />
+        logo && <Shown logo={logo} closely />
       )}
+      {isOpen && <NameBeside brand={brand} name={name} logoText={logoText} onText={onText} palette={palette} onPresets={onPresets} />}
       <div className="menu-rows" aria-busy={busy}>
         {logo && (
           <button type="button" className="menu-row" disabled={busy} onClick={() => onEdit(id, false)}>
@@ -192,6 +202,50 @@ export function LogoCard({ place, websites, onChange, onEdit, onClose }: CardPro
         }}
       />
     </Popover>
+  )
+}
+
+type NameProps = Pick<CardProps, 'brand' | 'logoText' | 'onText' | 'palette' | 'onPresets'> & { name: string }
+
+/** A name next to the logo, in a font and a color of your own. You see it as it is on the website. */
+function NameBeside({ brand, name, logoText, onText, palette, onPresets }: NameProps) {
+  const { text, words, color } = brand
+  const [draft, setDraft] = useState(text) // also while it is empty, or ends with a space
+  const [on, setOn] = useState(text !== '')
+  // The font and color follow the website until you choose them.
+  const change = (part: Partial<LogoText>) => onText({ ...logoText, text: draft, ...part })
+  const write = (next: string) => {
+    setDraft(next)
+    change({ text: next })
+  }
+  return (
+    <>
+      <div className={brand.dark ? 'brand-look on-dark' : 'brand-look'} aria-hidden="true">
+        <BrandLook brand={brand} />
+      </div>
+      <button
+        type="button"
+        className="menu-row"
+        role="switch"
+        aria-checked={on}
+        onClick={() => {
+          setOn(!on)
+          write(on ? '' : name)
+        }}
+      >
+        Name beside it
+        <span className="switch" />
+      </button>
+      {on && (
+        <>
+          <div className="field">
+            <input aria-label="Name beside your logo" value={draft} maxLength={MOST_LOGO_TEXT} onChange={(event) => write(event.target.value)} />
+          </div>
+          <FontPicker words={words} onPick={(face) => change({ face })} />
+          <WordColors color={color} palette={palette} onPick={(next) => change({ color: next })} onPresets={onPresets} />
+        </>
+      )}
+    </>
   )
 }
 

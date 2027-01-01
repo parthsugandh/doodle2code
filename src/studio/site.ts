@@ -1,6 +1,7 @@
 import { OLD_NAMES, PAGE_PARTS, type PagePart } from '../page/parts'
 import type { Design } from './designs'
 import type { Point } from '../shape/geometry'
+import type { LogoText } from './brand'
 import type { OwnLogo } from './ownLogo'
 import { copyThing, createContent, placeOf, type Content, type Thing } from './things'
 
@@ -29,7 +30,8 @@ export type Site = {
   things: Thing[]
   hidePageButtons?: boolean // when you draw your own way from page to page
   still?: boolean // nothing arrives while you scroll; it is all simply there
-  logo?: OwnLogo // on the finished website, instead of ours
+  logo?: OwnLogo // on the finished website
+  logoText?: LogoText // the name beside it; without it, a website without a logo shows its own name
 }
 
 /** Every picture of your own that the website shows. */

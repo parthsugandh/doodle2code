@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { boundsOf } from '../shape/geometry'
+import { markPicture, type Brand } from './brand'
 import { keepNew, pictureFile } from './pictures'
 import { PAGE_WIDTH, type Site, type Slide } from './site'
 import { boxAround, copyThing, createContent, kindOf, placeOf, type Thing } from './things'
@@ -166,15 +167,15 @@ export function lookAt(data: Uint8ClampedArray, across: number) {
   return { left, top, width: right - left + 1, height: bottom - top + 1, clear, light: light / weight > LIGHT }
 }
 
-/** For studio.css: what is next to your logo makes room for it. */
-export const shapeOf = (logo: OwnLogo | undefined) =>
-  logo && ({ '--logo-shape': logo.width / logo.height } as CSSProperties)
+/** For studio.css, which says how big it can be. */
+export const shapeOf = (logo: OwnLogo) => ({ '--logo-shape': logo.width / logo.height }) as CSSProperties
 
 const ICON = 180 // px, the size an iPhone and iPad ask for
 
-/** Puts your logo on the tab, and on the Home Screen of whoever adds your website to it. */
-export async function putOnTab({ file, light }: OwnLogo) {
-  const blob = await pictureFile(file)
+/** Puts the logo on the tab, and on the Home Screen of whoever adds your website to it. */
+export async function putOnTab({ logo, mark }: Brand) {
+  const light = logo?.light
+  const blob = logo ? await pictureFile(logo.file) : new Blob([markPicture(mark)], { type: 'image/svg+xml' })
   if (!blob) return
   const address = URL.createObjectURL(blob)
   // Not every browser can turn an SVG into a bitmap in another way.

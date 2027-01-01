@@ -26,7 +26,7 @@ import { PlainButton } from './Palette'
 import type { Settings } from './settings'
 import type { Slide } from './site'
 import { isWeb } from './links'
-import { FeelPicker, LookPicker, MomentPicker, ArrivalPicker, MotionPicker } from './LookPicker'
+import { FeelPicker, LookPicker, MomentPicker, ArrivalPicker, MotionPicker, RoutePicker } from './LookPicker'
 import { readyOf, recolor } from './readyShapes'
 import { canWrap, flatten, solidFor, solidify, wrapWords } from './solids'
 import { SolidPicker } from './SolidPicker'
@@ -36,7 +36,7 @@ import { faceOf, kindOf, kindName, KINDS, MOTIONS, type Kind, type Motion, type 
 import { ZOOMED } from './useGlide'
 
 const KIND_ICONS = { button: ButtonIcon, icon: IconIcon, box: BoxIcon }
-const MOVES = { seen: 'Scrolled to', tapped: 'Tapped' }
+const MOVES = { seen: 'Scrolled to', tapped: 'Tapped', always: 'Path' }
 const FINISHES: Record<Finish, string> = { sketch: 'Sketch', smooth: 'Smooth', perfect: 'Perfect' }
 
 type Props = {
@@ -52,6 +52,7 @@ type Props = {
   away: boolean // out of sight, while you pull an arrow out of it
   onPull?: (pull: Pull) => void // starts that arrow; not for a logo, which always goes to the home page
   onLogo?: (logo: OwnLogo, problem: string) => void // not on the sheet where you make it
+  onRoute: () => void // you go on to draw the path it moves along
   onDelete: () => void
 }
 
@@ -102,12 +103,12 @@ function besideIt(box: Rect, width: number, height: number, inTheWay: Rect[]): {
 }
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
-export function ThingMenu({ thing, things, places, settings, onSettings, onChange, onWrite, linkName, away, onPull, onLogo, onDelete }: Props) {
+export function ThingMenu({ thing, things, places, settings, onSettings, onChange, onWrite, linkName, away, onPull, onLogo, onRoute, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const arrow = useRef<HTMLButtonElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [moment, setMoment] = useState<Moment>('rest')
-  const [moving, setMoving] = useState<keyof typeof MOVES>('seen')
+  const [moving, setMoving] = useState<keyof typeof MOVES>(thing.route ? 'always' : 'seen')
   const kind = kindOf(thing)
   const canPress = answers(thing)
   const at = canPress ? moment : 'rest'
@@ -471,6 +472,15 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
           <Segments label="When it moves" options={MOVES} value={moving} onChange={setMoving} />
           {moving === 'seen' ? (
             <ArrivalPicker thing={thing} onPick={(arrives) => onChange({ ...thing, arrives })} />
+          ) : moving === 'always' ? (
+            <RoutePicker
+              route={thing.route}
+              onDraw={() => {
+                close()
+                onRoute()
+              }}
+              onChange={(route) => onChange({ ...thing, route })}
+            />
           ) : (
             <MotionPicker thing={thing} motions={motions} onPick={(motion) => onChange({ ...thing, motion })} />
           )}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { arrivesAs, markSample } from '../motion/arrivals'
 import { watchArrivals } from '../motion/arrive.js'
+import { followRoutes } from '../motion/route.js'
 import '../motion/arrive.css'
 import { PageFrame } from '../page/PageFrame'
 import { SlideGround } from '../page/SlideGround'
@@ -128,6 +129,11 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
       stop()
     }
   }, [ready, still, slides])
+
+  useLayoutEffect(() => {
+    const sheet = first.current?.parentElement
+    if (sheet && ready) return followRoutes(sheet)
+  }, [ready, slides, things])
 
   return (
     <PageFrame width={phone ? PHONE_WIDTH : PAGE_WIDTH}>

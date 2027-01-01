@@ -1,5 +1,6 @@
+import { resizeRoute } from '../motion/routes'
 import { squeeze } from '../draw/shapes'
-import { areaOf } from '../shape/geometry'
+import { areaOf, boundsOf } from '../shape/geometry'
 import { sizeOfWords } from './fonts'
 import { readyOf, stretch, stretches } from './readyShapes'
 import { PAGE_WIDTH, type Slide } from './site'
@@ -63,6 +64,24 @@ function joined<T>(items: T[], belong: (a: T, b: T) => boolean): T[][] {
   return sets
 }
 
+/** Everywhere that something with a path gets to. */
+function reachOf(thing: Thing): Box | null {
+  if (!thing.route) return null
+  const own = placeOf(thing)
+  const { left, top, right: far, bottom: low } = boundsOf(thing.route.points)
+  return { left: own.left + left, top: own.top + top, width: own.width + far - left, height: own.height + low - top }
+}
+
+/** A path made for a wide slide gets smaller, so that nothing leaves the screen for long. */
+function keepInside(thing: Thing): Thing {
+  const reach = reachOf(thing)
+  if (!reach) return thing
+  const own = placeOf(thing)
+  const over = [own.left / Math.max(1, own.left - reach.left), (PHONE_WIDTH - right(own)) / Math.max(1, right(reach) - right(own))]
+  const by = Math.min(1, ...over.map((share) => Math.max(0.15, share)))
+  return by < 1 ? { ...thing, route: resizeRoute(thing.route!, by) } : thing
+}
+
 const isText = (t: Thing) => t.content?.type === 'text'
 const isButton = (t: Thing) => !t.content && kindOf(t) === 'button'
 /** Loose ink: not a button, and nothing ready-made. */
@@ -84,7 +103,8 @@ function isSurface(thing: Thing) {
 function put(thing: Thing, left: number, top: number, by = 1): Thing {
   const scale = thing.scale * by
   const at = placeOf({ ...thing, x: 0, y: 0, scale })
-  return { ...thing, scale, x: left - at.left, y: top - at.top }
+  const { route } = thing
+  return { ...thing, scale, x: left - at.left, y: top - at.top, ...(route && { route: resizeRoute(route, by) }) }
 }
 
 /** Makes a surface exactly this big, whatever shape it had. */
@@ -192,6 +212,9 @@ function piecesOf(things: Thing[], region: Box, measure: Measure): Piece[] {
   const belong = (a: Thing, b: Thing) => {
     const [p, q] = [at(a), at(b)]
     if (parent.get(a) === b || parent.get(b) === a) return true
+    // What circles around something, or around the same spot, stays around it.
+    const [round, other] = [reachOf(a) ?? reachOf(b), reachOf(a) ? (reachOf(b) ?? q) : p]
+    if (round && !isText(a) && !isText(b) && overlap(round, other) > 0.5) return true
     if (isInk(a) && isInk(b)) return across(p, q) > -28 && down(p, q) > -28
     if (isInk(a) || isInk(b)) {
       const [ink, other] = isInk(a) ? [p, q] : [q, p]
@@ -462,5 +485,5 @@ export function phoneSlide(slide: Slide, all: Thing[], measure: Measure, first =
     const edge = placeOf(t).width > PAGE_WIDTH * 0.97 ? 0 : 10
     return fill(t, { left: edge, top: edge, width: PHONE_WIDTH - 2 * edge, height: height - 2 * edge })
   })
-  return { things: order([...back, ...laid.at(SIDE, top)]), height }
+  return { things: order([...back, ...laid.at(SIDE, top).map(keepInside)]), height }
 }

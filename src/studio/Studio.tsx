@@ -58,10 +58,12 @@ import {
   webPages,
   type Written,
 } from './site'
+import { routeOf } from '../motion/routes'
+import { brandOf } from './brand'
 import { Logo, MadeWith, OwnBrand } from './Logo'
 import { LogoCard, type Branded } from './LogoCard'
 import { STEPPED } from './closer'
-import { asDrawn, keepLogo, logoFrom, offSheet, onSheet, shapeOf, SHEET, sheetFor, type OwnLogo } from './ownLogo'
+import { asDrawn, keepLogo, logoFrom, offSheet, onSheet, SHEET, sheetFor, type OwnLogo } from './ownLogo'
 import { ShareCard } from './ShareCard'
 import { CodeCard } from './CodeCard'
 import { showPart } from './showPart'
@@ -147,6 +149,7 @@ export function Studio({ opened }: { opened: Opened }) {
   const [welcomed, setWelcomed] = useState(false) // the welcome shows once, for a few seconds
   // What you circled, or are giving a web address.
   const [linking, setLinking] = useState<Linking | null>(null)
+  const [routing, setRouting] = useState<number | null>(null) // the thing you are drawing a path for
   const [reshaping, setReshaping] = useState<Reshaping | null>(null) // what you circled, as shapes
   const [adding, setAdding] = useState<DOMRect | null>(null)
   const [shaping, setShaping] = useState<DOMRect | null>(null)
@@ -238,7 +241,7 @@ export function Studio({ opened }: { opened: Opened }) {
     on: sheet !== null,
     draws: byHand,
   })
-  useTwoFingers(scroller, byHand && !trying && !sheet)
+  useTwoFingers(scroller, (byHand || (routing !== null && !draws)) && !trying && !sheet)
   // Zoomed out, the other slides lie around it, and you can work on any of them.
   const spots = sheet ? 1 : Math.min(glide.many, site.slides.length)
   const at = Math.max(0, site.slides.indexOf(slide))
@@ -358,7 +361,7 @@ export function Studio({ opened }: { opened: Opened }) {
   // With a keyboard, Backspace does the same as the bin.
   // The menu only hides while you pull an arrow out of it: the arrow follows the finger that holds its button.
   const pulling = pull !== null && pull.pointerId !== null && 'thing' in pull.from && pull.from.thing === chosen?.id
-  const canDelete = chosen && !reshaping && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
+  const canDelete = chosen && routing === null && !reshaping && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
   useEffect(() => {
     if (canDelete === null) return
     const press = (event: KeyboardEvent) => {
@@ -372,7 +375,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [canDelete, removeThing])
 
   // With a keyboard, undo works as in any other app. Renewed every time, so it always knows the latest work.
-  const canUndoByKey = !reshaping && !opening && !changing && !linking && !pull && !trying && !adding && !branding && !shaping && !designing && !menu && !colorAnchor
+  const canUndoByKey = routing === null && !reshaping && !opening && !changing && !linking && !pull && !trying && !adding && !branding && !shaping && !designing && !menu && !colorAnchor
   useEffect(() => {
     if (!canUndoByKey) return
     const press = (event: KeyboardEvent) => {
@@ -753,6 +756,7 @@ export function Studio({ opened }: { opened: Opened }) {
 
   function circle(on: boolean) {
     setCircling(on)
+    setRouting(null)
     setMissed(false)
     if (on) choose(null)
   }
@@ -760,6 +764,7 @@ export function Studio({ opened }: { opened: Opened }) {
   /** Finds what was circled: something you drew, or a part of the slide. */
   function finishCircle(circled: Point[]) {
     setDrawing(false)
+    if (routing !== null) return finishRoute(circled)
     if (circled.length === 0) return
     if (!circling) {
       const found = findCircled(circled)
@@ -775,6 +780,18 @@ export function Studio({ opened }: { opened: Opened }) {
     const on = 'thing' in from ? site.things.find((t) => t.id === from.thing)?.slide : from.slide
     if (on) setOpenSlide(on)
     setLinking({ from: found.from, anchor: anchorFor(found.from), typing: false })
+  }
+
+  /** The line you drew is the way it will go. It moves to the start of that line, so that it never jumps. */
+  function finishRoute(drawn: Point[]) {
+    const thing = site.things.find((t) => t.id === routing)
+    setRouting(null)
+    if (!thing) return
+    const { left, top, zoom } = canvasOnScreen()
+    const own = placeOf(thing)
+    const middle: Point = [own.left + own.width / 2, own.top + own.height / 2]
+    const made = routeOf(drawn.map(([x, y]): Point => [(x - left) / zoom, (y - top) / zoom]), middle, thing.route?.pace)
+    if (made) changeThing({ ...thing, route: made.route, x: thing.x + made.start[0] - middle[0], y: thing.y + made.start[1] - middle[1] })
   }
 
   async function reshape(found: Circled) {
@@ -883,14 +900,16 @@ export function Studio({ opened }: { opened: Opened }) {
     }
   }
 
+  const siteName = site.name ?? account?.name ?? 'My website'
   const brand =
-    trying && site.logo ? (
-      <OwnBrand logo={site.logo} name={site.name ?? account?.name ?? 'My website'} first={pages[0][0].id} onGo={goTo} />
+    trying ? (
+      // On the finished website the corner belongs to the website itself.
+      <OwnBrand brand={brandOf(site, siteName)} name={siteName} first={pages[0][0].id} onGo={goTo} />
     ) : (
-      // Our logo is always the way home, also from the finished website.
+      // Our logo is the way home while you make it.
       <a className="brand glass" href="/" draggable={false} onClick={leaveFor}>
-        <Logo alt="doodle2code, back to the home page" small={asPhone} />
-        {!trying && !saving && <span className="unsaved">Not saved</span>}
+        <Logo alt="doodle2code, back to the home page" />
+        {!saving && <span className="unsaved">Not saved</span>}
       </a>
     )
   const webNav = trying && pages.length > 1 && (
@@ -918,14 +937,14 @@ export function Studio({ opened }: { opened: Opened }) {
   )
 
   return (
-    <div style={trying ? { ...shapeOf(site.logo), ...(asPhone && phoneStyle(phone, screen)) } : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${byHand && !trying ? ' by-hand' : ''}${drawing ? ' inking' : ''}${making ? ' making-logo' : ''}`}>
+    <div style={trying && asPhone ? phoneStyle(phone, screen) : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${asPhone ? ' as-phone' : ''}${(byHand || (routing !== null && !draws)) && !trying ? ' by-hand' : ''}${drawing ? ' inking' : ''}${making ? ' making-logo' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
       <Stage
-        circling={(circling || tool === 'reshape') && !trying && !opening}
-        dotted={!circling}
-        others={byHand ? others : circling ? [] : ['mouse']}
+        circling={(circling || routing !== null || tool === 'reshape') && !trying && !opening}
+        dotted={!circling && routing === null}
+        others={byHand ? others : routing !== null ? (draws ? ['mouse'] : ['mouse', 'touch']) : circling ? [] : ['mouse']}
         onStart={startDrawing} onCircle={finishCircle}
       >
         {asPhone && <PhoneFrame phone={phone} />}
@@ -933,7 +952,7 @@ export function Studio({ opened }: { opened: Opened }) {
           {trying ? (
             <>
               <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} still={site.still} onGo={goTo} onFill={fillEmpty} />
-              {site.logo && <MadeWith onClick={leaveFor} />}
+              <MadeWith onClick={leaveFor} />
             </>
           ) : (
             <Board many={many} small={!sheet && glide.many > 2}>
@@ -1230,6 +1249,11 @@ export function Studio({ opened }: { opened: Opened }) {
               />
             </Suspense>
           )}
+          {routing !== null && !drawing && (
+            <p className={`hint at-${settings.spot}`} role="status">
+              Draw the way it should go.
+            </p>
+          )}
           {circling && !drawing && !linking && !pull && (
             <p className={`hint at-${settings.spot}`} role="status">
               {missed
@@ -1237,7 +1261,7 @@ export function Studio({ opened }: { opened: Opened }) {
                 : 'Circle anything to link it.'}
             </p>
           )}
-          {chosen && !drawing && (!pull || pulling) && !linking && !circling && !changing && tool === 'pencil' && (
+          {chosen && !drawing && (!pull || pulling) && !linking && !circling && routing === null && !changing && tool === 'pencil' && (
             <ThingMenu
               key={chosen.id}
               thing={chosen}
@@ -1254,6 +1278,10 @@ export function Studio({ opened }: { opened: Opened }) {
               away={pulling}
               onPull={sheet ? undefined : setPull}
               onLogo={sheet ? undefined : saveLogo}
+              onRoute={() => {
+                setNotice('')
+                setRouting(chosen.id)
+              }}
               onDelete={() => removeThing(chosen.id)}
             />
           )}
@@ -1399,6 +1427,11 @@ export function Studio({ opened }: { opened: Opened }) {
               place={{ anchor: branding, beside: isUpright(settings.spot) }}
               websites={logosOf(site, account)}
               onChange={changeLogo}
+              brand={brandOf(site, siteName)}
+              logoText={site.logoText}
+              onText={(logoText) => update((all) => ({ ...all, logoText }), 'logo text')}
+              palette={settings}
+              onPresets={(presets) => change({ presets })}
               onEdit={(id, fresh) => void editLogo(id, fresh)}
               onClose={closeBranding}
             />

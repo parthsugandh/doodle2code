@@ -365,11 +365,16 @@ svg.thing {
   top: 16px;
   left: 16px;
   z-index: 5;
-  display: grid;
-  place-items: center;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   width: var(--logo-room);
   height: 44px;
+  padding: 0 12px;
   border-radius: 22px;
+  text-decoration: none;
   background: #fbfcffb3;
   box-shadow:
     0 0 0 0.5px #14161c1f,
@@ -380,11 +385,19 @@ svg.thing {
 }
 
 .logo img {
-  display: block;
-  width: calc(100% - 24px);
+  flex: none;
   height: 30px;
   border-radius: 4px;
   object-fit: contain;
+}
+
+.logo span {
+  overflow: hidden;
+  padding: 6px 3px 6px 0;
+  font-family: Marcellus, Georgia, serif;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .logo + .pages {

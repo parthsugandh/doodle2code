@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import type { Edge, Spot } from './dock'
@@ -51,12 +52,10 @@ const KINDS_OF_WORDS = { heading: 'Heading', body: 'Text' }
 /** Type, and the words on the slide change as you go. */
 export function WordsCard(props: Props) {
   const { title, anchor, spot, strip, words, text, scale = 1, palette, onWords, onStyle, onColor, onPresets, onLink, onOriginal, onDelete, onClose } = props
-  const [picking, setPicking] = useState<DOMRect | null>(null) // the button that opened all colors
   // With room to spare, stay out of the way: up in the corner that the words are not in.
   const side = anchor.left + anchor.width / 2 > innerWidth / 2 + 1 ? 'left' : 'right'
   const corner = innerWidth >= ROOMY ? { [side]: spot === side || strip === side ? 108 : 16 } : undefined
   return (
-    <>
       <Popover title={title} anchor={anchor} corner={corner} width={320} onClose={onClose}>
         <label className="field">
           Words
@@ -92,33 +91,7 @@ export function WordsCard(props: Props) {
             </div>
             <Letters words={text} onStyle={onStyle} />
             <FontPicker words={text} onPick={(face) => onStyle({ face })} />
-            <div className="word-colors" role="group" aria-label="Color of the words">
-              {[...new Set([text.color, '#14161c', '#ffffff', ...(palette?.colors ?? [])])].slice(0, 7).map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className="swatch"
-                  aria-label={`Color ${color}`}
-                  aria-pressed={color === text.color}
-                  style={{ color }}
-                  onClick={() => onColor(color)}
-                />
-              ))}
-              <button
-                type="button"
-                className="swatch"
-                aria-label="More colors"
-                aria-expanded={picking !== null}
-                onClick={(event) => {
-                  if (picking) return setPicking(null)
-                  // Points at the flower itself, which is smaller than the button around it.
-                  const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
-                  setPicking(new DOMRect(left, top + 9, width, height - 18))
-                }}
-              >
-                <span className="rainbow" />
-              </button>
-            </div>
+            <WordColors color={text.color} palette={palette} onPick={onColor} onPresets={onPresets} />
           </>
         )}
         {onLink && (
@@ -137,17 +110,60 @@ export function WordsCard(props: Props) {
           </button>
         )}
       </Popover>
-      {picking && text && onColor && palette && onPresets && (
+  )
+}
+
+type ColorsProps = {
+  color: string
+  palette?: Pick<Settings, 'colors' | 'presets' | 'recent'>
+  onPick: (color: string) => void
+  onPresets?: (presets: string[]) => void
+}
+
+/** A few colors, and behind the flower all the others. */
+export function WordColors({ color: chosen, palette, onPick, onPresets }: ColorsProps) {
+  const [picking, setPicking] = useState<DOMRect | null>(null) // the button that opened all colors
+  return (
+    <>
+      <div className="word-colors" role="group" aria-label="Color of the words">
+        {[...new Set([chosen, '#14161c', '#ffffff', ...(palette?.colors ?? [])])].slice(0, 7).map((color) => (
+          <button
+            key={color}
+            type="button"
+            className="swatch"
+            aria-label={`Color ${color}`}
+            aria-pressed={color === chosen}
+            style={{ color }}
+            onClick={() => onPick(color)}
+          />
+        ))}
+        <button
+          type="button"
+          className="swatch"
+          aria-label="More colors"
+          aria-expanded={picking !== null}
+          onClick={(event) => {
+            if (picking) return setPicking(null)
+            // Points at the flower itself, which is smaller than the button around it.
+            const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
+            setPicking(new DOMRect(left, top + 9, width, height - 18))
+          }}
+        >
+          <span className="rainbow" />
+        </button>
+      </div>
+      {picking && palette && onPresets && createPortal(
         <ColorPicker
           title="Color of the words"
           anchor={picking}
-          color={text.color}
+          color={chosen}
           presets={palette.presets}
           recent={palette.recent}
-          onPick={onColor}
+          onPick={onPick}
           onPresets={onPresets}
           onClose={() => setPicking(null)}
-        />
+        />,
+        document.querySelector('.studio')!,
       )}
     </>
   )

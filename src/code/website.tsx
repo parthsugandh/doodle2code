@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { arrivesAs, markSample } from '../motion/arrivals'
+import { routeText } from '../motion/routes'
 import { SlideArt } from '../page/SlideArt'
 import { SlideGround } from '../page/SlideGround'
+import { brandOf, markPicture, type Brand } from '../studio/brand'
 import { paletteOf } from '../studio/designs'
 import { cssNameOf, fontsOf, fontsReady, fontStyle, sizeOfWords, type WordStyle } from '../studio/fonts'
 import { ForFiles } from '../studio/forFiles'
@@ -50,7 +52,8 @@ export async function writeCode(site: Site, title: string): Promise<Code> {
 }
 
 async function writerOf(site: Site, title: string): Promise<Writer> {
-  await Promise.race([fontsReady(fontsOf(site.things)), new Promise((done) => setTimeout(done, PATIENCE))])
+  const { text, words } = brandOf(site, title)
+  await Promise.race([fontsReady([...fontsOf(site.things), { ...words, text }]), new Promise((done) => setTimeout(done, PATIENCE))])
   const { logo } = site
   const names = [...picturesIn({ ...site, logo: logo && { ...logo, drawn: undefined } })] // the finished logo is enough
   const blobs = await Promise.all(names.map((name) => pictureFile(name).catch(() => null)))
@@ -90,12 +93,15 @@ class Writer {
   readonly #css = { wide: [] as string[], over: [] as string[], press: [] as string[], phone: [] as string[] }
   readonly #host = document.createElement('div')
   readonly #root: Root = createRoot(this.#host)
+  readonly #brand: Brand
+  #logo: string | undefined // the file it is in
   #sample = false
   #missing = 0
 
   constructor(site: Site, title: string) {
     this.#site = site
     this.#title = title
+    this.#brand = brandOf(site, title)
     const id = namer(['main'])
     const file = namer(['index'])
     for (const [i, slides] of webPages(site.slides).entries()) {
@@ -116,6 +122,7 @@ class Writer {
     const kind = { 'image/jpeg': 'jpg', 'image/svg+xml': 'svg' }[blob.type] ?? (/^image\/(\w+)$/.exec(blob.type)?.[1] || 'png')
     const file = `images/${this.#image(name === this.#site.logo?.file ? 'logo' : 'picture')}.${kind}`
     this.#pictures.set(name, file)
+    if (name === this.#site.logo?.file) this.#logo = file
     this.#assets.push({ name: file, get: async () => new Uint8Array(await blob.arrayBuffer()) })
   }
 
@@ -123,10 +130,13 @@ class Writer {
     const pages = webPages(this.#site.slides)
     const bodies = pages.map((slides) => this.#body(slides))
     flushSync(() => this.#root.unmount())
-    if (this.#logo) {
-      this.#blocks.add('logo')
-      this.#css.wide.push(this.#logoStyle())
+    this.#blocks.add('logo')
+    if (!this.#logo) {
+      const file = `images/${this.#image('logo')}.svg`
+      this.#assets.push({ name: file, get: () => Promise.resolve(new TextEncoder().encode(markPicture(this.#brand.mark))) })
+      this.#logo = file
     }
+    this.#css.wide.push(this.#logoStyle())
     if (pages.length > 1 && !this.#site.hidePageButtons) this.#blocks.add('nav')
     this.#use({ family: HANKEN, weight: 400, italic: false, text: '' })
     if (this.#blocks.has('nav')) this.#use({ family: HANKEN, weight: 600, italic: false, text: pages.map((p) => p[0].name).join('') })
@@ -199,32 +209,37 @@ class Writer {
       this.#make('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
       this.#make('title', {}, title),
       ...(about ? [this.#make('meta', { name: 'description', content: about })] : []),
-      ...(this.#logo ? [this.#make('link', { rel: 'icon', href: this.#logo })] : []),
+      this.#make('link', { rel: 'icon', href: this.#logo! }),
       this.#make('link', { rel: 'stylesheet', href: 'styles.css' }),
       ...(solids ? ['3d/shapes.js', '3d/engine.js'] : []).map((src) => this.#make('script', { src, defer: '' })),
       ...(script ? [this.#make('script', { src: 'script.js', defer: '' })] : []),
     ]
     const main = this.#make('main', {}, ...body)
-    const top = [...(this.#logo ? [this.#brand(this.#logo)] : []), ...(this.#blocks.has('nav') ? [this.#nav(first)] : [])]
+    const top = [this.#corner(), ...(this.#blocks.has('nav') ? [this.#nav(first)] : [])]
     // Without this, an iPhone does not show that you press something.
     const presses = this.#blocks.has('press') ? ' ontouchstart' : ''
     const print = (nodes: Node[]) => nodes.map((node) => printNode(node, 1)).join('')
     return `<!doctype html>\n<!-- ${NOTE} -->\n<html lang="en">\n<head>\n${print(head)}</head>\n<body${presses}>\n${print([...top, main])}</body>\n</html>\n`
   }
 
-  get #logo(): string | undefined {
-    return this.#pictures.get(this.#site.logo?.file ?? '')
-  }
-
-  /** Your logo, that goes to the first page. */
-  #brand(file: string): Element {
-    return this.#make('a', { class: 'logo', href: 'index.html' }, this.#make('img', { src: file, alt: `${this.#title}, first page` }))
+  /** The logo and the name beside it, that go to the first page. */
+  #corner(): Element {
+    const { text } = this.#brand
+    const picture = this.#make('img', { src: this.#logo!, alt: '' })
+    return this.#make('a', { class: 'logo', href: 'index.html', 'aria-label': `${this.#title}, first page` }, picture, ...(text ? [this.#make('span', {}, text)] : []))
   }
 
   #logoStyle(): string {
-    const { width, height, light } = this.#site.logo!
-    const room = Math.max(44, Math.min(140, Math.round((30 * width) / height)) + 24)
-    return `/* How wide your logo is. The buttons beside it start from there. */\n${rule('body', [`--logo-room: ${room}px`])}${light ? `\n${rule('.logo', ['background: #14161cd9'])}` : ''}`
+    const { logo, text, words, color, dark } = this.#brand
+    const wide = logo ? Math.min(140, Math.round((30 * logo.width) / logo.height)) : 26
+    const room = Math.max(44, wide + 24 + (text ? 9 + Math.min(220, sizeOfText({ ...words, text }).width + 2) : 0))
+    const letters = text ? [`color: ${color}`, `font-size: ${words.size}px`, ...this.#fontLines({ ...words, text }).filter((line) => !line.startsWith('line-height'))] : []
+    return [
+      `/* How wide your logo is. The buttons beside it start from there. */\n${rule('body', [`--logo-room: ${room}px`])}`,
+      rule('.logo img', [`width: ${wide}px`]),
+      ...(text ? [rule('.logo span', letters)] : []),
+      ...(dark ? [rule('.logo', ['background: #14161cd9'])] : []),
+    ].join('\n')
   }
 
   #nav(current: Slide): Element {
@@ -425,6 +440,11 @@ class Writer {
     }
     const way = arrivesAs(wide, this.#site)
     if (way) this.#arrives(element, way)
+    if (wide.route) {
+      element.setAttribute('data-route', routeText(wide.route))
+      if (small?.route) element.setAttribute('data-route-phone', routeText(small.route))
+      this.#parts.add('route')
+    }
     return element
   }
 

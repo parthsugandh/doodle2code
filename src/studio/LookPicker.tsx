@@ -1,5 +1,6 @@
 import { ARRIVALS, arrivalOf, arrivalsFor, type Arrival } from '../motion/arrivals'
 import { arrive } from '../motion/arrive.js'
+import { PACES, type Route } from '../motion/routes'
 import { Segments } from '../draw/Popover'
 import { SURFACES, turnsItself } from './solids'
 import { ThingLook } from './ThingLook'
@@ -81,6 +82,35 @@ export function MotionPicker({ thing, motions, onPick }: MotionProps) {
           ? 'Turn and Float never stop. Follow looks at your visitor’s mouse or finger.'
           : 'Plays when someone taps it. Float never stops.'}
       </p>
+    </>
+  )
+}
+
+type RouteProps = { route?: Route; onDraw: () => void; onChange: (route: Route | undefined) => void }
+
+/** You draw how it moves: a circle, an infinity sign, or any other line. */
+export function RoutePicker({ route, onDraw, onChange }: RouteProps) {
+  if (!route) {
+    return (
+      <>
+        <p className="note">Draw a circle, an infinity sign or any line. It keeps moving along it.</p>
+        <button type="button" className="use-logo" onClick={onDraw}>
+          Draw the path
+        </button>
+      </>
+    )
+  }
+  return (
+    <>
+      <Segments label="How fast" options={PACES} value={route.pace} onChange={(pace) => onChange({ ...route, pace })} />
+      <div className="menu-rows">
+        <button type="button" className="menu-row" onClick={onDraw}>
+          Draw it again
+        </button>
+        <button type="button" className="menu-row danger-row" onClick={() => onChange(undefined)}>
+          Take the path away
+        </button>
+      </div>
     </>
   )
 }

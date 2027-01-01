@@ -1,6 +1,8 @@
-import { memo, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { arrivalOf } from '../motion/arrivals'
 import type { Way } from '../motion/arrive.js'
+import { travel } from '../motion/route.js'
+import { routeText } from '../motion/routes'
 import { TurnIcon } from './icons'
 import { LinkTo } from './LinkTo'
 import { stretches, stretchFrom } from './readyShapes'
@@ -49,6 +51,18 @@ export const ThingView = memo(function ThingView(props: Props) {
   const answer = useMemo(() => (canPress ? answerOf(thing) : undefined), [canPress, thing])
   const feel = feelOf(thing)
   const { ripple, press, release } = usePress(feel === 'ripple')
+
+  // While you make it, it goes along its path once, each time you change that path.
+  const { route } = thing
+  const own = useRef<HTMLDivElement>(null)
+  const shownRoute = useRef(route)
+  useEffect(() => {
+    if (shownRoute.current === route) return
+    shownRoute.current = route
+    if (trying || !route || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const move = travel(own.current!.querySelector('.thing-body')!, routeText(route), route.loops ? 1 : 2)
+    return () => move.cancel()
+  }, [route, trying])
 
   function tap(event: MouseEvent<HTMLElement>) {
     if (dragged.current) return
@@ -143,12 +157,19 @@ export const ThingView = memo(function ThingView(props: Props) {
 
   return (
     <div
+      ref={own}
       className={`thing thing-${kind}${chosen && !trying ? ' chosen' : ''}`}
       data-thing={thing.id}
       data-arrives={arrives}
+      data-route={trying && route ? routeText(route) : undefined}
       data-linked={thing.goesTo ? '' : undefined}
       style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
     >
+      {chosen && !trying && route && (
+        <svg className="route" aria-hidden="true">
+          <path d={`M${route.points.map(([x, y]) => `${x + place.width / 2} ${y + place.height / 2}`).join('L')}`} />
+        </svg>
+      )}
       {trying && thing.goesTo ? (
         <LinkTo className="thing-body" goesTo={thing.goesTo} onGo={onGo} {...events}>
           {look}

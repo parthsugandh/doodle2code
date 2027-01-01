@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { wayDown } from '../page/wayDown'
-import { Logo, MadeWith, OwnBrand } from '../studio/Logo'
+import { brandOf } from '../studio/brand'
+import { MadeWith, OwnBrand } from '../studio/Logo'
 import { useNarrow } from '../studio/hands'
-import { putOnTab, shapeOf } from '../studio/ownLogo'
+import { putOnTab } from '../studio/ownLogo'
 import { showPart } from '../studio/showPart'
 import { webPages, type Site } from '../studio/site'
 import '../studio/studio.css'
@@ -46,10 +47,10 @@ export function Visit({ site, name }: { site: Site; name: string }) {
     return () => cancelAnimationFrame(frame)
   }, [spot, first])
 
-  const { logo } = site
+  const brand = useMemo(() => brandOf(site, name), [site, name])
   useEffect(() => {
-    if (logo) putOnTab(logo).catch(() => {}) // then ours stays
-  }, [logo])
+    putOnTab(brand).catch(() => {}) // then ours stays
+  }, [brand])
 
   // The header makes room while you scroll down.
   useEffect(() => {
@@ -62,19 +63,13 @@ export function Visit({ site, name }: { site: Site; name: string }) {
   }, [])
 
   return (
-    <div className={logo ? 'studio trying visit own-logo' : 'studio trying visit'} style={shapeOf(logo)}>
+    <div className="studio trying visit">
       <main ref={scroller} className="page-scroll">
         <Website key={first} slides={page} things={site.things} phone={phone} still={site.still} onGo={goTo} />
-        {logo && <MadeWith />}
+        <MadeWith />
       </main>
       <header>
-        {logo ? (
-          <OwnBrand logo={logo} name={name} first={pages[0][0].id} onGo={goTo} />
-        ) : (
-          <a className="brand glass" href="/" draggable={false}>
-            <Logo alt="Made with doodle2code" />
-          </a>
-        )}
+        <OwnBrand brand={brand} name={name} first={pages[0][0].id} onGo={goTo} />
       </header>
       {pages.length > 1 && !site.hidePageButtons && (
         <nav className="web-pages glass" aria-label="Web pages">

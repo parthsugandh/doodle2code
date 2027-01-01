@@ -1,10 +1,15 @@
 import arrive from '../motion/arrive.js?raw'
+import route from '../motion/route.js?raw'
 
 /** What styles.css cannot do on its own. Only the parts that this website needs come along. */
 const PARTS = {
   arrive: `${arrive.replace(/^export /gm, '').trim()}
 
 watchArrivals()
+`,
+  route: `${route.replace(/^export /gm, '').trim()}
+
+followRoutes()
 `,
   replay: `// Tap something that moves, and it moves again.
 for (const thing of document.querySelectorAll('.thing:has(.wobble, .bounce, .turn, .draw)')) {

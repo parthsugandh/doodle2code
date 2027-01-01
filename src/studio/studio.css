@@ -399,21 +399,14 @@
   pointer-events: auto;
 }
 
-.own-logo .phone-screen {
-  --logo-wide: min(130px, calc(30px * var(--logo-shape)));
-  --brand: max(44px, calc(var(--logo-wide) + 24px));
-}
-
 .studio .phone-screen .brand {
   left: 12px;
 }
 
-.studio .phone-screen .brand:not(.own) {
-  padding: 0 9px;
-}
+.studio .phone-screen .brand.own {
+  --logo-most: 130px;
 
-.studio .phone-screen .brand:not(.own) img {
-  width: 26px;
+  max-width: calc(100% - 24px);
 }
 
 .as-phone:has(.web-pages) .made-with {
@@ -458,6 +451,25 @@
 
 .light path {
   filter: drop-shadow(0 0 5px #5a7bffcc) drop-shadow(0 0 14px #12b5cb99);
+}
+
+/* The path of what you chose. It starts in its middle. */
+.route {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.route path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 8;
+  stroke-linecap: round;
 }
 
 /* While it becomes shapes, nothing may move. */
@@ -581,37 +593,43 @@
   }
 }
 
-.studio.own-logo {
+.studio .brand.own {
   --logo-most: 180px;
-  --logo-wide: min(var(--logo-most), calc(30px * var(--logo-shape)));
-  --brand: max(44px, calc(var(--logo-wide) + 24px));
+
+  box-sizing: border-box;
+  gap: 9px;
+  justify-content: center;
+  min-width: 44px;
+  max-width: 340px;
+  padding: 0 12px;
+  text-decoration: none;
 }
 
 @media (max-width: 859px) {
-  .studio.own-logo {
+  .studio .brand.own {
     --logo-most: 130px;
+
+    max-width: 240px;
   }
 }
 
-.studio .brand.own {
-  box-sizing: border-box;
-  justify-content: center;
-  width: var(--brand);
-  padding: 0;
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.studio .brand.own img {
-  width: var(--logo-wide);
+:is(.brand.own, .brand-look) img {
+  flex: none;
+  width: min(var(--logo-most), calc(30px * var(--logo-shape)));
   height: 30px;
   border-radius: 4px;
   object-fit: contain;
 }
 
-.brand.own span {
+:is(.brand.own, .brand-look) .mark {
+  flex: none;
+  width: 26px;
+}
+
+:is(.brand.own, .brand-look) span {
   overflow: hidden;
-  padding: 0 12px;
+  padding: 6px 3px 6px 0; /* some letters are taller than their line, or lean over its end */
+  line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -621,14 +639,18 @@
   background: #14161cd9;
 }
 
-.studio .brand.on-dark {
-  color: #fff;
-}
-
 /* On a phone your own buttons take the rest. A visitor does not have those. */
 @media (max-width: 599px) {
-  .studio.own-logo:not(.visit) {
-    --logo-most: 110px;
+  .studio:not(.visit) > header .brand.own {
+    --logo-most: 90px;
+
+    gap: 7px;
+    max-width: calc(100vw - 204px);
+    padding: 0 10px;
+  }
+
+  .studio:not(.visit) > header .brand.own span {
+    font-size: 16px !important; /* so that most names fit */
   }
 }
 
@@ -717,6 +739,25 @@
 
 .logo-shown.large[aria-busy='true'] .zoom {
   display: none;
+}
+
+/* The logo and the name beside it, just as on the website */
+.brand-look {
+  --logo-most: 150px;
+
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  margin: 12px 0 10px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #eef0f6;
+}
+
+.brand-look.on-dark {
+  background: #14161c;
 }
 
 /* All your websites; the ring is around the one you are changing. */
@@ -4892,11 +4933,11 @@ a.menu-row {
 
 /* An upright iPad: only the "d", so there is more room for your slides. */
 @media (max-width: 859px) {
-  .studio .brand {
+  .studio .brand:not(.own) {
     padding: 0 9px;
   }
 
-  .studio .brand img {
+  .studio .brand:not(.own) img {
     width: 26px;
   }
 }
