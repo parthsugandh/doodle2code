@@ -6,7 +6,7 @@ import type { Site } from './studio/site'
 import { Studio } from './studio/Studio'
 import { hasWork } from './studio/sync'
 
-const PATIENCE = 4000 // ms to wait for the website in your account
+const PATIENCE = 2000 // ms to wait for the website in your account; after that it comes in as soon as it is there
 
 let opening: Promise<Opened> | undefined
 // The account part is large, so it starts to load right away, while the website on this device is read.
@@ -47,6 +47,11 @@ function openAccount(site: Site): OpenAccount {
     },
   }
 }
+
+// It begins right away, not once React is ready, so the blue screen is up as short as it can be.
+queueMicrotask(() => {
+  opening ??= openAll()
+})
 
 export default function App() {
   const [opened, setOpened] = useState<Opened | null>(null)

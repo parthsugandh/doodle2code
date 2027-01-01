@@ -2,8 +2,8 @@ import { chance, pickBy } from './chance'
 import { BRIGHT, COLOR, SHAPE_NAMES, SHAPES } from './shapes'
 
 const TILE = 118 // px, about
-const GROW = 220 // ms for one tile
-const SPREAD = 170 // ms from the first tile to the last
+const GROW = 300 // ms for one tile
+const SPREAD = 230 // ms from the first tile to the last
 const FULL = 'scale(1.02)' // a little too big, so no gaps show between them
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
