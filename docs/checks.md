@@ -257,27 +257,22 @@ drawing page sends you to the login page (the small script at its top).
 - [ ] Tap a slide in the row, then its name: “Button at the top” and “Next slide slides over it” work
 - [ ] Tap a text, then Words: “Questions that open” makes a list of it
 
-**The tutorial.** Tap See tutorial on the home page:
+**Transitions.**
 
-- [ ] It opens over your own drawing page, quickly, with no other screen in between
-- [ ] About 14 steps, well under five minutes. Each one scrolls to its tool and lights it up, and the card never lies on it
-- [ ] The same on a laptop, an iPad both ways, and a phone both ways
-- [ ] Your website is exactly as it was afterwards, apart from what you drew yourself
-- [ ] With nothing drawn yet, the steps about a drawing tell it in the middle of the screen
-- [ ] Close it halfway and come back with See tutorial: it offers “Go on at step …” and “Start again”
-- [ ] Sign up with a new email: the tour begins by itself once, the first time you open the drawing page. Log in again, or on another device: it does not
 - [ ] The logo on the drawing page takes you home through the mosaic tiles
+- [ ] On the home page, How it works, Features, What’s next and Questions glide to their part, and a line grows under them with a mouse
+- [ ] Log in and Sign up come through the mosaic tiles, from where you tapped. The back button brings the home page back without tiles
 
 **The phone.** On a phone held upright:
 
 - [ ] Draw, then the drawing tools: all five colors and More colors are in the second row, next to the line thickness
-- [ ] On the home page the button with three lines opens How it works, Features, What’s next, Questions and See tutorial
+- [ ] On the home page the button with three lines opens How it works, Features, What’s next and Questions
 
 **The front page, page not found and the same bar everywhere.** Log out, or use a private window:
 
-- [ ] `/` shows what Doodle2Code does, a picture of it, and Log in and Sign up once, in the bar. Under the words: Start drawing, free, and See tutorial
+- [ ] `/` shows what Doodle2Code does, a picture of it, and Log in and Sign up once, in the bar. Under the words: Start drawing, free
 - [ ] Start drawing, at the very bottom, asks you to log in
 - [ ] About, Privacy, Terms and Cookies have the same bar: the logo, Log in and Sign up. Logged in: Start drawing
-- [ ] Logged in, `/` is your home page, with See tutorial, just as before
+- [ ] Logged in, `/` is your home page, just as before
 - [ ] `/abuot` and `/a/b` say “Page not found”, with a button to the front page
 - [ ] The long link of a website you stopped sharing still says “Nothing is shared here”

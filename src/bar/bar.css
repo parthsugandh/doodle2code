@@ -173,3 +173,46 @@ html:not(.logged-in) .member,
     transition: none;
   }
 }
+
+/* The words in the bar: a line grows under them on the way to a click, and they give a little when pressed. */
+.top nav a:not(.cta, .outline, [aria-label]) {
+  position: relative;
+  transition: scale 0.3s var(--spring);
+}
+.top nav a:not(.cta, .outline, [aria-label])::after {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  content: '';
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .top nav a:not(.cta, .outline, [aria-label]):hover::after {
+    scale: 1 1;
+  }
+}
+.top nav a:not(.cta, .outline, [aria-label]):active {
+  scale: 0.94;
+}
+.top nav a:not(.cta, .outline, [aria-label]):focus-visible::after {
+  scale: 1 1;
+}
+.top nav a[aria-label] img {
+  transition: scale 0.35s var(--spring);
+}
+.top nav a[aria-label]:active img {
+  scale: 0.94;
+}
+@media (prefers-reduced-motion: reduce) {
+  .top nav a:not(.cta, .outline, [aria-label]),
+  .top nav a:not(.cta, .outline, [aria-label])::after,
+  .top nav a[aria-label] img {
+    transition: none;
+  }
+}

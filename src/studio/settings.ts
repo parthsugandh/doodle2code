@@ -37,13 +37,11 @@ export type Settings = typeof DEFAULTS
 
 const STORAGE_KEY = 'doodle2code.studio'
 
-/** Your tools, remembered on this iPad between visits. With settings of its own, such as for the tour, nothing is remembered. */
-export function useSettings(own?: Partial<Settings>) {
-  const [settings, setSettings] = useState(() => (own ? { ...load(), ...own } : load()))
-  const remembers = !own
+/** Your tools, remembered on this iPad between visits. */
+export function useSettings() {
+  const [settings, setSettings] = useState(load)
 
   useEffect(() => {
-    if (!remembers) return
     // Saving makes the browser wait, so do it once things have settled, not mid-animation.
     const timer = setTimeout(() => {
       try {
@@ -53,7 +51,7 @@ export function useSettings(own?: Partial<Settings>) {
       }
     }, 800)
     return () => clearTimeout(timer)
-  }, [settings, remembers])
+  }, [settings])
 
   const change = (part: Partial<Settings>) => setSettings((all) => ({ ...all, ...part }))
   return [settings, change] as const

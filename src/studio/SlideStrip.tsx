@@ -29,7 +29,7 @@ const HOLD = 280 // ms to hold a picture before it comes loose; sooner than that
 const SLOP = 6
 const DESIGN = 48 // px it takes at the end of the row on a phone
 const ACROSS = 10 // px away from the row, and it is not a scroll
-const KEEPS_OUT = '.strip-mover, .popover, .popover-backdrop, .tour'
+const KEEPS_OUT = '.strip-mover, .popover, .popover-backdrop'
 const JOINS = { joined: 'Joined', starts: 'New web page' }
 
 const NEXT: Record<Edge, Edge> = { top: 'right', right: 'bottom', bottom: 'left', left: 'top' }

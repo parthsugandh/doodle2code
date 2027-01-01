@@ -3,8 +3,7 @@ import { wasLoggedIn } from './account/loggedIn'
 import { openCurtain } from './mosaic/curtain'
 import { openSite, type OpenAccount, type Opened } from './studio/save'
 import type { Site } from './studio/site'
-import { Studio, type Touring } from './studio/Studio'
-import { isTourDue, stoppedAt, tourBegun } from './tour/record'
+import { Studio } from './studio/Studio'
 import { hasWork } from './studio/sync'
 
 const PATIENCE = 4000 // ms to wait for the website in your account
@@ -49,14 +48,8 @@ function openAccount(site: Site): OpenAccount {
   }
 }
 
-const TUTORIAL = '#tutorial' // See tutorial on the home page comes here
-
-/** The tour runs over the drawing page, once: after your first sign-up, or whenever you ask for it. */
-const wantsTour = () => location.hash === TUTORIAL || (wasLoggedIn() && isTourDue())
-
 export default function App() {
   const [opened, setOpened] = useState<Opened | null>(null)
-  const [touring, setTouring] = useState(wantsTour)
 
   useEffect(() => {
     opening ??= openAll()
@@ -67,22 +60,5 @@ export default function App() {
     if (opened) openCurtain()
   }, [opened])
 
-  useEffect(() => {
-    if (!touring) return
-    tourBegun()
-    // A reload goes on where you were, so the address keeps saying that this is the tour.
-    if (location.hash !== TUTORIAL) history.replaceState(null, '', `${location.pathname}${TUTORIAL}`)
-  }, [touring])
-
-  const [tour] = useState<Touring>(() => ({
-    from: stoppedAt(),
-    onEnd: (stopped) => {
-      history.replaceState(null, '', location.pathname)
-      // Without an account nothing is kept: once you have seen it all, the next step is to make one.
-      if (!wasLoggedIn()) return location.assign(stopped ? '/' : '/signup/')
-      setTouring(false)
-    },
-  }))
-
-  return opened && <Studio opened={opened} tour={touring ? tour : undefined} />
+  return opened && <Studio opened={opened} />
 }

@@ -74,14 +74,12 @@ import { Stage } from './Stage'
 import { StretchHandle } from './StretchHandle'
 import { Board, Cell } from './Board'
 import { Corners } from './Corners'
-import { cornerFor, edgeFor, isCorner, isUpright, makeRoom, stripOn, type Edge } from './dock'
+import { isUpright, makeRoom, stripOn, type Edge } from './dock'
 import './studio.css'
 import type { News } from './sync'
 import { fillSlide, redesign, restyleSite, styleReady, type LayoutName } from './templates'
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
-import { Tour, type Stage as TourStage } from '../tour/Tour'
-import type { Scene } from '../tour/steps'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
@@ -121,10 +119,7 @@ const CANNOT_OPEN: Record<string, string> = {
   OldPowerPoint: 'That is an older kind of PowerPoint. Save it as .pptx or PDF, and try again.',
 }
 
-/** The tour, over your own drawing page: where you stopped it last time, and what to do when it is over. */
-export type Touring = { from: string | null; onEnd: (stoppedAt: string | null) => void }
-
-export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
+export function Studio({ opened }: { opened: Opened }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
   // While you make your logo: how everything was, for when you change your mind. A reload halfway goes on with it.
   const [making, setMaking] = useState<Making | null>(() => {
@@ -158,7 +153,6 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
   const [routing, setRouting] = useState<number | null>(null) // the thing you are drawing a path for
   const [reshaping, setReshaping] = useState<Reshaping | null>(null) // what you circled, as shapes
   const [adding, setAdding] = useState<DOMRect | null>(null)
-  const drawnInTour = useRef<number | null>(null) // what you drew during the tour
   const [shaping, setShaping] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
   const [designing, setDesigning] = useState<Designing | null>(null)
@@ -615,69 +609,6 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     setNotice(`Your ${made.slides.length} slides are ready. Tap anything to change it.`)
   }
 
-  /**
-   * Puts on the screen what a step of the tour is about. It runs on your own website, so it only opens and
-   * closes things and chooses what is there: it never changes your website. What you try yourself, Undo takes back.
-   */
-  function setScene(scene: Scene): boolean {
-    if (!tour) return false
-    setMenu(null)
-    closeSharing()
-    setPicking(null)
-    setBranding(null)
-    setAdding(null)
-    setShaping(null)
-    setDesigning(null)
-    setChanging(null)
-    setColorAnchor(null)
-    setLinking(null)
-    setPull(null)
-    setReshaping(null)
-    circle(false)
-    setNotice('')
-    setTool('pencil')
-    setDrawing(false)
-    if (making) {
-      setWork(making.before)
-      setMaking(null)
-    }
-    const website = scene.on === 'website' || scene.on === 'phone'
-    setTrying(website)
-    setOnPhone(scene.on === 'phone')
-    const small = !!scene.small
-    if ((settings.draws ?? tablet) !== !!scene.draws || isCorner(settings.spot) !== small) {
-      change({ draws: !!scene.draws, spot: small ? cornerFor(settings.spot) : edgeFor(settings.spot) })
-    }
-    if (!scene.thing) {
-      choose(null)
-      return true
-    }
-    // Something of yours to show it on: what you drew in the tour, what you chose, or else the first thing there is.
-    const all = site.things
-    const mine = [drawnInTour.current, chosenId].map((id) => all.find((t) => t.id === id)).find(Boolean)
-    const drawn = (t: Thing) => !t.content // what you drew shows the most
-    const picked = mine ?? all.find((t) => t.slide === slide.id && drawn(t)) ?? all.find(drawn) ?? all.find((t) => t.slide === slide.id) ?? all[0]
-    if (!picked) {
-      choose(null)
-      return false
-    }
-    if (picked.slide !== slide.id) {
-      setOpenSlide(picked.slide)
-      if (!many) setDesk(picked.slide)
-    }
-    choose(picked.id)
-    setHeld(true)
-    return true
-  }
-  const stage: TourStage = { set: setScene, tap: tapSlide }
-  // Your tools go back to how you had them, once the tour is over.
-  const before = useRef({ draws: settings.draws, spot: settings.spot })
-  const endTour = (stoppedAt: string | null) => {
-    setScene({})
-    change(before.current)
-    tour?.onEnd(stoppedAt)
-  }
-
   /** Between the slide you make and See website. */
   function look(on: boolean, from = new DOMRect(innerWidth - 80, 38)) {
     throughCurtain(from.left + from.width / 2, from.top + from.height / 2, () => flushSync(() => setTrying(on)))
@@ -969,7 +900,6 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     setThings(added.things)
     choose(added.id)
     setHeld(false)
-    if (tour) drawnInTour.current = added.id
     if (!things.some((t) => t.id === added.id)) fresh.current = added.id
     if (settings.recent[0] !== settings.color) {
       const others = settings.recent.filter((c) => c !== settings.color)
@@ -1298,7 +1228,7 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
               onClose={closeMenu}
             />
           )}
-          {!sheet && !welcomed && !tour && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
+          {!sheet && !welcomed && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}
@@ -1647,15 +1577,6 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
             />
           )}
         </>
-      )}
-      {tour && (
-        <Tour
-          about={{ hand: tablet ? 'pencil' : narrow ? 'finger' : 'mouse', narrow, hovers: matchMedia('(hover: hover)').matches }}
-          from={tour.from}
-          stage={stage}
-          changes={work.present}
-          onEnd={endTour}
-        />
       )}
     </div>
   )

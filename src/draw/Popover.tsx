@@ -59,7 +59,7 @@ export function Popover({ title, anchor, beside, corner, width, height, overWebs
   useEffect(() => {
     if (!overWebsite) return
     const closeOnTapOutside = (event: MouseEvent) => {
-      if (!(event.target instanceof Element) || event.target.closest('.popover, [aria-expanded="true"], .tour')) return
+      if (!(event.target instanceof Element) || event.target.closest('.popover, [aria-expanded="true"]')) return
       if (event.target.closest('.page-scroll')) {
         event.preventDefault()
         event.stopPropagation()
