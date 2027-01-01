@@ -6,14 +6,16 @@
     <link rel="apple-touch-icon" href="/src/assets/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      // You log in first. This only picks the page; what someone can reach is decided by the server.
-      const logInFirst = () => {
+      // Which buttons you get, before anything shows. What someone can reach is decided by the server.
+      const look = () => {
+        let account = null
         try {
-          if (!localStorage.getItem('doodle2code.account')) location.replace('/login/' + location.hash)
+          account = localStorage.getItem('doodle2code.account')
         } catch {} // storage is turned off, so nobody could stay logged in
+        document.documentElement.classList.toggle('logged-in', account !== null)
       }
-      logInFirst()
-      addEventListener('pageshow', logInFirst) // also when you come back with the back button
+      look()
+      addEventListener('pageshow', look) // also when you come back with the back button
     </script>
     <title>Doodle2Code: draw your own website</title>
     <meta
@@ -26,12 +28,15 @@
     <meta property="og:url" content="https://www.doodle2code.app/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f0f0ee" />
+    <link rel="stylesheet" href="/src/bar/bar.css" />
     <link rel="stylesheet" href="/src/home/home.css" />
     <script>
       // The opening plays when you arrive or log in, not when you come back from the drawing app.
+      // A visitor sees right away what this is.
       const from = document.referrer;
-      if (from.startsWith(location.origin + "/") && !/\/(login|signup|reset)\//.test(from))
-        document.documentElement.classList.add("no-opening");
+      const classes = document.documentElement.classList;
+      const isBack = from.startsWith(location.origin + "/") && !/\/(login|signup|reset)\//.test(from);
+      if (isBack || !classes.contains("logged-in")) classes.add("no-opening");
     </script>
     <noscript
       ><style>
@@ -53,21 +58,59 @@
             ><img src="/src/assets/logo.svg" width="150" height="31" alt=""
           /></a>
           <div>
-            <a href="#guide">How it works</a>
-            <a href="#features">Features</a>
-            <a href="#plan">What’s next</a>
-            <a href="#questions">Questions</a>
-            <a class="run" href="/draw/#tutorial">Tutorial</a>
-            <a class="cta" href="/draw/">Start drawing</a>
+            <a class="member" href="#guide">How it works</a>
+            <a class="member" href="#features">Features</a>
+            <a class="member" href="#plan">What’s next</a>
+            <a class="member" href="#questions">Questions</a>
+            <a class="outline member" href="/draw/#tutorial">Tutorial</a>
+            <a class="outline visitor" href="/login/">Log in</a>
+            <a class="cta visitor" href="/signup/">Sign up</a>
+            <a class="cta member" href="/draw/">Start drawing</a>
           </div>
         </nav>
       </div>
 
       <div class="wrap head">
         <h1 aria-label="Draw your own website"><span>Draw your own</span> <span id="word">website</span></h1>
-        <p>Doodle2Code turns Apple Pencil drawings into a real website, and keeps the shapes you drew.</p>
-        <a class="run on-phone" href="/draw/#tutorial">Tutorial</a>
+        <p class="member">Doodle2Code turns Apple Pencil drawings into a real website, and keeps the shapes you drew.</p>
+        <a class="outline on-phone member" href="/draw/#tutorial">Tutorial</a>
+        <div class="pitch visitor">
+          <p>
+            Doodle2Code turns what you draw into a real website. Use a Pencil, a finger or a mouse, on a tablet, a phone
+            or a laptop.
+          </p>
+          <div>
+            <a class="cta" href="/signup/">Sign up</a>
+            <a class="outline" href="/login/">Log in</a>
+          </div>
+        </div>
       </div>
+
+      <section class="wrap visitor" id="front">
+        <img
+          src="/src/home/front.jpg"
+          width="1770"
+          height="1230"
+          alt="The Doodle2Code app: a colorful website being made, with its pages at the top and a pencil, an eraser and colors at the bottom"
+        />
+        <ul>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="var(--blue)" d="M5 95C2 45 44 3 95 5 98 56 56 98 5 95Z" /></svg>
+            <h2>Draw it</h2>
+            <p>A button, an icon or a logo. It keeps your shape, and it works.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="var(--sun)" d="M50 30C56-2 92 6 77 36 107 40 100 78 70 70 72 104 34 102 36 72 4 82-3 44 26 38 8 10 43-3 50 30Z" /></svg>
+            <h2>Make it yours</h2>
+            <p>Start from a template, then change the words, photos, colors and letters.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="var(--rose)" d="M50 3C55 36 64 45 97 50 64 55 55 64 50 97 45 64 36 55 3 50 36 45 45 36 50 3Z" /></svg>
+            <h2>Share it</h2>
+            <p>Send anyone the link, or download the code.</p>
+          </li>
+        </ul>
+      </section>
 
       <section id="stage" aria-label="A mosaic of drawings that turns into a website as you scroll">
         <div class="pin">
@@ -147,8 +190,8 @@
 
       <section class="wrap" id="guide">
         <h2>Your first page, step by step</h2>
-        <p class="lead">You don’t need to be a designer. Tap a step to open it, and again to close it. Or let the app show you.</p>
-        <a class="run" href="/draw/#tutorial">Tutorial</a>
+        <p class="lead">You don’t need to be a designer. Tap a step to open it, and again to close it.<span class="member"> Or let the app show you.</span></p>
+        <a class="outline member" href="/draw/#tutorial">Tutorial</a>
         <ol>
           <li>
             <details name="guide" open>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SAMPLE_SITE } from '../studio/site'
-import { linkIn, openShared } from './open'
+import { isShareLink, linkIn, openShared } from './open'
 
 const KEY = '0123456789abcdef01234567'
 
@@ -21,6 +21,13 @@ describe('the link', () => {
   it('is nothing when a part is missing', () => {
     for (const search of ['', '?', '?0123', `?x=${KEY}`, `?${KEY}00`, '?../../etc']) expect(inKey(search)).toBe(null)
     for (const path of ['/', '/ab', '/a/b', '/parth%20bakery']) expect(inPath(path)).toBe(null)
+  })
+  it('is known from a mistyped address, unless it is a short name', () => {
+    const isLink = (pathname: string, search = '') => isShareLink({ pathname }, linkIn({ pathname, search }))
+    expect(isLink('/s/', `?${KEY}`)).toBe(true)
+    expect(isLink('/s/')).toBe(true) // a part is missing
+    expect(isLink(`/${KEY}`)).toBe(true)
+    for (const path of ['/abuot', '/pricing/', '/parth-bakery']) expect(isLink(path)).toBe(false)
   })
 })
 

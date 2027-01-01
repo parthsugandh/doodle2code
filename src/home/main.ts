@@ -1,7 +1,8 @@
 import '@fontsource-variable/host-grotesk/wght.css'
 import '@fontsource/caveat/600.css'
+import { wasLoggedIn } from '../account/loggedIn'
+import { moveBar } from '../bar/bar'
 import { swallowInto } from '../mosaic/curtain'
-import { wayDown } from '../page/wayDown'
 import { playOpening } from './opening'
 import { find, setUpPause, type Scene } from './scene'
 import { showRisingWords } from './risingWords'
@@ -20,7 +21,6 @@ import { showWelcome } from './welcome'
 
 const scenes: Scene[] = [mosaic, why, buttons, scribble, app, cards, plan, pile, finale]
 const NEAR = 100 // pixels outside the screen
-const isDown = wayDown()
 
 // One clock moves everything, and it rests when nothing needs to move.
 let asked = false
@@ -37,9 +37,7 @@ function tick(now: number) {
     const { top, bottom } = scene.root.getBoundingClientRect()
     if (bottom > -NEAR && top < innerHeight + NEAR && scene.draw(now)) more = true
   }
-  const top = find('.top')
-  top.classList.toggle('small', scrollY > innerHeight * 0.5)
-  top.classList.toggle('away', isDown(scrollY, document.documentElement.scrollHeight - innerHeight))
+  moveBar()
   if (more) wake()
 }
 
@@ -52,7 +50,10 @@ function layout() {
 setUpTools()
 setUpPause(find('#pause'), wake)
 showRisingWords()
-for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
+// Everyone else logs in first, and that page is not blue.
+if (wasLoggedIn()) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
+}
 layout()
 addEventListener('scroll', wake, { passive: true })
 document.addEventListener('visibilitychange', wake)

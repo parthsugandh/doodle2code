@@ -43,6 +43,22 @@
   cursor: pointer;
 }
 
+.four {
+  display: flex;
+  margin-bottom: 14px;
+}
+
+.four i {
+  display: grid;
+  place-items: center;
+  width: clamp(84px, 14vw, 120px);
+  aspect-ratio: 1;
+  font-size: clamp(64px, 11vw, 94px);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .closed :focus-visible {
   outline: 2px solid #0f2ef1;
   outline-offset: 2px;

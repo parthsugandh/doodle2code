@@ -21,6 +21,10 @@ export function linkIn({ pathname, search }: Pick<Location, 'pathname' | 'search
   return KEY.test(key) ? key : null
 }
 
+/** Whether this can only be the link of a website. Any other word may just as well be a mistyped address. */
+export const isShareLink = ({ pathname }: Pick<Location, 'pathname'>, link: string | null) =>
+  /^\/s\/?$/i.test(pathname) || KEY.test(link ?? '')
+
 /** Always as anyone would, also when you are logged in yourself. */
 const ask = (path: string, more?: RequestInit) =>
   fetch(PROJECT + path, { ...more, headers: { apikey: PUBLIC_KEY, 'content-type': 'application/json' } })

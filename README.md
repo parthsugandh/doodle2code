@@ -121,11 +121,12 @@ points on secure pages. Only the Pencil draws; a finger scrolls, taps and moves 
 | `src/studio/` | The drawing app, at `/draw/` |
 | `src/ink/`, `src/shape/`, `src/draw/` | The Pencil, turning strokes into clean shapes, and the colors |
 | `src/page/` | The pages and slides you draw on |
-| `src/home/`, `src/mosaic/` | The home page, and the shapes that it shares with the app |
+| `src/home/`, `src/mosaic/` | The front page for visitors, which is your home page once you are logged in, and the shapes that it shares with the app |
+| `src/bar/` | The bar at the top, the same on every public page |
 | `src/account/` | Logging in, and saving to your account |
 | `src/code/` | Turning a website into files you can download. `solids.ts` becomes the 3D engine in that ZIP, built with `vite.solids.config.ts` |
 | `api/` | What chat apps get when someone sends a shared link. It runs on Vercel, and people never see it |
-| `src/shared/` | What someone sees who opens a shared link, at `/s/` |
+| `src/shared/` | What someone sees who opens a shared link, at `/s/`, and the page for an address that does not exist |
 | `supabase/migrations/` | The database, and the rules for who can reach what |
 | `docs/` | [Checks on real devices](docs/checks.md) and [the first plan](docs/first-plan.md) |
 

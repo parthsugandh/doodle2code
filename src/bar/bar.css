@@ -1,0 +1,175 @@
+/* The colors, the buttons and the bar at the top, the same on every page that anyone can open. */
+:root {
+  color-scheme: light;
+  --blue: #0f2ef1;
+  --sun: #ffc23d;
+  --rose: #ff8fb0;
+  --mint: #7fd6b0;
+  --sky: #a9c8ff;
+  --ink: #101010;
+  --paper: #f0f0ee;
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The script in the head of each page knows if you are logged in. Without it you get what a visitor gets. */
+html:not(.logged-in) .member,
+.logged-in .visitor {
+  display: none !important;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: max(16px, 4vw);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 26px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 99px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    scale 0.3s var(--spring),
+    border-radius 0.45s var(--spring),
+    rotate 0.45s var(--spring);
+}
+.cta:active {
+  scale: 0.95;
+}
+@media (hover: hover) {
+  .cta:hover {
+    border-radius: 58% 42% 46% 54%/62% 48% 58% 44%;
+    rotate: -2deg;
+  }
+}
+.outline {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  transition: scale 0.3s var(--spring);
+}
+.outline:active {
+  scale: 0.95;
+}
+
+.top {
+  position: sticky;
+  top: 10px;
+  z-index: 6;
+  transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* It makes room on the way down, and is back the moment you scroll up. */
+.top.away:not(:has(:focus-visible)) {
+  translate: 0 -90px;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 1400px;
+  min-height: 58px;
+  margin-inline: auto;
+  padding: 0 7px 0 18px;
+  border-radius: 99px;
+  background: #f0f0eee8;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-size: 18px;
+  line-height: 1.5;
+  transition: max-width 0.7s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.top.small nav {
+  max-width: 960px;
+}
+.top nav div {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.top nav a {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.top nav a:not(.cta) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.top nav .visitor + .visitor {
+  margin-left: -18px;
+}
+.top img {
+  display: block;
+  flex-shrink: 0;
+  width: 150px;
+  height: auto;
+}
+/* Less room, so only what you need first. */
+@media (max-width: 1060px) {
+  .top nav div :is([href='#plan'], [href='#questions']) {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .top nav div [href='#features'] {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .top nav div [href='#guide'] {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .top nav div a.member:not(.cta) {
+    display: none;
+  }
+  .top nav,
+  .top nav div {
+    gap: 14px;
+  }
+  .top nav .cta {
+    padding: 0 16px;
+    font-size: 16px;
+  }
+  .top nav .visitor:not(.cta) {
+    padding: 0 8px;
+    box-shadow: none;
+    font-size: 16px;
+  }
+  .top nav .visitor + .visitor {
+    margin-left: -10px;
+  }
+}
+@media (max-width: 420px) {
+  .top img {
+    width: 112px;
+  }
+}
+@media (max-width: 350px) {
+  .top img {
+    width: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top {
+    transition: none;
+  }
+}

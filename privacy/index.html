@@ -7,12 +7,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy policy: Doodle2Code</title>
     <meta name="description" content="What Doodle2Code keeps about you, why, and how to download or delete it." />
+    <link rel="stylesheet" href="/src/bar/bar.css" />
     <link rel="stylesheet" href="/src/legal/legal.css" />
+    <script>
+      // Which buttons you get, before anything shows. What someone can reach is decided by the server.
+      const look = () => {
+        let account = null
+        try {
+          account = localStorage.getItem('doodle2code.account')
+        } catch {} // storage is turned off, so nobody could stay logged in
+        document.documentElement.classList.toggle('logged-in', account !== null)
+      }
+      look()
+      addEventListener('pageshow', look) // also when you come back with the back button
+    </script>
   </head>
   <body>
-    <header>
-      <a href="/" aria-label="doodle2code home"><img src="/src/assets/logo.svg" width="150" height="31" alt="" /></a>
-      <a href="/draw/">Start drawing</a>
+    <header class="wrap top">
+      <nav aria-label="Main">
+        <a href="/" aria-label="doodle2code home"><img src="/src/assets/logo.svg" width="150" height="31" alt="" /></a>
+        <div>
+          <a class="outline visitor" href="/login/">Log in</a>
+          <a class="cta visitor" href="/signup/">Sign up</a>
+          <a class="cta member" href="/draw/">Start drawing</a>
+        </div>
+      </nav>
     </header>
     <main>
       <h1>Privacy policy</h1>
@@ -145,5 +164,6 @@
         <a href="/licenses.txt">Licenses</a>
       </nav>
     </footer>
+    <script type="module" src="/src/legal/main.ts"></script>
   </body>
 </html>

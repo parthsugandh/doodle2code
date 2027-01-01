@@ -151,7 +151,7 @@ website, slide by slide: every template, look, motion and 3D shape, on a laptop,
 - [ ] The tools still fit on the iPad, along every side of the screen
 - [ ] A picture of your logo is not blurry and has no empty room around it
 - [ ] Someone who opens your link sees your logo, also on the tab. Tapping it goes to the first page
-- [ ] Made with Doodle2Code, at the bottom, goes to the login page
+- [ ] Made with Doodle2Code, at the bottom, goes to the front page
 
 The home site comes with a privacy policy, a cookie policy, terms and the licenses of what we use. Keep them true:
 
@@ -159,8 +159,9 @@ The home site comes with a privacy policy, a cookie policy, terms and the licens
   of those, and ask visitors first where the law requires it.
 - Run `npm run licenses` after adding or updating a font or library. A test checks it.
 
-**Logging in is live**, at `/login/`, `/signup/`, `/forgot/` and `/reset/`. The home page and the drawing page send you
-to the login page until you are logged in (the small script at the top of both).
+**Logging in is live**, at `/login/`, `/signup/`, `/forgot/` and `/reset/`. Anyone can
+open `/`: visitors see what Doodle2Code does, with Sign up and Log in, and logged in it is your home page. Only the
+drawing page sends you to the login page (the small script at its top).
 
 - [x] The look is approved
 - [x] There is a place online where people can only reach their own websites, photos and fonts
@@ -263,3 +264,12 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] It ends in See website, at Share. “Start creating” brings you back to your slide, just as it was
 - [ ] Turn the iPad halfway: the light moves along
 - [ ] Log in on a device that never had Doodle2Code: it asks once if you want to see how it works
+
+**The front page, page not found and the same bar everywhere.** Log out, or use a private window:
+
+- [ ] `/` shows what Doodle2Code does, a picture of it, and Sign up and Log in. It no longer jumps to the login page
+- [ ] Start drawing, at the very bottom, asks you to log in
+- [ ] About, Privacy, Terms and Cookies have the same bar: the logo, Log in and Sign up. Logged in: Start drawing
+- [ ] Logged in, `/` is your home page, with Tutorial, just as before
+- [ ] `/abuot` and `/a/b` say “Page not found”, with a button to the front page
+- [ ] The long link of a website you stopped sharing still says “Nothing is shared here”

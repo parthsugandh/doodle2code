@@ -1,10 +1,6 @@
 /* The privacy, cookie and terms pages: calm, and easy to read. */
 @import '@fontsource-variable/host-grotesk/wght.css';
 
-:root {
-  color-scheme: light;
-  -webkit-text-size-adjust: 100%;
-}
 * {
   box-sizing: border-box;
 }
@@ -14,25 +10,18 @@ body {
   background: #f0f0ee;
   font: 400 18px/1.6 'Host Grotesk Variable', system-ui, sans-serif;
 }
-header,
 main,
 footer {
   max-width: 760px;
   margin-inline: auto;
   padding-inline: max(20px, 4vw);
 }
-header,
 footer nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 28px;
 }
-header {
-  justify-content: space-between;
-  padding-block: 20px;
-}
-header a,
 footer a {
   display: inline-flex;
   align-items: center;

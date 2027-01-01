@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
@@ -10,10 +10,20 @@ const shortNames: Connect.NextHandleFunction = (request, _, next) => {
   if (name && !existsSync(resolve(import.meta.dirname, name))) request.url = `/shared/index.html${rest}`
   next()
 }
+/** Any other address that does not exist gets our own page for that, as online. */
+const notFound: Connect.NextHandleFunction = (request, response, next) => {
+  const path = request.url?.split('?')[0] ?? '/'
+  const file = resolve(import.meta.dirname, 'dist', `.${path}`)
+  if (existsSync(file) || existsSync(`${file}index.html`)) return next()
+  response.writeHead(404, { 'content-type': 'text/html' }).end(readFileSync(resolve(import.meta.dirname, 'dist/404.html')))
+}
 const likeOnline: Plugin = {
   name: 'short-names',
   configureServer: (server) => void server.middlewares.use(shortNames),
-  configurePreviewServer: (server) => void server.middlewares.use(shortNames),
+  configurePreviewServer: (server) => {
+    server.middlewares.use(shortNames)
+    return () => void server.middlewares.use(notFound)
+  },
 }
 
 /** VTracer reads its own file from the disk when it starts. In a browser it has to get that from the website. */
@@ -42,6 +52,7 @@ export default defineConfig({
   // and shared/ for a website that someone shares. Its address is /s/ or a short name.
   appType: 'mpa',
   input: {
+    missing: resolve(import.meta.dirname, '404.html'),
     home: resolve(import.meta.dirname, 'index.html'),
     draw: resolve(import.meta.dirname, 'draw/index.html'),
     login: resolve(import.meta.dirname, 'login/index.html'),

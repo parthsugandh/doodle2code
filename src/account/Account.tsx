@@ -156,7 +156,9 @@ export function Account() {
     <div className="account">
       <main>
         <header>
-          <img src={logo} width="150" height="31" alt="doodle2code" />
+          <a href="/">
+            <img src={logo} width="150" height="31" alt="doodle2code home" />
+          </a>
         </header>
         <div className="sheet" key={view}>
           {FROM_GOOGLE && session === undefined ? (

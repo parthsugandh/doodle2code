@@ -6,13 +6,21 @@ import '@fontsource/caveat/600.css'
 import '@fontsource/marcellus'
 import '../index.css'
 import { Closed } from './Closed'
-import { linkIn, openShared } from './open'
+import { NotFound } from './NotFound'
+import { isShareLink, linkIn, openShared } from './open'
 import { Visit } from './Visit'
 
 const root = createRoot(document.getElementById('root')!)
 
-openShared(linkIn(location)).then(
+const link = linkIn(location)
+
+openShared(link).then(
   (shared) => {
+    if (!shared && !isShareLink(location, link)) {
+      document.title = 'Page not found: Doodle2Code'
+      root.render(<NotFound />)
+      return
+    }
     if (!shared) {
       document.title = 'Not shared: Doodle2Code'
       root.render(
