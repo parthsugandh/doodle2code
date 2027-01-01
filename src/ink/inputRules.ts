@@ -1,21 +1,30 @@
 // After the Pencil lifts, touches still can't scroll for this long, because a
 // hand usually stays on the glass between two letters.
 const PALM_PAUSE_MS = 500
+/** A second finger this soon after the first means that you want to scroll, not draw. */
+export const TOGETHER_MS = 300
 
 /**
  * Decides what each input may do: only the Pencil draws, and only fingers scroll.
- * Some tools also work with a mouse or a finger; `others` says which.
+ * A mouse or a finger can draw too; `others` says which may. The Pencil always goes before them.
  * It knows nothing about the screen, so the rules can be tested without a browser.
  * Times are in milliseconds.
  */
 export function createInputRules() {
-  let penId: number | null = null
+  let penId: number | null = null // what is drawing now, which can also be a finger or the mouse
+  let drawsWith = ''
+  let began = 0
   let lastPenUp = -Infinity
 
   return {
-    startStroke(id: number, type: string, others: string[] = []): boolean {
-      if (type !== 'pen' && (penId !== null || !others.includes(type))) return false
+    startStroke(id: number, type: string, others: string[] = [], now = Infinity): boolean {
+      if (type !== 'pen') {
+        const isPalm = type === 'touch' && now - lastPenUp < PALM_PAUSE_MS
+        if ((penId !== null && penId !== id) || isPalm || !others.includes(type)) return false
+      }
       penId = id
+      drawsWith = type
+      began = now
       return true
     },
 
@@ -26,7 +35,14 @@ export function createInputRules() {
     endStroke(id: number, now: number): boolean {
       if (id !== penId) return false
       penId = null
-      lastPenUp = now
+      if (drawsWith === 'pen') lastPenUp = now
+      return true
+    },
+
+    /** Whether the stroke a finger just began was the first half of scrolling. Then it does not count. */
+    isScrolling(fingers: number, now: number): boolean {
+      if (penId === null || drawsWith !== 'touch' || fingers < 2 || now - began > TOGETHER_MS) return false
+      penId = null
       return true
     },
 

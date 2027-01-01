@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Finish } from '../draw/shapes'
 import { isUpright, type Edge, type Spot } from './dock'
+import { USUAL } from './phones'
 
 /** The thinnest and thickest each tool can be. */
 export const SIZES = { pencil: [2, 24], eraser: [10, 90] } as const
@@ -28,6 +29,8 @@ const DEFAULTS = {
   pushedFrom: null as Spot | null, // where the tools were before your slides took that side
   inSight: false, // the arrows, zoom and "Pull for more room", also when you are not near them
   zoom: 1,
+  phone: USUAL, // which one See website shows
+  byHand: null as boolean | null, // also draw with a mouse or a finger; null goes by the device
   draws: null as boolean | null, // with a Pencil; null until you or a Pencil says so
 }
 

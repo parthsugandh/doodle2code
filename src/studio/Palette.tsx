@@ -5,7 +5,9 @@ import {
   AddTool,
   CircleIcon,
   EraserTool,
+  FingerIcon,
   LogoIcon,
+  MouseIcon,
   PencilIcon,
   PencilTool,
   PictureIcon,
@@ -18,13 +20,14 @@ import {
 } from './icons'
 import { InkSlider } from './InkSlider'
 import { SHAPES, type ShapeName } from '../mosaic/shapes'
-import { isNarrow } from './hands'
+import { hasMouse, isNarrow } from './hands'
 import { SIZES, type Settings, type Tool } from './settings'
 import { useCarry } from './useCarry'
 import { useScreen } from './useScreen'
 
 type Props = {
   draws: boolean // without a Pencil, there are things to add instead of tools to draw with
+  byHand: boolean // a mouse or a finger draws too
   tool: Tool
   settings: Settings
   canUndo: boolean
@@ -35,6 +38,7 @@ type Props = {
   onCircling: (on: boolean) => void
   onChange: (part: Partial<Settings>) => void
   onDraws: (draws: boolean) => void // drawing tools, or the ones to tap
+  onByHand: (on: boolean) => void
   onAdd: (anchor: DOMRect) => void // everything you do not draw
   onWords: () => void
   onPicture: () => void
@@ -52,12 +56,15 @@ const DABS: ShapeName[] = ['circle', 'arch', 'square', 'leaf', 'quarter'] // the
  * which shows how they will land: lying down, upright, or as a circle in a corner.
  */
 export function Palette(props: Props) {
-  const { draws, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
+  const { draws, byHand, tool, settings, tucked, circling, onTool, onCircling, onChange, onMoreColors } = props
   const { spot, color, colors } = settings
   const screen = useScreen()
   const resting = tucked ? cornerFor(spot) : spot
   const { mover, opening, carriedTo, letGo, events } = useCarry<Spot>({
-    restAt: (carried) => restingPlace(carried ?? resting, screen),
+    restAt: (carried) => {
+      const at = carried ?? resting
+      return restingPlace(at, screen, sizeAt(at, screen, carried !== null, !draws).height)
+    },
     spotAt: (x, y) => spotAt(x, y, screen.width, screen.height),
     onLand: (to) => onChange({ spot: to }),
     onTap: () => isCorner(resting) && onChange({ spot: edgeFor(spot) }),
@@ -96,7 +103,7 @@ export function Palette(props: Props) {
         </button>
 
         <div
-          className={`palette-tools${isUpright(carriedTo ?? spot) ? ' upright' : ''}${draws ? '' : ' few'}`}
+          className={`palette-tools${isUpright(carriedTo ?? spot) ? ' upright' : ''}${draws ? '' : ' few'}${draws && isNarrow() ? ' two-rows' : ''}`}
           role="toolbar"
           aria-label="Tools"
           inert={closed}
@@ -152,16 +159,19 @@ export function Palette(props: Props) {
                 >
                   <EraserTool />
                 </button>
-                <button
-                  type="button"
-                  aria-label="Reshape"
-                  aria-pressed={tool === 'reshape' && !circling}
-                  onClick={() => onTool('reshape')}
-                >
-                  <ReshapeTool />
-                </button>
+                {!isNarrow() && (
+                  <button
+                    type="button"
+                    aria-label="Reshape"
+                    aria-pressed={tool === 'reshape' && !circling}
+                    onClick={() => onTool('reshape')}
+                  >
+                    <ReshapeTool />
+                  </button>
+                )}
               </div>
-              <div className="pair">
+              {/* On a phone these are with the simple tools, where there is room for them. */}
+              {!isNarrow() && <div className="pair">
                 {props.onLogo && (
                   <PlainButton
                     label="Circle to link"
@@ -185,7 +195,7 @@ export function Palette(props: Props) {
                     <LogoIcon />
                   </PlainButton>
                 )}
-              </div>
+              </div>}
 
               <InkSlider
                 key={erases ? 'eraser' : 'pencil'}
@@ -236,16 +246,25 @@ export function Palette(props: Props) {
             </>
           )}
 
-          {/* On a phone there is no room, and no Pencil. */}
-          {!isNarrow() && (
+          {draws && (
             <PlainButton
-              label={draws ? 'Simple tools' : 'Drawing tools'}
-              text={draws ? 'Simple' : 'Draw'}
-              onClick={() => props.onDraws(!draws)}
+              label={hasMouse() ? 'Mouse draws' : 'Finger draws'}
+              text={hasMouse() ? 'Mouse' : 'Finger'}
+              className="hand-tool"
+              pressed={byHand}
+              onClick={() => props.onByHand(!byHand)}
             >
-              {draws ? <ShapesIcon /> : <PencilIcon />}
+              {hasMouse() ? <MouseIcon /> : <FingerIcon />}
             </PlainButton>
           )}
+          <PlainButton
+            label={draws ? 'Simple tools' : 'Drawing tools'}
+            text={draws ? 'Simple' : 'Draw'}
+            className="switch-tools"
+            onClick={() => props.onDraws(!draws)}
+          >
+            {draws ? <ShapesIcon /> : <PencilIcon />}
+          </PlainButton>
           <PlainButton label="Shrink the tools" onClick={() => onChange({ spot: cornerFor(spot) })}>
             <ShrinkIcon />
           </PlainButton>

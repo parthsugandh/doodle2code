@@ -15,6 +15,7 @@ type Parts = {
   area: () => HTMLElement | null // where your fingers are
   target: () => HTMLElement | null | undefined // what gets bigger
   on?: boolean
+  draws?: boolean // one finger and the mouse draw, so only two fingers and a wheel move it
   twice?: boolean // two taps look closer, and two more go back
 }
 
@@ -26,10 +27,10 @@ const HELD = '.thing.chosen, button:not(.thing-body), input, textarea, [contente
  * it is bigger one finger or the mouse moves it too. The Pencil keeps doing what it did.
  * It changes the element itself, because it happens many times a second.
  */
-export function useCloser({ area, target, on = true, twice = false }: Parts) {
-  const parts = useRef({ area, target, twice })
+export function useCloser({ area, target, on = true, draws = false, twice = false }: Parts) {
+  const parts = useRef({ area, target, draws, twice })
   useEffect(() => {
-    parts.current = { area, target, twice }
+    parts.current = { area, target, draws, twice }
   })
   const [closer] = useState(() => {
     let view: View = WHOLE
@@ -137,7 +138,7 @@ export function useCloser({ area, target, on = true, twice = false }: Parts) {
     const take = (event: TouchEvent) => {
       const points = pointsOf(event)
       const acts = held?.acts ?? false
-      const alone = points.length === 1 && !acts && (closer.isWhole() || (event.target as Element).closest(HELD) !== null)
+      const alone = points.length === 1 && !acts && (closer.isWhole() || parts.current.draws || (event.target as Element).closest(HELD) !== null)
       if (points.length === 0 || points.length > 2 || alone || rules.blocksScroll(event.touches, performance.now())) return letGo()
       held = { points, start: points, acts }
     }
@@ -164,7 +165,7 @@ export function useCloser({ area, target, on = true, twice = false }: Parts) {
         letGo()
         rules.startStroke(event.pointerId, 'pen')
       }
-      const free = event.pointerType === 'mouse' && event.button === 0 && !closer.isWhole() && !(event.target as Element).closest(HELD)
+      const free = event.pointerType === 'mouse' && event.button === 0 && !parts.current.draws && !closer.isWhole() && !(event.target as Element).closest(HELD)
       if (free) mouse = { at: [event.clientX, event.clientY], start: [event.clientX, event.clientY], acts: false }
     })
     listen('pointermove', (event) => {

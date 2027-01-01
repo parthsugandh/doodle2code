@@ -16,6 +16,9 @@ export function thisScreen(): Screen {
   return { touch, width: screen.width, height: screen.height }
 }
 
+/** What you would draw with here, when it is not a Pencil. */
+export const hasMouse = () => matchMedia('(hover: hover) and (pointer: fine)').matches
+
 /** The same as in studio.css. */
 export const isNarrow = () => innerWidth < 600
 

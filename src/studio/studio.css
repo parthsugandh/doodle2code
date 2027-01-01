@@ -216,38 +216,177 @@
   object-fit: cover; /* a photo with words on it gets the size of those words */
 }
 
-/* See website, the way it looks on a phone: the page itself becomes one. */
+/* See website, the way it looks on a phone. The website lies on the screen of one, as big as it is
+   there. PhoneFrame.tsx says how big that is, and makes all of it smaller when it does not fit. */
 .as-phone .stage {
   background: #dfe2ea;
 }
 
 .as-phone .page-scroll {
+  --wide: calc(var(--phone-wide) * var(--phone-scale));
+
   position: absolute;
-  inset: 76px 0 20px;
-  box-sizing: border-box;
-  width: 390px;
-  height: auto;
-  max-height: 844px;
-  margin: auto;
-  border-radius: 40px;
-  box-shadow:
-    0 0 0 9px #14161c,
-    0 30px 70px -10px #14161c59;
+  top: calc(var(--phone-top) + var(--phone-above) * var(--phone-scale));
+  left: calc(50% - var(--wide) / 2);
+  width: var(--wide);
+  height: calc((var(--phone-tall) - var(--phone-above) - var(--phone-below)) * var(--phone-scale));
+  background: var(--paper);
   scrollbar-width: none;
 }
 
-/* Your logo and the page buttons lie on that same phone, in the places a visitor has them. */
+.as-phone .made-with {
+  zoom: var(--phone-scale);
+}
+
+.phone,
+.phone-screen {
+  position: absolute;
+  left: calc(50% - var(--phone-wide) / 2);
+  box-sizing: border-box;
+  width: var(--phone-wide);
+  transform: scale(var(--phone-scale));
+  transform-origin: 50% 0;
+}
+
+.phone {
+  top: calc(var(--phone-top) - var(--phone-chin) * var(--phone-scale));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(var(--phone-tall) + 2 * var(--phone-chin));
+  overflow: hidden;
+  border: solid #14161c;
+  border-width: var(--phone-chin) 0;
+  border-radius: calc(var(--phone-round) + var(--phone-chin) * 0.8);
+  background: #fff;
+  box-shadow:
+    0 0 0 9px #14161c,
+    0 0 0 10.5px #5b6070,
+    0 30px 70px -10px #14161c59;
+  color: #14161c;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Its round button */
+.phone.with-none::after {
+  position: absolute;
+  bottom: -47px;
+  left: calc(50% - 20px);
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid #5b6070;
+  border-radius: 50%;
+  content: '';
+}
+
+.phone.with-none {
+  overflow: visible;
+}
+
+.phone-above {
+  display: grid;
+  align-content: space-between;
+  box-sizing: border-box;
+  height: var(--phone-above);
+}
+
+.phone-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: min(var(--phone-above), 62px);
+  padding-left: 46px;
+}
+
+.with-dot .phone-status {
+  height: 36px;
+  padding-left: 24px;
+  font-size: 13px;
+}
+
+.phone-camera {
+  position: absolute;
+  left: 50%;
+  background: #14161c;
+  translate: -50%;
+}
+
+.with-island .phone-camera {
+  top: 12px;
+  width: 124px;
+  height: 36px;
+  border-radius: 18px;
+}
+
+.with-notch .phone-camera {
+  top: -1px;
+  width: 158px;
+  height: 32px;
+  border-radius: 0 0 20px 20px;
+}
+
+.with-dot .phone-camera {
+  top: 11px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+
+.phone-below {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  box-sizing: border-box;
+  height: var(--phone-below);
+  padding: 9px 0;
+}
+
+.with-dot .phone-below {
+  align-content: center;
+  padding: 0;
+}
+
+.phone-address {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  justify-self: center;
+  width: calc(100% - 48px);
+  height: 44px;
+  border-radius: 22px;
+  background: #eeeff2;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.with-dot .phone-address {
+  width: calc(100% - 28px);
+  height: 40px;
+  margin-bottom: 9px;
+}
+
+.phone-line {
+  width: 138px;
+  height: 5px;
+  border-radius: 3px;
+  background: #14161c;
+}
+
+.with-dot .phone-line {
+  width: 108px;
+  height: 4px;
+}
+
+/* Your logo and the page buttons lie on that same screen, in the places a visitor has them. */
 .phone-screen {
   --brand: 44px;
 
-  position: absolute;
-  inset: 76px 0 20px;
+  top: calc(var(--phone-top) + var(--phone-above) * var(--phone-scale));
   z-index: 5;
-  width: 390px;
-  max-height: 844px;
-  margin: auto;
+  height: calc(var(--phone-tall) - var(--phone-above) - var(--phone-below));
   overflow: clip;
-  border-radius: 40px;
   pointer-events: none;
 }
 
@@ -410,6 +549,7 @@
 .account,
 .share,
 .see-phone,
+.which-phone,
 .try {
   position: absolute;
   top: 16px;
@@ -810,8 +950,62 @@ a.brand:active {
 }
 
 .share:active,
+.which-phone:active,
 .see-phone:active {
   scale: 0.9;
+}
+
+.studio .which-phone {
+  right: 264px;
+  gap: 4px;
+  padding: 0 12px 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.which-phone .icon {
+  width: 18px;
+  height: 18px;
+  rotate: 90deg;
+}
+
+.phones section + section {
+  margin-top: 16px;
+}
+
+.phones h3 {
+  margin: 0 0 6px;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.phones section > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.studio .phones button {
+  height: 44px;
+  border-radius: 12px;
+  background: var(--press);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    scale 0.35s var(--spring);
+}
+
+.studio .phones button:active {
+  scale: 0.95;
+}
+
+.studio .phones button[aria-pressed='true'] {
+  background: var(--blue);
+  color: #fff;
 }
 
 .studio .see-phone[aria-pressed='true'] {
@@ -1248,7 +1442,7 @@ a.brand:active {
 }
 
 /* Around the phone there is room enough, so there your own buttons stay. */
-.studio.as-phone :is(.share, .see-phone, .try) {
+.studio.as-phone :is(.share, .see-phone, .which-phone, .try) {
   --header-away: 0 0;
 }
 
@@ -1385,13 +1579,13 @@ a.brand:active {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  width: min(876px, 100vw - 24px);
+  width: min(930px, 100vw - 24px);
   padding: 0 20px;
   translate: -50%;
 }
 
 /* A small iPad held upright */
-@media (max-width: 899px) {
+@media (max-width: 959px) {
   .palette-tools:not(.upright) {
     gap: 4px;
     padding: 0 14px;
@@ -1399,6 +1593,11 @@ a.brand:active {
 
   .palette-tools:not(.upright, .few) .stand {
     gap: 0;
+  }
+
+  /* All the other colors are behind the last one. */
+  .palette-tools:not(.upright, .few) .swatch:nth-of-type(n + 4):not(.more) {
+    display: none;
   }
 
   .palette-tools:not(.upright) .plain.named {
@@ -1424,11 +1623,6 @@ a.brand:active {
 
   .palette-tools:not(.upright, .few) .stand .tool-art {
     left: 1px;
-  }
-
-  /* All the other colors are behind the last one. */
-  .palette-tools:not(.upright, .few) .swatch:nth-of-type(n + 4):not(.more) {
-    display: none;
   }
 }
 
@@ -1460,7 +1654,7 @@ a.brand:active {
 }
 
 /* An iPad on its side, with the bars of the browser */
-@media (max-height: 790px) {
+@media (max-height: 835px) {
   .palette-tools.upright:not(.few) {
     gap: 2px;
   }
@@ -1490,9 +1684,24 @@ a.brand:active {
   }
 }
 
-@media (max-height: 690px) {
+@media (max-height: 730px) {
   .palette-tools.upright:not(.few) .swatch:nth-of-type(n + 2):not(.more) {
     display: none;
+  }
+}
+
+/* A low window on a laptop */
+@media (max-height: 685px) {
+  .palette-tools.upright:not(.few) .ink-slider {
+    height: 84px;
+  }
+
+  .palette-tools.upright:not(.few) .stand button {
+    height: 36px;
+  }
+
+  .palette-tools.upright:not(.few) .plain {
+    height: 34px;
   }
 }
 
@@ -1502,9 +1711,94 @@ a.brand:active {
   flex-direction: column;
   gap: 5px;
   width: 76px;
-  height: min(680px, 100dvh - 108px);
+  height: min(740px, 100dvh - 108px);
   padding: 18px 0 14px;
   translate: 0 -50%;
+}
+
+/* The drawing tools on a phone: what you tap on top, the line and its colors below it. */
+.palette-tools.two-rows:not(.upright) {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-content: center;
+  height: 124px;
+  padding: 6px 12px 0;
+}
+
+.palette-tools.two-rows:not(.upright)::before {
+  order: 1;
+  width: 100%;
+  content: '';
+}
+
+.palette-tools.two-rows:not(.upright) :is(.ink-slider, .swatches) {
+  order: 2;
+}
+
+.palette-tools.two-rows:not(.upright) .stand {
+  gap: 4px;
+  margin-right: auto;
+  height: 52px;
+}
+
+/* There is less room to stand in, so they stand higher. */
+.palette-tools.two-rows:not(.upright) .stand .tool-art {
+  width: 36px;
+  translate: 0 15px;
+}
+
+.palette-tools.two-rows:not(.upright) .stand [aria-pressed='true'] .tool-art {
+  translate: 0 2px;
+}
+
+/* An iPad next to another app */
+@media (600px <= width < 680px) {
+  .palette-tools:not(.upright, .few) :is(.pair:first-of-type .plain:last-child, .swatch:nth-of-type(n + 2):not(.more)) {
+    display: none;
+  }
+
+  .palette-tools:not(.upright, .few) {
+    gap: 4px;
+  }
+}
+
+@media (width < 360px) {
+  .palette-tools.two-rows:not(.upright) .pair:first-of-type .plain:last-child {
+    display: none;
+  }
+}
+
+@media (width < 600px) {
+  .palette-tools.few:not(.upright) {
+    gap: 0;
+    padding: 0 8px;
+  }
+
+  .palette-tools.few:not(.upright) .plain:not(.named) {
+    width: clamp(28px, 9vw, 36px);
+  }
+
+  .palette-tools.few:not(.upright) :is(.add-tools button, .plain.named) {
+    min-width: 0;
+    width: clamp(40px, 12vw, 48px);
+    padding: 0;
+    font-size: clamp(11px, 3.1vw, 12.5px);
+  }
+
+  .palette-tools.few:not(.upright) .add-tools {
+    gap: 0;
+  }
+
+  .palette-tools.few .plain-name {
+    font-size: inherit;
+    line-height: 1.3;
+  }
+}
+
+/* A mouse shows where the line will begin. */
+.by-hand .canvas,
+.by-hand .canvas .thing:not(.chosen) .thing-body {
+  cursor: crosshair;
 }
 
 /* Shows that you can pick it up. It sits on the side that faces the page. */
@@ -2018,6 +2312,10 @@ a.brand:active {
 
 .hint.at-bottom {
   bottom: 114px;
+}
+
+.studio:has(.two-rows) .hint.at-bottom {
+  bottom: 160px;
 }
 
 .strip-bottom .hint {

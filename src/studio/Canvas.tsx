@@ -11,18 +11,20 @@ type Props = {
   things: Thing[]
   style: StrokeStyle
   eraser: number | null // its radius, while it is the chosen tool
+  others: string[] // what else draws besides the Pencil: 'mouse' or 'touch'
   onStart: () => void
   onStroke: (points: InkPoint[]) => void
   onErased: (left: Thing[]) => void
+  onCancel: () => void // that was no stroke
   children: (shown: Thing[]) => ReactNode
 }
 
 /**
  * The page and everything on it. The Pencil draws anywhere here, even on top of things;
- * fingers go through to whatever they touch.
+ * fingers go through to whatever they touch, unless you draw with them.
  */
 export function Canvas(props: Props) {
-  const { things, style, eraser, onStart, onStroke, onErased, children } = props
+  const { things, style, eraser, others, onStart, onStroke, onErased, onCancel, children } = props
   const livePoints = useRef<InkPoint[]>([])
   const livePath = useRef<SVGPathElement>(null)
   const ring = useRef<SVGCircleElement>(null)
@@ -48,7 +50,18 @@ export function Canvas(props: Props) {
     frame.current = requestAnimationFrame(draw)
   }
 
+  function stopRubbing() {
+    rubbed.current = null
+    firstSpot.current = null
+    lastSpot.current = null
+    ring.current?.setAttribute('visibility', 'hidden')
+    showWhileRubbing(null)
+  }
+
   const { layer, events } = usePencil({
+    others,
+    // Rubbing begins at once. On an empty slide there is nothing to rub, only templates to tap.
+    taps: eraser === null || things.length === 0,
     width: PAGE_WIDTH,
     onStart,
     onPoints(points) {
@@ -83,12 +96,15 @@ export function Canvas(props: Props) {
         return
       }
       const left = whatIsLeft()
-      rubbed.current = null
-      firstSpot.current = null
-      lastSpot.current = null
-      ring.current?.setAttribute('visibility', 'hidden')
-      showWhileRubbing(null)
+      stopRubbing()
       if (left) onErased(left)
+    },
+    onCancel() {
+      cancelAnimationFrame(frame.current)
+      livePath.current?.setAttribute('d', '')
+      livePoints.current = []
+      stopRubbing()
+      onCancel()
     },
   })
 

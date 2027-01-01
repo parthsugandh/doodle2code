@@ -8,8 +8,8 @@ icons, links, pages, motion and 3D. It keeps the shapes you drew, as real HTML, 
 **Try it: https://www.doodle2code.app**
 
 Most website tools turn everything into the same template shapes: a hand-drawn oval button becomes a pill. Doodle2Code
-keeps your own line and only smooths it, as much as you like. It works best on an iPad with a Pencil. Phones and laptops
-get words, pictures and ready-made shapes instead.
+keeps your own line and only smooths it, as much as you like. It works best on an iPad with a Pencil. On a
+phone or a laptop you can draw with your finger, a mouse or a trackpad, or use words, pictures and ready-made shapes.
 
 ## What you can do
 
@@ -21,7 +21,7 @@ get words, pictures and ready-made shapes instead.
 | Things, not ink | A drawing becomes a button, icon or box. The app guesses which, and you can change it. |
 | Floating tools | Pencil, eraser, Reshape, thickness, colors, undo and redo. Drag them to any side, or to a corner to shrink them to a circle. |
 | Reshape | The striped tool next to the eraser, for a Pencil or a mouse. Put a dotted circle around words, a drawing, a picture, a part of a photo or the background, and it becomes shapes with points. Pull, add, round or delete points, and recolor, copy, turn or delete whole shapes. A photo becomes flat shapes, in three levels of detail. It happens on your device. |
-| Without a Pencil | Phones and laptops get words, pictures and ready-made shapes (square, rectangle, rounded, circle) instead of drawing tools. Each shape can be a button. A switch in the tools, or touching with a Pencil, turns drawing on. |
+| Without a Pencil | Phones and laptops start with words, pictures and ready-made shapes (square, rectangle, rounded, circle). Draw brings the pencil and eraser, and there a mouse, a trackpad or a finger draws as well. The Mouse or Finger button turns that on and off. On an iPad it starts off, because there a finger scrolls; when it is on, two fingers scroll. |
 | Zoom | Pull an arrow on a corner of your slide, or use minus and plus under it, to work on it smaller or bigger, from 50% to 120%. Below 100% you see two slides and below 75% four, as soon as you let go, and you can work on any of them right away. Visitors never notice. |
 | Quiet controls | With a mouse, or an iPad that notices the Pencil above the screen, the arrows, zoom and "Pull for more room" only show when you are near them. Everywhere else they stay in sight, and a switch keeps them there. |
 
@@ -57,7 +57,7 @@ get words, pictures and ready-made shapes instead.
 | Share | A link that opens your latest version for anyone, without logging in. They can look and tap, not change it. You can turn it off, and the same link comes back when you turn it on again. Pick a short name for it if you like, such as `doodle2code.app/parth-bakery`. |
 | In a chat | WhatsApp, iMessage and other chat apps show the name of your website with a picture of its first slide. You see it under Share before you send it. The picture is made on your device, and renewed when you open Share after a change. |
 | Get the code | Under Share: your website as real files. Read or copy `index.html`, `styles.css` and, only when something needs it, `script.js`, or download everything as a ZIP with its pictures and fonts. It needs no framework and no Doodle2Code: open it from a folder or put it on any web host. Names in it come from your own words, and the layout for phones is included. |
-| On phones | The website rearranges itself for a small screen: columns go below each other and words stay easy to read. What belongs together, such as ink on a photo, moves as one piece. The phone button in See website shows it on a bigger screen, and a switch in a slide's menu keeps that slide exactly as drawn. |
+| On phones | The website rearranges itself for a small screen: columns go below each other and words stay easy to read. What belongs together, such as ink on a photo, moves as one piece. The phone button in See website shows it on a bigger screen, inside the phone you choose, from an iPhone 11 to a Galaxy or a Pixel. A switch in a slide's menu keeps that slide exactly as drawn. |
 | Your own logo | Draw it on a slide with the pen, or add a picture. Tap it, then Logo, then Save as my logo. It moves to the top of your website and onto the tab, and tapping it there goes to the first page. A small “Made with Doodle2Code” then stands at the bottom. The code you download has your logo too. |
 | Logo tool | Shows the logos of all your websites. Edit opens one on a sheet of its own, with the parts it was made of. You can make a new one there, or pick a picture and use it as it is or as an SVG. For the SVG it is drawn again as clean shapes, which stay sharp at any size, without the background if you like. A photo becomes thousands of small shapes. Two fingers bring you closer, on the picture and on the sheet. This happens on your device; the picture is not sent anywhere. |
 | Older version | Tap your letter, then Websites, then Older version. Each website has one: how it was the last time you took a break, or just before you deleted a lot. See its slides, and bring it back. How it was until then takes its place, so you can go back again. The database keeps it by itself (`supabase/migrations`), so it works from every device. |
@@ -108,7 +108,7 @@ npm run dev
 
 To try it on an iPad, run `npm run dev -- --host` and open the "Network" address it prints, with the iPad on the same
 Wi-Fi. Judge smoothness on an `https` link, such as a Vercel preview: browsers only share the Pencil's extra in-between
-points on secure pages. With a Pencil only the Pencil draws; a finger scrolls, taps and moves things.
+points on secure pages. Only the Pencil draws, unless you turn on Finger; until then a finger scrolls, taps and moves things.
 
 ## Where things are
 

@@ -205,3 +205,17 @@ to the login page until you are logged in (the small script at the top of both).
 
 - [ ] Your logo is at the top of the phone, and the page buttons are at its bottom
 - [ ] Both make room while you scroll down, and come back when you scroll up
+
+**Your own phone is built.** Tap See website, the phone, and then its name:
+
+- [ ] Your phone is in the list, and the website in it breaks its lines where your real phone does
+- [ ] The whole phone fits on the screen, also when you turn the iPad
+- [ ] It remembers your phone the next time
+
+**Drawing without a Pencil is built**, for a laptop, a phone and an iPad:
+
+- [ ] On a laptop: tap Draw, hold the mouse or the trackpad down and draw. The line keeps up
+- [ ] On a phone: tap Draw and draw with your finger. Two fingers scroll
+- [ ] Tapping something chooses it, and then dragging moves it
+- [ ] On an iPad nothing changed while Finger is off. With Finger on, the Pencil still draws and a resting palm does not
+- [ ] Mouse or Finger off: nothing draws any more

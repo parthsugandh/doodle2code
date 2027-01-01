@@ -54,8 +54,14 @@ export function Stage({ circling, dotted, others, onStart, onCircle, children }:
       if (!circling) return onCircle([])
       const tile = isTap && document.elementFromPoint(...circle[0])?.closest<HTMLElement>('.slides button')
       if (tile) tile.click()
-      if (dotted && !tile) circled.current = performance.now()
+      if ((dotted || others.length > 0) && !tile) circled.current = performance.now()
       onCircle(tile ? [] : circle)
+    },
+    onCancel() {
+      cancelAnimationFrame(frame.current)
+      path.current?.setAttribute('d', '')
+      points.current = []
+      onCircle([])
     },
   })
 

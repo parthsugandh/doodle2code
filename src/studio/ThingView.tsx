@@ -14,6 +14,7 @@ import { usePress } from './usePress'
 type Props = {
   thing: Thing
   chosen: boolean
+  still?: boolean // a mouse or a finger draws on it, instead of moving it
   drawing: boolean // the Pencil is busy, so nothing may get in its way
   trying: boolean // a visitor's view: buttons work, and nothing can be moved
   onChoose: (id: number, byPencil?: boolean) => void
@@ -36,7 +37,7 @@ const SLOP = 5 // a finger may slip this far, in screen pixels, and still be tap
 
 /** Real HTML: a button is a <button>, and the ink is SVG inside it. */
 export const ThingView = memo(function ThingView(props: Props) {
-  const { thing, chosen, drawing, trying, onChoose, onChange, linkName, onGo, onPull } = props
+  const { thing, chosen, still, drawing, trying, onChoose, onChange, linkName, onGo, onPull } = props
   const drag = useRef<{ x: number; y: number; from: Thing; zoom: number; name: string } | null>(null)
   const dragged = useRef(false)
   const byPencil = useRef(false)
@@ -63,11 +64,12 @@ export const ThingView = memo(function ThingView(props: Props) {
   }
 
   // The Pencil always draws, so only a finger or a mouse can move things.
-  function startDrag(event: PointerEvent<HTMLElement>) {
+  const pick = (event: PointerEvent<HTMLElement>) => startDrag(event, still)
+  function startDrag(event: PointerEvent<HTMLElement>, stays = false) {
     dragged.current = false
     byPencil.current = event.pointerType === 'pen'
     if (canPress) press(event.currentTarget, event)
-    if (trying || !chosen || event.pointerType === 'pen') return
+    if (trying || !chosen || stays || event.pointerType === 'pen') return
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     const page = event.currentTarget.closest<HTMLElement>('.canvas')!
@@ -126,7 +128,7 @@ export const ThingView = memo(function ThingView(props: Props) {
 
   const events = {
     onClick: tap,
-    onPointerDown: startDrag,
+    onPointerDown: pick,
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       lean(event)
       moveTo(event, (from, dx, dy) => ({ ...from, x: from.x + dx, y: from.y + dy }))
@@ -214,7 +216,7 @@ export const ThingView = memo(function ThingView(props: Props) {
       {chosen && !trying && (
         <span
           className="resize"
-          onPointerDown={startDrag}
+          onPointerDown={(event) => startDrag(event)}
           onPointerMove={(event) =>
             moveTo(event, (from, dx, dy) => {
               if (stretches(from)) return stretchFrom(from, dx, dy)

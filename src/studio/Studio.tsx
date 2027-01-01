@@ -17,6 +17,10 @@ import type { PdfPage } from './pdf'
 import { addPicture, keepNew, type Added } from './pictures'
 import { sizeOfText } from './measure'
 import { ShapesCard } from './ShapesCard'
+import { PhoneButton, PhoneFrame, PhonePicker } from './PhoneFrame'
+import { phoneCalled, phoneStyle } from './phones'
+import { useScreen } from './useScreen'
+import { useTwoFingers } from './useTwoFingers'
 import { Popover } from '../draw/Popover'
 import { WordsCard } from './WordsCard'
 import { LinkLayer, type Pull } from './LinkLayer'
@@ -122,6 +126,10 @@ export function Studio({ opened }: { opened: Opened }) {
   const [settings, change] = useSettings()
   const [tablet] = useState(() => isTablet(thisScreen()))
   const draws = settings.draws ?? tablet
+  // On an iPad a finger scrolls, because there is a Pencil to draw with. Anywhere else there is not.
+  const byHand = draws && (settings.byHand ?? !tablet)
+  const others = useMemo(() => (byHand ? ['mouse', 'touch'] : []), [byHand])
+  const [held, setHeld] = useState(false) // what is chosen was tapped, not just drawn, so a mouse or a finger moves it
   const [tool, setTool] = useState<Tool>('pencil')
   const [chosenId, choose] = useState<number | null>(null)
   const [drawing, setDrawing] = useState(false)
@@ -129,6 +137,9 @@ export function Studio({ opened }: { opened: Opened }) {
   const narrow = useNarrow()
   const [onPhone, setOnPhone] = useState(false) // See website, the way it looks on a phone
   const asPhone = trying && onPhone && !narrow
+  const phone = phoneCalled(settings.phone)
+  const screen = useScreen()
+  const [picking, setPicking] = useState<DOMRect | null>(null) // the list of phones
   const [pull, setPull] = useState<Pull | null>(null)
   const [circling, setCircling] = useState(false)
   const [missed, setMissed] = useState(false)
@@ -224,7 +235,9 @@ export function Studio({ opened }: { opened: Opened }) {
     area: () => scroller.current,
     target: () => scroller.current?.querySelector<HTMLElement>('.cell.open > .page-frame'),
     on: sheet !== null,
+    draws: byHand,
   })
+  useTwoFingers(scroller, byHand && !trying && !sheet)
   // Zoomed out, the other slides lie around it, and you can work on any of them.
   const spots = sheet ? 1 : Math.min(glide.many, site.slides.length)
   const at = Math.max(0, site.slides.indexOf(slide))
@@ -262,6 +275,7 @@ export function Studio({ opened }: { opened: Opened }) {
     setSharing(null)
     setCoding(false)
   }, [])
+  const closePicking = useCallback(() => setPicking(null), [])
   const closeBranding = useCallback(() => setBranding(null), [])
   const closeMenu = useCallback(() => setMenu(null), [])
   const closeLinking = useCallback(() => setLinking(null), [])
@@ -285,6 +299,7 @@ export function Studio({ opened }: { opened: Opened }) {
   /** Something you tap with a finger shows what you can do with it, whatever tool you held. */
   const chooseThing = useCallback((id: number, byPencil = false) => {
     choose(id)
+    setHeld(!byPencil)
     if (!byPencil) setTool('pencil')
   }, [])
 
@@ -834,6 +849,7 @@ export function Studio({ opened }: { opened: Opened }) {
     const added = addStroke(things, chosen?.id ?? null, points, style, settings.finish, slide.id)
     setThings(added.things)
     choose(added.id)
+    setHeld(false)
     if (!things.some((t) => t.id === added.id)) fresh.current = added.id
     if (settings.recent[0] !== settings.color) {
       const others = settings.recent.filter((c) => c !== settings.color)
@@ -876,16 +892,17 @@ export function Studio({ opened }: { opened: Opened }) {
   )
 
   return (
-    <div style={trying ? shapeOf(site.logo) : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${drawing ? ' inking' : ''}${making ? ' making-logo' : ''}`}>
+    <div style={trying ? { ...shapeOf(site.logo), ...(asPhone && phoneStyle(phone, screen)) } : undefined} className={`studio strip-${stripOn(settings.strip, innerWidth)}${settings.spot === 'top' ? ' tools-top' : ''}${trying ? ' trying' : ''}${trying && site.logo ? ' own-logo' : ''}${asPhone ? ' as-phone' : ''}${byHand && !trying ? ' by-hand' : ''}${drawing ? ' inking' : ''}${making ? ' making-logo' : ''}`}>
       {!trying && (
         <Wall things={site.things} slide={desk || slide.id} height={slide.height} zoom={settings.zoom} asleep={drawing} born={born} />
       )}
       <Stage
         circling={(circling || tool === 'reshape') && !trying && !opening}
         dotted={!circling}
-        others={circling ? [] : ['mouse']}
+        others={byHand ? others : circling ? [] : ['mouse']}
         onStart={startDrawing} onCircle={finishCircle}
       >
+        {asPhone && <PhoneFrame phone={phone} />}
         <main ref={scroller} className="page-scroll">
           {trying ? (
             <>
@@ -922,6 +939,8 @@ export function Studio({ opened }: { opened: Opened }) {
                           things={isOpen ? things : site.things.filter((t) => t.slide === one.id)}
                           style={style}
                           eraser={tool === 'eraser' && !circling ? settings.eraser / 2 : null}
+                          others={others}
+                          onCancel={() => setDrawing(false)}
                           onStart={startDrawing}
                           onStroke={finishStroke}
                           onErased={(left) => {
@@ -957,6 +976,7 @@ export function Studio({ opened }: { opened: Opened }) {
                                   thing={thing}
                                   chosen={thing.id === chosenId && tool === 'pencil' && !circling}
                                   drawing={thing.id === chosenId && drawing}
+                                  still={byHand && !held}
                                   trying={false}
                                   onChoose={chooseThing}
                                   onChange={changeThing}
@@ -1056,13 +1076,20 @@ export function Studio({ opened }: { opened: Opened }) {
           </button>
         )}
 
+        {asPhone && (
+          <PhoneButton phone={phone} open={picking !== null} onOpen={(anchor) => setPicking(picking ? null : anchor)} />
+        )}
+
         {trying && !narrow && (
           <button
             type="button"
             className="see-phone glass"
             aria-label="See it on a phone"
             aria-pressed={asPhone}
-            onClick={() => setOnPhone(!onPhone)}
+            onClick={() => {
+              setPicking(null)
+              setOnPhone(!onPhone)
+            }}
           >
             <PhoneIcon />
           </button>
@@ -1082,6 +1109,7 @@ export function Studio({ opened }: { opened: Opened }) {
 
         <button type="button" className="try glass" onClick={(event) => {
             closeSharing()
+            setPicking(null)
             choose(null)
             circle(false)
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
@@ -1109,6 +1137,17 @@ export function Studio({ opened }: { opened: Opened }) {
         webNav
       )}
 
+      {picking && asPhone && (
+        <PhonePicker
+          anchor={picking}
+          phone={phone}
+          onPick={(name) => {
+            change({ phone: name })
+            setPicking(null)
+          }}
+          onClose={closePicking}
+        />
+      )}
       {sharing && !coding && <ShareCard anchor={sharing} account={account} site={site} onCode={() => setCoding(true)} onClose={closeSharing} />}
       {sharing && coding && (
         <CodeCard
@@ -1192,6 +1231,8 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           <Palette
             draws={draws}
+            byHand={byHand}
+            onByHand={(on) => change({ byHand: on })}
             onDraws={(on) => {
               circle(false)
               setTool('pencil')
