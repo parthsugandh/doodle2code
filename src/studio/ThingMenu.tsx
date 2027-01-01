@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { changeShape, type Finish } from '../draw/shapes'
+import type { Point } from '../shape/geometry'
 import { HEADER } from './dock'
 import {
   BoxIcon,
@@ -11,6 +12,7 @@ import {
   FinishIcon,
   IconIcon,
   LayersIcon,
+  LinkArrowIcon,
   LogoIcon,
   LookIcon,
   MotionIcon,
@@ -18,6 +20,7 @@ import {
   ShapesIcon,
   WordsIcon,
 } from './icons'
+import type { Pull } from './LinkLayer'
 import { SaveLogo } from './LogoCard'
 import type { OwnLogo } from './ownLogo'
 import { PlainButton } from './Palette'
@@ -45,6 +48,9 @@ type Props = {
   /** Changes with the same `gesture` count as one step to undo. */
   onChange: (thing: Thing, gesture?: string) => void
   onWrite: () => void // change the words of a text you added
+  linkName: string | null // where it goes, in words
+  away: boolean // out of sight, while you pull an arrow out of it
+  onPull?: (pull: Pull) => void // starts that arrow; not for a logo, which always goes to the home page
   onLogo?: (logo: OwnLogo, problem: string) => void // not on the sheet where you make it
   onDelete: () => void
 }
@@ -58,7 +64,7 @@ const ROOMY = 1000 // px
 const TOOLS = 108 // the room the tools take up at their edge of the screen
 
 /** Floats next to the thing you chose, and turns a drawing into something that works. */
-export function ThingMenu({ thing, things, places, settings, onSettings, onChange, onWrite, onLogo, onDelete }: Props) {
+export function ThingMenu({ thing, things, places, settings, onSettings, onChange, onWrite, linkName, away, onPull, onLogo, onDelete }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [moment, setMoment] = useState<Moment>('rest')
@@ -70,6 +76,8 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
   const face = solid ? faceOf(thing) : thing.fill
   // On a slide, 3D is for what you drew yourself. Ready-made shapes that already have it keep it.
   const canBeSolid = !onLogo || !ready || solid !== undefined
+  // Words and ready-made buttons are not a logo. What you drew, a shape, an icon or a picture can be.
+  const canBeLogo = content?.type !== 'text' && !(ready && kind === 'button')
   const motions = (Object.keys(MOTIONS) as Motion[]).filter((m) => (!content && !solid) || m !== 'draw')
 
   // Sits under the thing, or above it when there is no room. It follows while you scroll, zoom
@@ -125,6 +133,12 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
     return { [side]: spot === side || strip === side ? TOOLS : 16 }
   }
 
+  /** The menu goes away while you pull, so the arrow starts at the thing itself, on the side of the menu. */
+  function tailFor(y: number): Point {
+    const box = document.querySelector(`.canvas [data-thing="${thing.id}"]`)!.getBoundingClientRect()
+    return [box.left + box.width / 2, y > box.bottom ? box.bottom : box.top]
+  }
+
   function setFinish(finish: Finish) {
     onSettings({ finish }) // new drawings start with it too
     onChange({ ...thing, finish, strokes: changeAll({ finish }) })
@@ -139,7 +153,7 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
 
   return (
     <>
-      <div ref={menu} className="thing-menu glass" role="toolbar" aria-label="What you drew">
+      <div ref={menu} className={`thing-menu glass${away ? ' away' : ''}`} role="toolbar" aria-label="What you drew">
         {content?.type === 'text' && (
           <PlainButton label="Change the words" text="Words" onClick={onWrite}>
             <WordsIcon />
@@ -224,7 +238,30 @@ export function ThingMenu({ thing, things, places, settings, onSettings, onChang
             <MotionIcon />
           </PlainButton>
         )}
-        {onLogo && (
+        {onPull && kind !== 'box' && (
+          <button
+            type="button"
+            className={`plain named link-handle${linkName === null ? '' : ' linked'}`}
+            aria-label={linkName === null ? 'Link to…' : `Goes to ${linkName}`}
+            onPointerDown={(event) => {
+              // Capturing keeps the moves coming, wherever the arrow is pulled.
+              event.currentTarget.setPointerCapture(event.pointerId)
+              const { clientX: x, clientY: y, pointerId } = event
+              close()
+              onPull({ from: { thing: thing.id }, x, y, pointerId, tail: tailFor(y) })
+            }}
+            onClick={(event) => {
+              // The keyboard and VoiceOver press it without a pointer.
+              if (event.detail > 0) return
+              const { x, y } = event.currentTarget.getBoundingClientRect()
+              onPull({ from: { thing: thing.id }, x, y, pointerId: null, tail: tailFor(y) })
+            }}
+          >
+            <LinkArrowIcon />
+            <span className="plain-name">{linkName ?? 'Link'}</span>
+          </button>
+        )}
+        {onLogo && canBeLogo && (
           <PlainButton label="Save as my logo" text="Logo" {...opener('logo')}>
             <LogoIcon />
           </PlainButton>

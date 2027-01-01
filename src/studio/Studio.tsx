@@ -356,6 +356,8 @@ export function Studio({ opened }: { opened: Opened }) {
   }, [shown, trying, asPhone])
 
   // With a keyboard, Backspace does the same as the bin.
+  // The menu only hides while you pull an arrow out of it: the arrow follows the finger that holds its button.
+  const pulling = pull !== null && pull.pointerId !== null && 'thing' in pull.from && pull.from.thing === chosen?.id
   const canDelete = chosen && !reshaping && !designing && !changing && !linking && !pull && !trying ? chosen.id : null
   useEffect(() => {
     if (canDelete === null) return
@@ -1005,9 +1007,7 @@ export function Studio({ opened }: { opened: Opened }) {
                                   trying={false}
                                   onChoose={chooseThing}
                                   onChange={changeThing}
-                                  linkName={linkName(site, thing.goesTo)}
                                   onGo={goTo}
-                                  onPull={setPull}
                                 />
                               ))}
                             </>
@@ -1237,7 +1237,7 @@ export function Studio({ opened }: { opened: Opened }) {
                 : 'Circle anything to link it.'}
             </p>
           )}
-          {chosen && !drawing && !pull && !linking && !circling && !changing && tool === 'pencil' && (
+          {chosen && !drawing && (!pull || pulling) && !linking && !circling && !changing && tool === 'pencil' && (
             <ThingMenu
               key={chosen.id}
               thing={chosen}
@@ -1250,6 +1250,9 @@ export function Studio({ opened }: { opened: Opened }) {
                 setChanging({ thing: chosen.id, anchor: beside(element.getBoundingClientRect(), 310) })
               }}
               things={things}
+              linkName={linkName(site, chosen.goesTo)}
+              away={pulling}
+              onPull={sheet ? undefined : setPull}
               onLogo={sheet ? undefined : saveLogo}
               onDelete={() => removeThing(chosen.id)}
             />

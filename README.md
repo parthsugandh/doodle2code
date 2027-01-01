@@ -51,7 +51,7 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 | --- | --- |
 | Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
 | Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Above 100% there is no room for it there, so it waits at the top. On a phone held upright it is one small button that grows into the row when you tap it. Templates and colors are in it too, under Design. |
-| Links | Pull an arrow out of a button and drop it on a small picture of a slide, or type a web address. |
+| Links | Tap anything, then pull an arrow out of Link in its menu and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |
 | Share | A link that opens your latest version for anyone, without logging in. They can look and tap, not change it. You can turn it off, and the same link comes back when you turn it on again. Pick a short name for it if you like, such as `doodle2code.app/parth-bakery`. |

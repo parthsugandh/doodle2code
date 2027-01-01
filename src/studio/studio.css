@@ -763,11 +763,6 @@
   white-space: nowrap;
 }
 
-/* A logo goes to the home page, and nowhere else. */
-.studio.making-logo .link-handle {
-  display: none;
-}
-
 /* What you draw does not make the browser draw a photo under it again, many times a second. */
 .studio.making-logo .live-ink {
   will-change: transform;
@@ -2450,9 +2445,9 @@ a.brand:active {
 .chosen::before {
   position: absolute;
   inset: -8px;
-  border: 1.5px solid var(--blue);
+  border: 1.5px solid #0f2ef18c;
   border-radius: 10px;
-  opacity: 0.55;
+  box-shadow: 0 0 0 1.5px #ffffffd9; /* so that you also see it on a blue slide */
   content: '';
   pointer-events: none;
 }
@@ -2704,8 +2699,7 @@ a.brand:active {
   }
 
   .thing-menu,
-  .web-pages,
-  .link-handle {
+  .web-pages {
     animation: arrive 0.35s var(--spring);
   }
 
@@ -2794,49 +2788,24 @@ a.brand:active {
   from { opacity: 0; scale: 0.94; }
 }
 
-/* Arrows that link things */
+/* Arrows that link things. This button is in the menu, so nothing on the page is ever in its way. */
 .studio .link-handle {
-  position: absolute;
-  top: calc(50% - 22px);
-  z-index: 3;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  background: var(--blue);
-  box-shadow:
-    inset 0 1px 0 #ffffff59,
-    0 8px 20px -4px #0f2ef180;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
   touch-action: none; /* pulling it never scrolls the page */
-  transition: scale 0.4s var(--spring);
-}
-
-/* A little more room to touch, because the page is shown smaller on a small iPad. */
-.link-handle::after {
-  position: absolute;
-  inset: -9px;
-  content: '';
 }
 
 .studio .link-handle.linked {
-  padding: 0 16px 0 10px;
+  color: var(--blue);
 }
 
-.link-handle span {
-  max-width: 130px;
+.link-handle .plain-name {
+  max-width: 76px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.link-handle:active {
-  scale: 1.1;
+.thing-menu.away {
+  opacity: 0;
 }
 
 .link-layer {
@@ -5017,9 +4986,14 @@ a.menu-row {
     justify-content: center;
     box-sizing: border-box;
     width: max-content;
-    max-width: min(330px, 100vw - 24px);
+    max-width: min(376px, 100vw - 20px);
     height: auto;
     padding: 6px;
+  }
+
+  .thing-menu .plain.named {
+    min-width: 46px;
+    padding: 0 1px;
   }
 
   .thing-menu .hairline {
@@ -5027,18 +5001,9 @@ a.menu-row {
   }
 
   /* The page is shown so small here that these would be too small to touch. */
-  .studio :is(.link-handle, .turn-handle),
+  .studio .turn-handle,
   .resize {
     scale: 2;
-  }
-
-  /* Out of the way of the corner you pull. */
-  .studio .link-handle {
-    margin: 0 34px;
-  }
-
-  .link-handle::after {
-    content: none;
   }
 
   .resize,

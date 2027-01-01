@@ -43,11 +43,9 @@ export function Website({ slides, things, phone, onGo, onFill }: Props) {
         trying
         chosen={false}
         drawing={false}
-        linkName={null}
         onGo={onGo}
         onChoose={nothing}
         onChange={nothing}
-        onPull={nothing}
       />
     ))
   const asDrawn = (slide: Slide) => (

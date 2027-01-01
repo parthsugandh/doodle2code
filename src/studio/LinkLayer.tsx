@@ -7,7 +7,13 @@ import { MOST_SLIDES, type Site } from './site'
 import { SlidePicture } from './SlidePicture'
 
 /** Where you took hold of the arrow. Without a pointer, it was opened by a keyboard. */
-export type Pull = { from: LinkFrom; x: number; y: number; pointerId: number | null }
+export type Pull = {
+  from: LinkFrom
+  x: number
+  y: number
+  pointerId: number | null
+  tail?: Point // where the arrow starts, when that is not under your finger
+}
 
 type Props = {
   pull: Pull
@@ -26,6 +32,13 @@ const WEB = 'web'
 const TAP = 8
 const LANDING = 280 // ms to see the arrow land before it all goes away
 
+/** One curve that hangs a little, from one place to another. */
+const bow = (from: Point, to: Point): Point[] => [
+  from,
+  [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + Math.abs(to[0] - from[0]) * 0.14],
+  to,
+]
+
 /**
  * Pull an arrow out of a button and drop it on a picture of where it should go. The
  * pictures come to you, because the real place is on another slide.
@@ -35,6 +48,8 @@ export function LinkLayer(props: Props) {
   const line = useRef<SVGGElement>(null)
   const [over, setOver] = useState<string | null>(null)
   const [landed, setLanded] = useState(false)
+  // The tap that opened this still has its click to come, and a picture can appear right under that finger.
+  const touched = useRef(pull.pointerId === null)
 
   function choose(place: string) {
     if (place === NEW) props.onLinkNew()
@@ -58,7 +73,7 @@ export function LinkLayer(props: Props) {
     const placeAt = (x: number, y: number) =>
       document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-place]')?.dataset.place ?? null
     const draw = () => {
-      const { line: path, head } = arrowPath(points)
+      const { line: path, head } = arrowPath(pull.tail ? bow(pull.tail, points.at(-1)!) : points)
       line.current?.querySelectorAll('path').forEach((p) => p.setAttribute('d', path + head))
     }
     const move = (event: PointerEvent) => {
@@ -106,7 +121,7 @@ export function LinkLayer(props: Props) {
   }, [onClose])
 
   const places = site.slides.filter((s) => s.id !== current)
-  const side = pull.x > innerWidth / 2 ? 'left' : 'right' // where the button is not
+  const side = (pull.tail?.[0] ?? pull.x) > innerWidth / 2 ? 'left' : 'right' // where the button is not
 
   const card = (id: string, name: string, picture: React.ReactNode, index: number) => (
     <button
@@ -116,7 +131,7 @@ export function LinkLayer(props: Props) {
       data-place={id}
       aria-current={goesTo === id || undefined}
       style={{ animationDelay: `${index * 35}ms` }}
-      onClick={() => choose(id)}
+      onClick={(event) => (touched.current || event.detail === 0) && choose(id)}
     >
       <span className="place-picture">{picture}</span>
       <span className="place-name">{name}</span>
@@ -124,7 +139,14 @@ export function LinkLayer(props: Props) {
   )
 
   return (
-    <div className="link-layer" role="dialog" aria-label="Where should it go?">
+    <div
+      className="link-layer"
+      role="dialog"
+      aria-label="Where should it go?"
+      onPointerDownCapture={() => {
+        touched.current = true
+      }}
+    >
       {/* On pointer down, not on click: the tap that opened this still has its click to come. */}
       <div className="link-backdrop" onPointerDown={onClose} />
       <div className={`places on-${side}${places.length > 8 ? ' many' : ''}`}>
