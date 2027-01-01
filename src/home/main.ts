@@ -61,7 +61,8 @@ showRisingWords()
 if (wasLoggedIn()) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
   warmUpDrawing()
-} else warmUpOnTheWay()
+}
+warmUpOnTheWay()
 layout()
 addEventListener('scroll', wake, { passive: true })
 document.addEventListener('visibilitychange', wake)

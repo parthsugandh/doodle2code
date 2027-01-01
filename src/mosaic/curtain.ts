@@ -86,24 +86,39 @@ export async function throughCurtain(x: number, y: number, change: () => void) {
   }
 }
 
-/** The drawing app starts as a plain blue screen, which breaks into tiles and falls apart. */
-export async function openCurtain() {
+/** The drawing app starts blue. As soon as it can, the blue breaks into colored tiles, which stay while it loads. */
+let waiting: { curtain: HTMLElement; tiles: Tile[]; colored: Promise<unknown> } | null = null
+
+export function hangCurtain() {
   const root = document.documentElement
-  if (hanging || calm()) return root.classList.remove('opening')
+  if (hanging || waiting || calm() || !root.classList.contains('opening')) return
   hanging = true
   const { curtain, tiles } = hang(innerWidth / 2, innerHeight / 2)
-  const settings = { duration: 260, easing: 'ease-out', fill: 'backwards' } as const
-  try {
-    const colored = tiles.flatMap(({ box, face, color, wait }) => [
+  const settings = { duration: GROW, easing: 'ease-out', fill: 'backwards' } as const
+  const colored = all(
+    tiles.flatMap(({ box, face, color, wait }) => [
       box.animate([{ backgroundColor: COLOR.blue }, { backgroundColor: color }], { ...settings, delay: wait }),
       face.animate([{ transform: 'scale(0) rotate(-60deg)' }, { transform: 'none' }], { ...settings, delay: wait }),
-    ])
-    root.classList.remove('opening')
-    await all(colored)
-    await drop(tiles)
+    ]),
+  ).catch(() => {})
+  root.classList.remove('opening')
+  waiting = { curtain, tiles, colored }
+}
+
+/** Once the app is ready, the tiles fall away and show it. */
+export async function openCurtain() {
+  const root = document.documentElement
+  if (!waiting) hangCurtain()
+  const now = waiting
+  waiting = null
+  if (!now) return root.classList.remove('opening')
+  try {
+    await now.colored
+    await nextFrame()
+    await drop(now.tiles)
   } finally {
     root.classList.remove('opening')
-    curtain.remove()
+    now.curtain.remove()
     hanging = false
   }
 }

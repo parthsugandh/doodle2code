@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { wasLoggedIn } from './account/loggedIn'
-import { openCurtain } from './mosaic/curtain'
+import { hangCurtain, openCurtain } from './mosaic/curtain'
 import { openSite, type OpenAccount, type Opened } from './studio/save'
 import type { Site } from './studio/site'
 import { Studio } from './studio/Studio'
@@ -51,6 +51,8 @@ function openAccount(site: Site): OpenAccount {
 // It begins right away, not once React is ready, so the blue screen is up as short as it can be.
 queueMicrotask(() => {
   opening ??= openAll()
+  // While it opens, the blue is already the moving mosaic, instead of a plain blue wait.
+  hangCurtain()
 })
 
 export default function App() {
