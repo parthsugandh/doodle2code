@@ -94,15 +94,26 @@ export function hangCurtain() {
   if (hanging || waiting || calm() || !root.classList.contains('opening')) return
   hanging = true
   const { curtain, tiles } = hang(innerWidth / 2, innerHeight / 2)
-  // A slow ripple from the middle: each tile's blue melts into its color, then its shape springs up on it.
-  const melt = { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' } as const
+  // Coming from the home page, the same tiles already cover the screen, so they simply stay.
+  let arriving = false
+  try {
+    arriving = Date.now() - Number(sessionStorage.getItem(ARRIVING) ?? 0) < 8000
+    sessionStorage.removeItem(ARRIVING)
+  } catch {
+    // Storage is turned off: the tiles grow in.
+  }
+  for (const { box } of tiles) box.style.transform = FULL
+  // Otherwise they grow in a slow ripple from the middle, each shape springing up after its tile.
+  const grow = { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' } as const
   const spring = { duration: 700, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' } as const
-  const colored = all(
-    tiles.flatMap(({ box, face, color, wait }) => [
-      box.animate([{ backgroundColor: COLOR.blue }, { backgroundColor: color }], { ...melt, delay: wait * 2.6 }),
-      face.animate([{ transform: 'scale(0) rotate(-70deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ...spring, delay: wait * 2.6 + 140 }),
-    ]),
-  ).catch(() => {})
+  const colored = arriving
+    ? Promise.resolve()
+    : all(
+        tiles.flatMap(({ box, face, wait }) => [
+          box.animate([{ transform: 'scale(0)' }, { transform: FULL }], { ...grow, delay: wait * 2.2 }),
+          face.animate([{ transform: 'scale(0) rotate(-70deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ...spring, delay: wait * 2.2 + 120 }),
+        ]),
+      ).catch(() => {})
   root.classList.remove('opening')
   waiting = { curtain, tiles, colored }
 }
@@ -166,28 +177,22 @@ export async function leaveThroughCurtain(x: number, y: number, to: string) {
   }
 }
 
-/** On the way to the drawing app: a blue circle grows from your tap until the screen is blue. */
+const ARRIVING = 'doodle2code.tiles' // the tiles are up: the next page takes them over just as they are
+
+/** On the way to the drawing app: the mosaic tiles grow from your tap, and the drawing page opens behind the same tiles. */
 export function swallowInto(link: HTMLAnchorElement) {
-  link.addEventListener('click', async (event) => {
+  link.addEventListener('click', (event) => {
     if (calm() || event.metaKey || event.ctrlKey || event.shiftKey) return
     event.preventDefault()
     const box = link.getBoundingClientRect()
     // Pressed with a keyboard, a click has no place of its own.
     const x = event.clientX || box.left + box.width / 2
     const y = event.clientY || box.top + box.height / 2
-    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 10
-    const blue = document.createElement('div')
-    blue.style.cssText = `position:fixed;z-index:50;left:${x - reach}px;top:${y - reach}px;width:${2 * reach}px;height:${2 * reach}px;border-radius:50%;background:${COLOR.blue}`
-    document.body.append(blue)
-    // Coming back with the back button can show this same page again.
-    addEventListener('pageshow', () => blue.remove(), { once: true })
     try {
-      await blue.animate([{ transform: 'scale(0)' }, { transform: 'none' }], {
-        duration: 420,
-        easing: 'cubic-bezier(.6,0,.3,1)',
-      }).finished
-    } finally {
-      location.href = link.href
+      sessionStorage.setItem(ARRIVING, String(Date.now()))
+    } catch {
+      // Storage is turned off: the drawing page grows its own tiles then.
     }
+    void leaveThroughCurtain(x, y, link.href)
   })
 }
