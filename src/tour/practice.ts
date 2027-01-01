@@ -3,7 +3,7 @@ import type { InkPoint } from '../ink/stroke'
 import { circleAround } from '../motion/routes'
 import { fontReady, type WordStyle } from '../studio/fonts'
 import { sizeOfText } from '../studio/measure'
-import { keepLogo, logoFrom } from '../studio/ownLogo'
+import { cutLogo, keepLogo, logoFrom } from '../studio/ownLogo'
 import { keepNew } from '../studio/pictures'
 import { SLIDE_HEIGHT, type Site, type Slide } from '../studio/site'
 import { solidify } from '../studio/solids'
@@ -170,7 +170,9 @@ async function makeIt(): Promise<Practice> {
   }
   const { route: _, ...still } = made.star
   const parts = [copyThing(still, home)]
-  const logo = await inTime(logoFrom(parts).then((cut) => keepLogo(cut, parts)).then(({ logo }) => logo, () => undefined), 4000)
+  // The star as a logo, or else the little house that is painted here.
+  const house = () => cutLogo(mark).then((cut) => keepLogo(cut)).then(({ logo }) => logo, () => undefined)
+  const logo = await inTime(logoFrom(parts).then((cut) => keepLogo(cut, parts)).then(({ logo }) => logo, house), 4000)
   const things = Object.fromEntries(Object.entries(made).map(([name, { id }]) => [name, id])) as Record<ThingName, number>
   return { site: { ...site, ...(logo && { logo }) }, things, photo: new File([mark], 'house.png', { type: 'image/png' }) }
 }

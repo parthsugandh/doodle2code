@@ -700,7 +700,7 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
       }, 450)
     }
   }
-  const stage: TourStage = { set: setScene, tap: tapSlide }
+  const stage: TourStage = { set: setScene, tap: tapSlide, photo: tour?.practice.photo }
 
   /** Between the slide you make and See website. */
   function look(on: boolean, from = new DOMRect(innerWidth - 80, 38)) {

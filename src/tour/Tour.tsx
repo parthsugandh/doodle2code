@@ -5,7 +5,11 @@ import { goesOn, SECTIONS, stepsFor, type About, type Scene, type Step } from '.
 import './tour.css'
 
 /** What the tour can ask of the app: put a scene on the screen. */
-export type Stage = { set: (scene: Scene) => void; tap: (x: number, y: number) => void }
+export type Stage = {
+  set: (scene: Scene) => void
+  tap: (x: number, y: number) => void
+  photo?: File // a picture to pick for you, where a step needs one
+}
 
 type Props = {
   about: About
@@ -130,7 +134,7 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
       if (step.target.length > 0 && !target && ready) {
         // It went away, because you closed its menu or the screen turned: open it again, a few times at most.
         memory.missing += 1
-        if (memory.missing > 40 && memory.tries < TRIES) {
+        if (memory.missing > 150 && memory.tries < TRIES) {
           memory.missing = 0
           memory.tries += 1
           before.current = undefined
@@ -267,7 +271,8 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 /** Closes what a step opened, also the menus that only know Escape, so the next one begins the same. */
 async function closeAll(stop: () => boolean) {
   for (let i = 0; i < 6 && !stop() && document.querySelector('.popover, .reshape, .link-layer'); i++) {
-    dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    // From the page, as a real key would come, since what listens may look at where it came from.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     await pause(70)
   }
 }
@@ -280,14 +285,16 @@ async function press(name: string, stop: () => boolean, stage: Stage): Promise<b
   const [, way = '', rest] = /^(?:(bring|at|point):)?(.*)$/.exec(name) ?? []
   const wanted = rest ?? name
   const started = performance.now()
-  let element = find(wanted)
+  // A file input is hidden behind its button, so it only has to be there.
+  const hiddenToo = way === 'bring' && wanted.includes('input[type="file"]')
+  let element = find(wanted, hiddenToo)
   while (!element && performance.now() - started < WAIT) {
     if (stop()) return false
     await pause(60)
-    element = find(wanted)
+    element = find(wanted, hiddenToo)
   }
   if (!element) return false
-  element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (!hiddenToo) element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   const part = way === 'point' ? (element.querySelector('path, circle, rect') ?? element) : element
   const rect = part.getBoundingClientRect()
   const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2]
@@ -301,13 +308,24 @@ async function press(name: string, stop: () => boolean, stage: Stage): Promise<b
     } catch {
       // Some parts hold on to a real finger only. The step still shows where to touch.
     }
+  } else if (way === 'bring' && element instanceof HTMLInputElement && element.type === 'file' && stage.photo) {
+    // Picks the practice picture for you, as if you had chosen it yourself.
+    try {
+      const files = new DataTransfer()
+      files.items.add(stage.photo)
+      element.files = files.files
+      element.dispatchEvent(new Event('change', { bubbles: true }))
+    } catch {
+      return false
+    }
+    await pause(1500) // it is turned into shapes first
   } else if (way !== 'bring') element.click()
   await pause(SETTLE)
   return true
 }
 
 /** The first visible element for a name: a selector, maybe with "|Words" that it has to say. */
-function find(name: string): HTMLElement | null {
+function find(name: string, hiddenToo = false): HTMLElement | null {
   const split = name.lastIndexOf('|')
   const [selector, words] = split > 0 ? [name.slice(0, split), name.slice(split + 1)] : [name, '']
   let all: HTMLElement[]
@@ -320,6 +338,7 @@ function find(name: string): HTMLElement | null {
     all.find((element) => {
       if (element.closest('.tour')) return false
       if (words && !(element.textContent ?? '').includes(words) && !(element.getAttribute('aria-label') ?? '').includes(words)) return false
+      if (hiddenToo) return true
       if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false
       const rect = element.getBoundingClientRect()
       return rect.width >= 1 && rect.height >= 1

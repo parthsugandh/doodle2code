@@ -5,6 +5,7 @@ import { moveBar } from '../bar/bar'
 import { swallowInto } from '../mosaic/curtain'
 import { playOpening } from './opening'
 import { setUpPhoneMenu } from './phoneMenu'
+import { warmUpDrawing } from './warmUp'
 import { find, setUpPause, type Scene } from './scene'
 import { showRisingWords } from './risingWords'
 import { app } from './scenes/app'
@@ -55,6 +56,7 @@ showRisingWords()
 // Everyone else logs in first, and that page is not blue.
 if (wasLoggedIn()) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
+  warmUpDrawing()
 }
 layout()
 addEventListener('scroll', wake, { passive: true })

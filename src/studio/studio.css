@@ -1775,10 +1775,10 @@ a.brand:active {
 /* The drawing tools on a phone: what you tap on top, the line and its colors below it. */
 .palette-tools.two-rows:not(.upright) {
   flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 4px 2px;
   align-content: center;
   height: 124px;
-  padding: 6px 12px 0;
+  padding: 6px 8px 0;
 }
 
 .palette-tools.two-rows:not(.upright)::before {
@@ -1792,14 +1792,23 @@ a.brand:active {
 }
 
 .palette-tools.two-rows:not(.upright) .stand {
-  gap: 4px;
-  margin-right: auto;
+  gap: 0;
   height: 52px;
+}
+
+/* Link, Add and Logo, as icons, next to the pencil. */
+.palette-tools.two-rows:not(.upright) .pair.links {
+  margin-right: auto;
+}
+
+.palette-tools.two-rows:not(.upright) .stand button {
+  width: clamp(32px, 9vw, 38px);
 }
 
 /* There is less room to stand in, so they stand higher. */
 .palette-tools.two-rows:not(.upright) .stand .tool-art {
-  width: 36px;
+  left: calc(50% - 16px);
+  width: 32px;
   translate: 0 15px;
 }
 
@@ -1827,7 +1836,7 @@ a.brand:active {
 }
 
 .palette-tools.two-rows:not(.upright) .plain:not(.named) {
-  width: clamp(32px, 9vw, 40px);
+  width: clamp(30px, 8.4vw, 38px);
 }
 
 /* An iPad next to another app */

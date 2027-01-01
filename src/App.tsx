@@ -11,6 +11,10 @@ import { hasWork } from './studio/sync'
 const PATIENCE = 4000 // ms to wait for the website in your account
 
 let opening: Promise<Opened> | undefined
+// The account part is large, so it starts to load right away, while the website on this device is read.
+let connecting: Promise<typeof import('./account/connect')> | undefined
+const loadConnect = () => (connecting ??= import('./account/connect'))
+if (wasLoggedIn() && location.hash !== '#tutorial') void loadConnect().catch(() => {})
 
 /** Opens the website on this device. When there is nothing here yet, it first looks in your account. */
 async function openAll(): Promise<Opened> {
@@ -30,7 +34,7 @@ async function openAll(): Promise<Opened> {
 function openAccount(site: Site): OpenAccount {
   const watchers = new Set<() => void>()
   let over = false
-  const connected = import('./account/connect').then(({ connect }) =>
+  const connected = loadConnect().then(({ connect }) =>
     connect(site, () => {
       over = true
       watchers.forEach((watcher) => watcher())

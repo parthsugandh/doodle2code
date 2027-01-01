@@ -166,12 +166,12 @@ export function Palette(props: Props) {
                   </button>
                 )}
               </div>
-              {/* On a phone these are with the simple tools, where there is room for them. */}
-              {!isNarrow() && <div className="pair">
+              {/* On a phone they are icons only, so that they fit in the top row. */}
+              <div className="pair links">
                 {props.onLogo && (
                   <PlainButton
                     label="Circle to link"
-                    text="Link"
+                    text={isNarrow() ? undefined : 'Link'}
                     className="circle-tool"
                     pressed={circling}
                     onClick={() => onCircling(!circling)}
@@ -181,17 +181,17 @@ export function Palette(props: Props) {
                 )}
                 <PlainButton
                   label="Add something ready-made"
-                  text="Add"
+                  text={isNarrow() ? undefined : 'Add'}
                   onClick={(event) => props.onAdd(event.currentTarget.getBoundingClientRect())}
                 >
                   <AddIcon />
                 </PlainButton>
                 {props.onLogo && (
-                  <PlainButton label="Logo" text="Logo" className="logo-tool" onClick={(event) => props.onLogo!(event.currentTarget.getBoundingClientRect())}>
+                  <PlainButton label="Logo" text={isNarrow() ? undefined : 'Logo'} className="logo-tool" onClick={(event) => props.onLogo!(event.currentTarget.getBoundingClientRect())}>
                     <LogoIcon />
                   </PlainButton>
                 )}
-              </div>}
+              </div>
 
               <InkSlider
                 key={erases ? 'eraser' : 'pencil'}

@@ -619,7 +619,7 @@ export function stepsFor(about: About): Step[] {
         scene: { slide: 'yours' },
         open: [simple('Shapes')],
       },
-      wide && {
+      {
         id: 'add',
         title: 'Add, while you draw',
         text: 'With the drawing tools out, “Add” has all of it: Picture, Words, and Button or shape.',
@@ -909,14 +909,14 @@ export function stepsFor(about: About): Step[] {
         scene: { thing: 'button' },
         open: ['.link-handle'],
       },
-      wide && {
+      {
         id: 'circle-link',
         title: 'Circle to link',
         text: 'Circle anything you see, even the sample’s words, and give it a link.',
         target: ['.palette .circle-tool'],
         scene: { draws: true },
       },
-      wide && {
+      {
         id: 'try-circle',
         title: 'Try the circle',
         text: 'This works with one stroke.',
@@ -1102,7 +1102,7 @@ export function stepsFor(about: About): Step[] {
         id: 'logo-edit',
         title: 'Edit, or make a new one',
         text: 'Opens a sheet of its own, where you draw your logo.',
-        target: [row('Edit')],
+        target: [row('Edit'), row('Make one')],
         also: [row('Make a new one')],
         scene: {},
         open: [LOGO],
@@ -1141,7 +1141,7 @@ export function stepsFor(about: About): Step[] {
         id: 'logo-picture',
         title: 'Use a picture',
         text: 'Bring a logo you already have, as a photo or a file.',
-        target: [row('Replace with a picture')],
+        target: [row('Replace with a picture'), row('Use a picture')],
         scene: {},
         open: [LOGO],
         look: true,
@@ -1201,7 +1201,7 @@ export function stepsFor(about: About): Step[] {
         open: [inMenu('Save as my logo')],
         look: true,
       },
-      wide && {
+      {
         id: 'logo-while-drawing',
         title: 'Also while you draw',
         text: 'The drawing tools have the same Logo button.',
