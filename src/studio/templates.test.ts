@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PALETTES, STYLES, type Look, type PaletteName, type StyleName } from './designs'
+import { foldedHeight } from './folds'
 import { sizeOfWords } from './fonts'
 import { BUTTON_STYLES, createButton } from './buttonStyles'
 import { addSlide, EMPTY_SITE } from './site'
@@ -117,10 +118,11 @@ describe('one set of colors for the whole website', () => {
   it('never lets taller letters run into each other, and can go back', () => {
     // Some letters are a lot taller than others.
     const real: Measure = (words) => {
-      const size = measure(words)
-      return { ...size, height: size.height * (1 + (words.face!.length % 5) / 10) }
+      const grow = 1 + (words.face!.length % 5) / 10
+      const tall = (text: string) => measure({ ...words, text }).height * grow
+      return { ...measure(words), height: words.folds ? foldedHeight(words.text, words.size!, tall) : tall(words.text) }
     }
-    const tops = (things: Thing[]) => things.map((t) => Math.round(placeOf(t).top))
+    const tops = (things: Thing[]) => things.map((t) => placeOf(t).top)
     for (const name of LAYOUT_NAMES) {
       const start = fillSlide(EMPTY_SITE, 'slide-1', name, look, real)
       for (const style of Object.keys(STYLES) as StyleName[]) {
@@ -129,8 +131,8 @@ describe('one set of colors for the whole website', () => {
         const isArt = loose.map((t) => !t.content && kindOf(t) === 'icon')
         const places = loose.map(placeOf)
         for (const [i, a] of places.entries()) {
-          expect(a.top).toBeGreaterThanOrEqual(0)
-          expect(a.top + a.height).toBeLessThanOrEqual(next.slides[0].height)
+          expect(a.top, `${name} ${style}`).toBeGreaterThanOrEqual(0)
+          expect(a.top + a.height, `${name} ${style}`).toBeLessThanOrEqual(next.slides[0].height)
           for (const [n, b] of places.slice(i + 1).entries()) {
             if (isArt[i] && isArt[i + 1 + n]) continue // a picture can have several shapes
             const apart = a.left + a.width <= b.left || b.left + b.width <= a.left

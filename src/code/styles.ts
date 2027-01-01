@@ -1,4 +1,5 @@
 import arrive from '../motion/arrive.css?raw'
+import folds from '../studio/folds.css?raw'
 
 /** The part of styles.css that does not depend on what you made. Each block only comes along when something uses it. */
 export const BASE = `/* Every slide was drawn 1024 wide, or 390 on a phone. One --px is one step of that drawing,
@@ -70,6 +71,35 @@ export const BLOCKS = {
   height: auto;
 }
 `,
+  stays: `/* Keeps its place while the next slide slides over it. You always see all of it first. */
+@media (prefers-reduced-motion: no-preference) {
+  .stays {
+    position: sticky;
+    top: min(0px, 100vh - var(--height) * var(--px));
+  }
+}
+
+/* They stay until the last one of them is there. */
+.stack,
+.stack + .slide {
+  margin-top: -1px;
+}
+`,
+  over: `/* A card that slides over the one before: only the card itself covers it. */
+@media (width >= 600px) and (prefers-reduced-motion: no-preference) {
+  .over {
+    background: none !important;
+  }
+
+  .over > .art {
+    display: none;
+  }
+
+  .over > .behind:nth-child(1 of .behind) {
+    filter: drop-shadow(0 calc(-4 * var(--px)) calc(14 * var(--px)) #14161c26);
+  }
+}
+`,
   behind: `/* Lies behind the words and everything else. */
 .behind {
   z-index: 0;
@@ -92,6 +122,7 @@ export const BLOCKS = {
   letter-spacing: -0.02em;
 }
 `,
+  folds,
   photo: `.thing img {
   display: block;
   width: 100%;

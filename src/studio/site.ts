@@ -3,7 +3,7 @@ import type { Design } from './designs'
 import type { Point } from '../shape/geometry'
 import type { LogoText } from './brand'
 import type { OwnLogo } from './ownLogo'
-import { copyThing, createContent, placeOf, type Content, type Thing } from './things'
+import { copyThing, createContent, kindOf, placeOf, type Content, type Thing } from './things'
 
 /**
  * The website you are making, as slides. Slides that are joined become one long web page;
@@ -22,6 +22,8 @@ export type Slide = {
   words?: Record<string, string> // yours, instead of the ones that were already on it
   pictures?: Record<string, string> // yours too; empty when you took the picture away
   widths?: Record<string, number> // of the parts you reshaped, in the size of the letters they were made of
+  stays?: boolean // the next slide slides over it
+  menu?: boolean // a button at the top goes to it, on a website with one web page
   asDrawn?: boolean // on a phone it stays as you drew it, instead of being rearranged
 }
 export type Site = {
@@ -81,6 +83,25 @@ export function webPages(slides: Slide[]): Slide[][] {
     else pages[pages.length - 1].push(slide)
   }
   return pages
+}
+
+/** Whether a slide has the same big card as the one before, which stays. Then it looks like one card that slides over another. */
+export function liesOver(before: Slide | undefined, slide: Slide, things: Thing[]): boolean {
+  if (!before?.stays || slide.starts || before.height !== slide.height) return false
+  if (before.design?.palette !== slide.design?.palette || before.design?.art !== slide.design?.art) return false
+  const cardOf = ({ id }: Slide) => {
+    const first = things.find((t) => t.slide === id)
+    return first && kindOf(first) === 'box' ? placeOf(first) : null
+  }
+  const [a, b] = [cardOf(before), cardOf(slide)]
+  return Boolean(a && b && b.width > PAGE_WIDTH * 0.8 && (['left', 'top', 'width', 'height'] as const).every((side) => Math.abs(a[side] - b[side]) < 1))
+}
+
+/** The buttons at the top: the web pages or, when there is only one, the slides you chose. */
+export function menuOf({ slides, hidePageButtons }: Pick<Site, 'slides' | 'hidePageButtons'>): Slide[] {
+  if (hidePageButtons) return []
+  const pages = webPages(slides)
+  return pages.length > 1 ? pages.map(([first]) => first) : slides.filter((slide) => slide.menu)
 }
 
 function nextNumber(slides: Slide[]) {

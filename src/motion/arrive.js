@@ -9,9 +9,23 @@ const FAINT = 0.14 // words that still have to light up
 const far = (steps) => `calc(${steps} * var(--px, 1px))`
 const there = { opacity: 1, transform: 'none' }
 const WAYS = {
-  up: [{ opacity: 0, transform: `translateY(${far(56)})` }, SMOOTH, 850],
-  side: [{ opacity: 0, transform: `translateX(${far(-90)})` }, SMOOTH, 900],
-  pop: [{ opacity: 0, transform: 'scale(0.5)' }, SPRING, 800],
+  up: [[{ opacity: 0, transform: `translateY(${far(56)})` }], SMOOTH, 850],
+  side: [[{ opacity: 0, transform: `translateX(${far(-90)})` }], SMOOTH, 900],
+  pop: [[{ opacity: 0, transform: 'scale(0.5)' }], SPRING, 800],
+  flip: [[{ opacity: 0, transform: `perspective(${far(500)}) rotateX(-100deg)` }], SPRING, 900],
+  // Falls, and bounces twice before it lies still.
+  drop: [
+    [
+      { opacity: 0, transform: `translateY(${far(-460)}) rotate(-70deg)`, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+      { opacity: 1, offset: 0.12 },
+      { transform: 'none', offset: 0.5, easing: 'ease-out' },
+      { transform: `translateY(${far(-44)}) rotate(7deg)`, offset: 0.68, easing: 'ease-in' },
+      { transform: 'none', offset: 0.84, easing: 'ease-out' },
+      { transform: `translateY(${far(-9)})`, offset: 0.92, easing: 'ease-in' },
+    ],
+    'linear',
+    1150,
+  ],
 }
 
 /** Puts every word in an element of its own. `undo` puts the text back as it was. */
@@ -103,8 +117,8 @@ export function arrive(element, way, delay = 0) {
   if (way === 'light') return glow(element, delay)
   if (way === 'rise' && rise(element, delay)) return
   if (way === 'draw' && draw(element, delay)) return
-  const [from, easing, duration] = WAYS[way] ?? WAYS.up
-  element.animate([from, there], { duration, delay, easing, fill: 'backwards' })
+  const [frames, easing, duration] = WAYS[way] ?? WAYS.up
+  element.animate([...frames, there], { duration, delay, easing, fill: 'backwards' })
 }
 
 /** The shapes of a mosaic grow one ring after the other. Later a few change places, and so does one you tap. */
@@ -145,9 +159,36 @@ function wakeMosaic(art) {
   })
 }
 
-/** Big words light up along with your scrolling, and the flower turns. Gives the function that stops it. */
-function followScroll(lights, flowers) {
-  if (lights.length + flowers.length === 0) return () => {}
+/** Parts of a background that your scrolling draws. `done` goes from 0, when its slide comes up, to 1. */
+const DRAWN = {
+  // A thick line paints the whole slide, once there is enough of it to see.
+  paint: (part, done) => (part.style.strokeDashoffset = 1 - Math.max(0, (done - 0.32) / 0.68)),
+  // Scattered tiles fly to their place, the lowest ones last.
+  gather: (part, done) => {
+    const [x, y, turn, late] = part.dataset.from.split(' ').map(Number)
+    const left = (1 - Math.min(1, Math.max(0, done * 1.5 - late * 0.5))) ** 2
+    part.style.transform = left ? `translate(${x * left}px, ${y * left}px) rotate(${turn * left}deg)` : 'none'
+  },
+  // Little squares go away one after the other.
+  pixel: (part, done) => (part.style.opacity = done < part.dataset.from ? 1 : 0),
+  // Turns around a point far below it, for as long as you see it.
+  wheel: (part, _, seen) => part.setAttribute('transform', `rotate(${(1 - seen) * 14} ${part.dataset.from})`),
+  // A picture that lay on its back stands up.
+  stand: (part, done) => {
+    const left = 1 - done
+    part.style.transform = left ? `perspective(1400px) translateY(${left * 12}%) rotateX(${left * 48}deg) scale(${1 - left * 0.14})` : 'none'
+  },
+}
+
+/** Big words light up along with your scrolling, the flower turns, and some backgrounds are drawn. Gives the function that stops it. */
+function followScroll(lights, flowers, drawn) {
+  if (lights.length + flowers.length + drawn.length === 0) return () => {}
+  const slides = new Map()
+  for (const part of drawn) {
+    const slide = part.closest('svg').parentElement
+    slides.set(slide, [...(slides.get(slide) ?? []), part])
+  }
+  const was = new Map()
   const texts = lights.map((element) => ({ element, ...splitWords(element) }))
   let asked = 0
   const look = () => {
@@ -156,10 +197,18 @@ function followScroll(lights, flowers) {
       const { top, height } = flower.getBoundingClientRect()
       if (top < innerHeight && top + height > 0) flower.style.transform = `rotate(${((innerHeight - top) / innerHeight) * 50 - 50}deg)`
     }
+    for (const [slide, parts] of slides) {
+      const { top, height } = slide.getBoundingClientRect()
+      const seen = (innerHeight * 0.85 - top) / (innerHeight * 0.35 + height / 2) // 1 when it is in the middle
+      const done = atEnd(slide) && top < innerHeight ? 1 : Math.min(1, Math.max(0, seen))
+      const moves = parts.some((part) => part.dataset.scroll === 'wheel') && top < innerHeight && top + height > 0
+      if (was.get(slide) === done && !moves) continue
+      was.set(slide, done)
+      for (const part of parts) DRAWN[part.dataset.scroll]?.(part, done, seen)
+    }
     for (const text of [...texts]) {
       const { top, bottom } = text.element.getBoundingClientRect()
-      const scroller = scrollerOf(text.element)
-      const isEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+      const isEnd = atEnd(text.element)
       // It begins low on the screen, and is done when its middle is at 45% of it.
       const from = innerHeight * 0.85
       const until = innerHeight * 0.45 - (bottom - top) / 2
@@ -197,6 +246,11 @@ function scrollerOf(element) {
   return document.documentElement
 }
 
+const atEnd = (element) => {
+  const { scrollTop, clientHeight, scrollHeight } = scrollerOf(element)
+  return scrollTop + clientHeight >= scrollHeight - 2
+}
+
 /** Everything with data-arrives waits until you scroll to it. Gives the function that stops it. */
 export function watchArrivals(root = document) {
   const waiting = [...root.querySelectorAll('[data-arrives]:not([data-arrived])')]
@@ -204,6 +258,7 @@ export function watchArrivals(root = document) {
   const stop = followScroll(
     waiting.filter((element) => element.dataset.arrives === 'light'),
     [...root.querySelectorAll('.turns')],
+    [...root.querySelectorAll('[data-scroll]')],
   )
   const observer = new IntersectionObserver(
     (entries) => {
@@ -213,7 +268,8 @@ export function watchArrivals(root = document) {
         const edge = target.parentElement.getBoundingClientRect()
         const wide = Math.min(box.right, edge.right) - Math.max(box.left, edge.left)
         const tall = Math.min(box.bottom, edge.bottom) - Math.max(box.top, edge.top)
-        return intersectionRatio >= 0.15 || wide * tall < box.width * box.height * 0.3
+        // A tall card comes before the words at its top.
+        return intersectionRatio >= (box.height > 240 ? 0.05 : 0.15) || wide * tall < box.width * box.height * 0.3
       })
       // The way you read: from top to bottom, and from left to right.
       const places = new Map(seen.map(({ target, boundingClientRect: { top, left } }) => [target, Math.round(top / 24) * 1e4 + left]))

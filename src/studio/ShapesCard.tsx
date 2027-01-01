@@ -3,7 +3,7 @@ import { ColorPicker } from '../draw/ColorPicker'
 import { Popover, Segments } from '../draw/Popover'
 import { BRIGHT, COLOR } from '../mosaic/shapes'
 import { BUTTON_STYLES, createButton } from './buttonStyles'
-import { createReady, outlineFor, READY_SHAPES, type ReadyShape } from './readyShapes'
+import { createReady, outlineFor, READY_SHAPES, type PlainShape } from './readyShapes'
 import { createSolid, SOLIDS, type ReadySolid } from './solids'
 import { Swatches } from './Swatches'
 import { ThingLook } from './ThingLook'
@@ -70,7 +70,7 @@ export function ShapesCard({ anchor, beside, colors, palette, forLogo, onPresets
                   <ButtonPicture thing={createButton(style, color, '', [0, 0])} />
                 </button>
               ))
-            : use === 'icon' && (Object.keys(READY_SHAPES) as ReadyShape[]).map((shape) => {
+            : use === 'icon' && (Object.keys(READY_SHAPES) as PlainShape[]).map((shape) => {
                 const [width, height] = DRAWN[shape]
                 return (
                   <button

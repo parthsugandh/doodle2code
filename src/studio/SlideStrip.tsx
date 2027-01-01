@@ -3,7 +3,7 @@ import { SHAPES } from '../mosaic/shapes'
 import { Popover, Segments } from '../draw/Popover'
 import { carriedStrip, isPhone, isUpright, phoneStrip, stripAt, stripLength, stripOn, stripPlace, type Edge, type Spot } from './dock'
 import { ChevronIcon, TemplateIcon } from './icons'
-import { MOST_SLIDES, type Site, type Slide } from './site'
+import { MOST_SLIDES, type Site, type Slide, webPages } from './site'
 import { SlidePicture } from './SlidePicture'
 import { useCarry } from './useCarry'
 import { useScreen } from './useScreen'
@@ -368,6 +368,30 @@ function SlideMenu({ slide, anchor, beside, onClose, ...props }: MenuProps) {
               : 'Visitors scroll here from the slide before.'}
           </p>
         </>
+      )}
+      {webPages(slides).length === 1 && at > 0 && (
+        <button
+          type="button"
+          className="menu-row"
+          role="switch"
+          aria-checked={Boolean(slide.menu)}
+          onClick={() => props.onChange(slide.id, { menu: slide.menu ? undefined : true })}
+        >
+          Button at the top
+          <span className="switch" />
+        </button>
+      )}
+      {at < slides.length - 1 && !slides[at + 1].starts && (
+        <button
+          type="button"
+          className="menu-row"
+          role="switch"
+          aria-checked={Boolean(slide.stays)}
+          onClick={() => props.onChange(slide.id, { stays: slide.stays ? undefined : true })}
+        >
+          Next slide slides over it
+          <span className="switch" />
+        </button>
       )}
       {!slide.backdrop && (
         <button

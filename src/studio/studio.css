@@ -203,6 +203,19 @@
   margin-top: -1px;
 }
 
+/* A card that slides over the one before: only the card itself covers it. */
+[data-staying] [data-over] .ground {
+  background: none !important; /* its own color is in the HTML */
+}
+
+[data-staying] [data-over] .slide-art {
+  display: none;
+}
+
+[data-staying] [data-over] .ground + .thing-box {
+  filter: drop-shadow(0 -4px 14px #14161c26);
+}
+
 /* A slide that stays as you drew it, on a phone */
 .as-drawn {
   position: relative;

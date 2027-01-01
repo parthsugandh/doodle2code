@@ -1,6 +1,7 @@
 import { useId, useMemo, type CSSProperties } from 'react'
 import { brightness, lighter } from '../draw/color'
 import { pointsAlong } from '../shape/flatten'
+import { AllOpen, FoldList } from './FoldList'
 import { fontStyle } from './fonts'
 import { Ink } from './Ink'
 import { Photo } from './Photo'
@@ -10,7 +11,7 @@ import { movesOf } from './solidSpec'
 import type { SolidShape } from './solids'
 import type { Answer } from './touch'
 import type { Wrap } from './wrapping'
-import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, wordsStyle, type Thing } from './things'
+import { bodyOf, canLook, faceOf, frameOf, kindOf, placeOf, turnOf, wordsStyle, type Thing } from './things'
 
 type LookProps = {
   thing: Thing
@@ -18,6 +19,7 @@ type LookProps = {
   answer?: Answer // when its colors change as someone touches it; studio.css says which one shows
   plays?: 'once' | 'always' // the motion of a solid; studio.css does all the others
   small?: boolean
+  finished?: boolean // on the finished website questions open and close
 }
 
 /** How a thing looks, without anything you can press. */
@@ -27,10 +29,18 @@ export function ThingLook(props: LookProps) {
   if (props.thing.solid) return <SolidThing {...props} />
   if (!content) return <Drawing {...props} />
   if (content.type === 'picture') return <Photo file={content.file} about={content.about} />
-  const { text, font, color, width } = content
+  const { text, font, color, width, folds } = content
+  const style = { ...fontStyle(content), color: answer ? 'var(--words)' : color, width, transform: `scale(${scale})` }
+  if (folds && props.finished) {
+    return (
+      <div className={`text text-${font} folds`} style={{ ...style, whiteSpace: 'pre-line' }}>
+        <FoldList text={text} folds={folds} />
+      </div>
+    )
+  }
   return (
-    <span className={`text text-${font}`} style={{ ...fontStyle(content), color: answer ? 'var(--words)' : color, width, transform: `scale(${scale})` }}>
-      {text}
+    <span className={`text text-${font}`} style={style}>
+      {folds ? <AllOpen text={text} /> : text}
     </span>
   )
 }
@@ -265,7 +275,7 @@ function GlassPane({ path, frame }: { path: string; frame: Frame }) {
 export function ThingCopy({ thing }: { thing: Thing }) {
   const { left, top, width, height } = placeOf(thing)
   return (
-    <span className={`thing-copy thing-${kindOf(thing)}`} style={{ left, top, width, height }}>
+    <span className={`thing-copy thing-${kindOf(thing)}`} style={{ left, top, width, height, rotate: turnOf(thing) }}>
       <ThingLook thing={thing} small />
     </span>
   )

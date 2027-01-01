@@ -21,3 +21,13 @@
   transform-box: fill-box;
   transform-origin: 50% 50%;
 }
+
+/* Tiles that fly to their place turn around their own middle too. A picture stands up from its lowest edge. */
+[data-scroll='gather'] {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+[data-scroll='stand'] {
+  transform-origin: 50% 100%;
+}

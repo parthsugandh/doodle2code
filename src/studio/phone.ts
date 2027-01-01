@@ -1,6 +1,7 @@
 import { resizeRoute } from '../motion/routes'
 import { squeeze } from '../draw/shapes'
 import { areaOf, boundsOf } from '../shape/geometry'
+import { foldedHeight, partsOf } from './folds'
 import { sizeOfWords } from './fonts'
 import { readyOf, stretch, stretches } from './readyShapes'
 import { PAGE_WIDTH, type Slide } from './site'
@@ -33,7 +34,7 @@ type Group = { box: Box; pieces: Piece[] }
 type Row = { groups: Group[]; as: 'beside' | 'wrapped' | 'stack' }
 
 /** The room that the shapes of a template need below the words. */
-const ART_ROOM: Partial<Record<string, number>> = { wall: 293, side: 195, strip: 98, flower: 170, corners: 90, sunrise: 150 }
+const ART_ROOM: Partial<Record<string, number>> = { wall: 293, side: 195, strip: 98, flower: 170, corners: 90, sunrise: 150, gather: 293, frame: 262 }
 
 const right = (b: Box) => b.left + b.width
 const bottom = (b: Box) => b.top + b.height
@@ -87,6 +88,8 @@ const isButton = (t: Thing) => !t.content && kindOf(t) === 'button'
 /** Loose ink: not a button, and nothing ready-made. */
 const isInk = (t: Thing) => !t.content && !t.solid && !readyOf(t) && !isButton(t)
 
+const isShape = (t: Thing) => !t.content && kindOf(t) === 'icon' && readyOf(t) !== null
+
 /** Whether this has a surface with square corners that other things can lie on. */
 function isSurface(thing: Thing) {
   if (thing.content) return thing.content.type === 'picture'
@@ -127,6 +130,11 @@ function layWords(thing: Thing, content: Text, measure: Measure, room: number, a
   const how = { ...content, align, line: content.line && Math.max(content.line, 1.05) }
   let size = phoneWords(sizeOfWords(content) * thing.scale)
   let text = content.text
+  if (content.folds) {
+    text = partsOf(text).map(({ question, answer }) => `${question}\n${answer.replace(/[ \t]*\n/g, ' ')}`).join('\n\n')
+    const height = foldedHeight(text, size, (answer) => measure({ ...how, folds: undefined, text: answer, size, room: room - 2 * size }).height)
+    return { width: room, height, at: (left, top) => [{ ...thing, scale: 1, x: left, y: top, content: { ...how, text, size, room, width: room, height } }] }
+  }
   const sized = () => measure({ ...how, text, size, room })
   // Line breaks were made for a wide slide. Where they no longer fit, the words find their own.
   if (measure({ ...how, text, size, room: 4000 }).width > room) text = text.replace(/(\S)[ \t]*\n(?=\S)/g, '$1 ')
@@ -223,6 +231,8 @@ function piecesOf(things: Thing[], region: Box, measure: Measure): Piece[] {
       return overlap(p, q) > 0.3 || underlines
     }
     if (isText(a) && isText(b)) return false
+    // Shapes that touch each other are one picture.
+    if (isShape(a) && isShape(b)) return overlap(p, q) > 0.01
     return overlap(p, q) > (isText(a) || isText(b) ? 0.5 : 0.3)
   }
 
@@ -295,10 +305,13 @@ function piecesOf(things: Thing[], region: Box, measure: Measure): Piece[] {
 /** Puts what is close together and lined up in one group, starting with what is closest. */
 function groupsOf(pieces: Piece[]): Group[] {
   const groups: Group[] = pieces.map((piece) => ({ box: piece.box, pieces: [piece] }))
+  // Buttons in rows and columns are read row by row.
+  const inRow = (piece: Piece) => pieces.some((p) => p !== piece && p.is === 'button' && down(p.box, piece.box) > piece.box.height / 2)
+  const inGrid = (a: Piece, b: Piece) => a.is === 'button' && b.is === 'button' && inRow(a) && inRow(b)
   const pairs = pieces
     .flatMap((a) => pieces.map((b) => ({ a, b, gap: b.box.top - bottom(a.box) })))
     .filter(({ a, b, gap }) => {
-      if (a === b || a.is === 'card' || b.is === 'card' || a.bleeds || b.bleeds || gap < -12 || gap > 44) return false
+      if (a === b || a.is === 'card' || b.is === 'card' || a.bleeds || b.bleeds || inGrid(a, b) || gap < -12 || gap > 44) return false
       const lined = [a.box.left - b.box.left, middle(a.box) - middle(b.box)].some((d) => Math.abs(d) < 20)
       return lined && across(a.box, b.box) > 0
     })
@@ -399,6 +412,13 @@ function layRow({ groups, as }: Row, room: number, align: Align, region: Box): L
   const squeezed = (room - GAP * (groups.length - 1)) / (total(parts) - GAP * (groups.length - 1))
   const noWords = groups.every((g) => g.pieces.every((p) => p.is !== 'words'))
   if (noWords && squeezed < 1 && squeezed > 0.7) parts = parts.map((p, i) => layGroup(groups[i], p.width * squeezed, align, region))
+  // Buttons of one size go two by two.
+  const widest = Math.max(...parts.map((p) => p.width))
+  const half = (room - GAP) / 2
+  const sameSize = parts.every((p) => p.width > widest * 0.8) && groups.every((g) => g.pieces.every((p) => p.is === 'button'))
+  if (sameSize && groups.length % 2 === 0 && total(parts) > room && widest > half && half / widest > 0.7) {
+    parts = parts.map((p, i) => layGroup(groups[i], (p.width * half) / widest, align, region))
+  }
   const lines: Laid[][] = [[]]
   for (const [i, part] of parts.entries()) {
     // A name with a menu beside it: the name gets a line of its own.
@@ -454,7 +474,8 @@ const isDrawing = (things: Thing[]) => things.some(isInk) && !things.some((t) =>
 
 /** What a slide looks like on a phone, or null when it stays as you drew it, only smaller. */
 export function phoneSlide(slide: Slide, all: Thing[], measure: Measure, first = false): PhoneSlide | null {
-  const things = all.filter((t) => t.slide === slide.id)
+  // Everything gets another place, so a card that was turned would no longer fit what is on it.
+  const things = all.filter((t) => t.slide === slide.id).map((t) => (t.turn && (isText(t) || kindOf(t) === 'box' || isButton(t)) ? { ...t, turn: undefined } : t))
   if (slide.asDrawn || slide.backdrop || isDrawing(things)) return null
   const isSample = slide.ground !== 'empty'
   if (things.length === 0) return isSample ? { things, height: 0 } : null

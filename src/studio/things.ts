@@ -59,7 +59,10 @@ export type Thing = {
   x: number
   y: number
   scale: number
+  turn?: number // in degrees, around its middle
 }
+
+export const turnOf = ({ turn }: Thing) => (turn ? `${turn}deg` : undefined)
 
 export const NEW_WORDS = 'Shop now'
 const SMALLEST = 24 // page units; still possible to grab
@@ -342,4 +345,14 @@ export function refit(thing: Thing, content: Extract<Content, { type: 'text' }>,
   const wasOnPage = before.left >= 0 && before.left + before.width <= PAGE_WIDTH
   const furthest = Math.max(0, PAGE_WIDTH - content.width * scale)
   return { ...thing, content, scale, x: wasOnPage ? Math.min(Math.max(0, x), furthest) : x }
+}
+
+const STRAIGHT = 3 // degrees; this close to straight, it is
+
+/** Turned this far around its middle. It snaps when it is almost straight. */
+export function spin(thing: Thing, degrees: number): Thing {
+  const round = ((((degrees + 180) % 360) + 360) % 360) - 180
+  const near = Math.round(round / 90) * 90
+  const turn = Math.round(Math.abs(round - near) <= STRAIGHT ? near : round)
+  return { ...thing, turn: turn === 0 ? undefined : turn }
 }

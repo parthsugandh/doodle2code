@@ -29,7 +29,7 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 
 | What | How it works |
 | --- | --- |
-| Start from a template | A new website starts with nine to choose from: Mosaic, which looks like our own home page, Business, Portfolio, Shop, App, Restaurant, Event, Course and Studio. Each gives you five slides in one look, with buttons that already go somewhere, and you can change all of it. Slides you add later get a template of their own. |
+| Start from a template | A new website starts with nine to choose from: Mosaic, which looks like our own home page, Business, Portfolio, Shop, App, Restaurant, Event, Course and Studio. Mosaic is our whole home page, from the header to the footer, in twenty slides with words that fit anyone; the others give you five slides in one look. Their buttons already go somewhere, and you can change all of it. Slides you add later get a template of their own. |
 | Your own template | Bring a design from PowerPoint, Canva, Figma or anywhere else as a PowerPoint, a PDF or a picture. Every page or slide in it becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. Charts in a PowerPoint do not come along, but they do in a PDF of it. The file is opened on your own device and goes nowhere. |
 | Your own colors and letters | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. The letters you choose under Design go to every slide too, and nothing runs into each other when they are taller. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |
@@ -50,8 +50,10 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 
 | What | How it works |
 | --- | --- |
-| Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. |
+| Slides | You make a website slide by slide, up to 24. Joined slides become one long page, or a slide starts a new web page. Slides can be pulled taller, copied and moved. On a website of one long page, any slide can have a button at the top, and a slide can stay while the next one slides over it. |
 | Your slides, floating | Drag the row of slides by its grip to any side of the screen. At the left or right it stands upright. Above 100% there is no room for it there, so it waits at the top. On a phone held upright it is one small button that grows into the row when you tap it. Templates and colors are in it too, under Design. |
+| Questions | A text can become a list of questions that open and close, one at a time. It works without any code of its own, also in the files you download. |
+| Turning | Pull the round handle of anything you chose to turn it, or use the arrow keys. |
 | Links | Tap anything, then pull the small arrow next to it and drop it on a small picture of a slide, or type a web address. |
 | Circle to link | Circle anything, also what was already there such as a logo. It says whether that is linked, and links it to a page or to the web. |
 | See website | Joins the slides and shows the website as a visitor would use it, at any moment. The page buttons at the top can be hidden. |

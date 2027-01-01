@@ -30,11 +30,12 @@ function flattenPath(path: string): Point[] {
 export function pointsAlong(path: string): InkPoint[] {
   const corners = flattenPath(path)
   const points: InkPoint[] = []
+  const round = (n: number) => Math.round(n * 100) / 100 // saved with the website, so as short as they can be
   corners.forEach(([x, y], i) => {
     const [fromX, fromY] = corners[Math.max(0, i - 1)]
     const steps = Math.max(1, Math.ceil(Math.hypot(x - fromX, y - fromY) / 8))
     for (let k = i === 0 ? steps : 1; k <= steps; k++) {
-      points.push([fromX + ((x - fromX) * k) / steps, fromY + ((y - fromY) * k) / steps, 0.5])
+      points.push([round(fromX + ((x - fromX) * k) / steps), round(fromY + ((y - fromY) * k) / steps), 0.5])
     }
   })
   return points

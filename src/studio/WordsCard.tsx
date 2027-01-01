@@ -85,13 +85,28 @@ export function WordsCard(props: Props) {
                 options={KINDS_OF_WORDS}
                 value={text.font}
                 // Each kind has a size of its own.
-                onChange={(font) => onStyle({ font, size: undefined })}
+                onChange={(font) => onStyle({ font, size: undefined, folds: undefined })}
               />
               <SizePicker size={Math.round(sizeOfWords(text) * scale)} onPick={(size) => onStyle({ size })} />
             </div>
             <Letters words={text} onStyle={onStyle} />
             <FontPicker words={text} onPick={(face) => onStyle({ face })} />
             <WordColors color={text.color} palette={palette} onPick={onColor} onPresets={onPresets} />
+          </>
+        )}
+        {text?.font === 'body' && onStyle && (
+          <>
+            <button
+              type="button"
+              className="menu-row"
+              role="switch"
+              aria-checked={Boolean(text.folds)}
+              onClick={() => onStyle({ folds: text.folds ? undefined : {} })}
+            >
+              Questions that open
+              <span className="switch" />
+            </button>
+            {text.folds && <p className="note">First the question, then its answer below it, and an empty line before the next one.</p>}
           </>
         )}
         {onLink && (

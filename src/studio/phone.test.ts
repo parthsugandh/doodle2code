@@ -94,9 +94,10 @@ test('every template fits on a phone, and nothing covers something else', () => 
     const site = fillSlide({ slides: [slide], things: [] }, slide.id, name, null, measure)
     const small = phoneSlide(site.slides[0], site.things, measure)!
     expect(small.things.map((t) => t.id)).toEqual(site.things.map((t) => t.id))
-    const places = small.things.map(placeOf)
+    // A card as big as the slide is its background.
+    const places = small.things.map(placeOf).filter((p) => p.width < PHONE_WIDTH - 24 || p.left !== 10)
     for (const p of places) {
-      expect(p.left).toBeGreaterThanOrEqual(23)
+      expect(p.left, name).toBeGreaterThanOrEqual(23)
       expect(p.left + p.width).toBeLessThanOrEqual(PHONE_WIDTH - 23)
       expect(p.top + p.height).toBeLessThan(small.height)
     }

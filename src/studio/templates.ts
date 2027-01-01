@@ -1,34 +1,58 @@
+import { contrast } from '../draw/color'
+import { circleAround } from '../motion/routes'
 import { paletteOf, styleOf, type ArtName, type Design, type Look, type Palette } from './designs'
 import { fontReady, type WordStyle } from './fonts'
+import { HOME_LAYOUTS, type HomeLayout } from './homeLayouts'
 import { createShape, reshape, readyOf, type ReadyShape } from './readyShapes'
 import { changeSlide, SLIDE_HEIGHT, type Site } from './site'
-import { createContent, kindOf, placeOf, refit, type Thing } from './things'
+import { createContent, kindOf, placeOf, refit, spin, type Thing } from './things'
 
 type Size = { width: number; height: number }
 export type Measure = (words: WordStyle & { text: string }) => Size
-type Color = 'paper' | 'ink' | 'quiet' | 'main' | 'card'
+export type Color = 'paper' | 'ink' | 'quiet' | 'main' | 'card'
 
 /** Something with a known size that still needs a place. */
-type Block = Size & { gap: number; at: (left: number, top: number) => Thing[] }
+export type Block = Size & { gap: number; at: (left: number, top: number) => Thing[] }
 type Align = 'left' | 'center'
 
-type Kit = {
+export type Kit = {
   title: (text: string, size?: number, align?: Align, color?: Color) => Block
-  text: (text: string, size?: number, align?: Align) => Block
+  text: (text: string, size?: number, align?: Align, color?: Color) => Block
+  /** Short lines below each other, with room in between. */
+  lines: (text: string, size?: number) => Block
+  /** A note in handwriting. */
+  hand: (text: string, size?: number, align?: Align, color?: Color) => Block
+  /** Questions that open and close. With colors, by number, they are numbered steps. */
+  folds: (text: string, size: number, width: number, chips?: number[]) => Block
   /** A few big lines that light up while you scroll. */
   say: (text: string) => Block
-  button: (words: string, outline?: boolean) => Block
-  box: (left: number, top: number, width: number, height: number) => Thing
+  button: (words: string, outline?: boolean, color?: Color) => Block
+  /** A button that looks drawn by hand, in one of the mosaic's colors or another one. */
+  wobbly: (words: string, kind: 1 | 2 | 3 | 4, color: number | Color, width: number, height: number) => Block
+  box: (left: number, top: number, width: number, height: number, color?: number) => Thing
+  /** The color for words that is easiest to read on this color of the mosaic. */
+  on: (color: number) => Color
   dot: (size: number) => Block
   /** A shape from the mosaic in one of its colors, by number. */
-  bit: (ready: ReadyShape, left: number, top: number, size: number | [width: number, height: number], color: number) => Thing
+  bit: (ready: ReadyShape, left: number, top: number, size: number | [width: number, height: number], color: number | Color) => Thing
+  /** Goes round and round this spot. */
+  orbit: (thing: Thing, around: [x: number, y: number]) => Thing
+  /** Turns a card, together with what is on it. */
+  lean: (things: Thing[], degrees: number) => Thing[]
+  nth: number // 0 the first time it is on a website, and so on
   row: (...blocks: Block[]) => Block
   /** Puts blocks below each other. `left` is their left side or, for the center, their middle. */
   stack: (blocks: Block[], left: number, from: { top: number } | { middle: number }, align?: Align) => Thing[]
 }
 
-export type LayoutName = 'wall' | 'statement' | 'bright' | 'opening' | 'welcome' | 'cards' | 'steps' | 'numbers' | 'quote' | 'prices' | 'contact'
-type Layout = { name: string; art: ArtName; look: Look; make: (kit: Kit) => Thing[] }
+export type LayoutName = HomeLayout | 'wall' | 'statement' | 'bright' | 'opening' | 'welcome' | 'cards' | 'steps' | 'numbers' | 'quote' | 'prices' | 'contact'
+export type Layout = {
+  name: string
+  art: ArtName
+  look: Look
+  height?: number
+  make: (kit: Kit) => Thing[]
+}
 
 const LEFT = 72
 const MIDDLE = 512
@@ -197,11 +221,15 @@ export const LAYOUTS: Record<LayoutName, Layout> = {
         'center',
       ),
   },
+  ...HOME_LAYOUTS,
 }
 export const LAYOUT_NAMES = Object.keys(LAYOUTS) as LayoutName[]
 
 /** The colors for words. A bright main color can be fine for a button and still too light to read. */
 const forWords = (palette: Palette) => ({ ...palette, main: palette.mainWords ?? palette.main })
+
+const easiest = (palette: Palette, under: string) =>
+  (['ink', 'paper', 'card'] as const).reduce((best, next) => (contrast(palette[next], under) > contrast(palette[best], under) ? next : best))
 
 /** The letters of a style have to be there before anything can be measured. */
 export async function styleReady(look: Look) {
@@ -209,14 +237,17 @@ export async function styleReady(look: Look) {
   await Promise.all([
     fontReady({ font: 'heading', face: heading, text: '' }),
     fontReady({ font: 'body', face: body, text: '' }),
+    fontReady({ font: 'body', face: HAND, text: '' }),
   ])
 }
+
+const HAND = 'caveat'
 
 /** Other words for some of those in a template. */
 export type OtherWords = Record<string, string>
 
 /** The things of a template, on a slide. */
-export function makeLayout(name: LayoutName, look: Look, slide: string, measure: Measure, other: OtherWords = {}): Thing[] {
+export function makeLayout(name: LayoutName, look: Look, slide: string, measure: Measure, other: OtherWords = {}, nth = 0): Thing[] {
   const colors = paletteOf(look)
   const style = styleOf(look)
 
@@ -237,6 +268,8 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
     at: (left, top) => [createShape({ ...how, width, height }, slide, [left + width / 2, top + height / 2])],
   })
 
+  const bitOf = (color: number | Color) => (typeof color === 'number' ? colors.bits[color % colors.bits.length] : colors[color])
+
   const kit: Kit = {
     title: (text, size = 60, align = 'left', color = 'ink') =>
       words(text, { font: 'heading', face: style.heading, size: Math.round(size * style.wide), align }, color),
@@ -244,25 +277,53 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
       const block = words(text, { font: 'heading', face: style.heading, size: Math.round(52 * style.wide), line: 1.22 }, 'ink')
       return { ...block, at: (left, top) => block.at(left, top).map((thing) => ({ ...thing, arrives: 'light' as const })) }
     },
-    text: (text, size = 22, align = 'left') => words(text, { font: 'body', face: style.body, size, align }, 'quiet'),
-    button: (label, outline) =>
+    text: (text, size = 22, align = 'left', color = 'quiet') => words(text, { font: 'body', face: style.body, size, align }, color),
+    lines: (text, size = 17) => words(text, { font: 'body', face: style.body, size, line: 1.9, align: 'left' }, 'ink'),
+    hand: (text, size = 28, align = 'left', color = 'main') => ({ ...words(text, { font: 'body', face: HAND, size, line: 1.2, align }, color), gap: 10 }),
+    folds: (text, size, width, chips) =>
+      words(text, { font: 'body', face: style.body, size, room: width, folds: { ...(chips && { chips: chips.map((n) => bitOf(n)) }) } }, 'ink'),
+    wobbly: (label, kind, color, width, height) => {
+      const fill = bitOf(color)
+      return shape(width, height, { ready: `wobbly${kind}`, use: 'button', color: fill, fill, words: other[label] ?? label })
+    },
+    button: (label, outline, color = 'main') =>
       shape(186, 62, {
         ready: style.button,
         use: 'button',
-        color: outline ? colors.ink : colors.main,
-        fill: outline ? null : colors.main,
+        color: outline ? colors.ink : colors[color],
+        fill: outline ? null : colors[color],
         words: other[label] ?? label,
       }),
-    box: (left, top, width, height) => {
+    box: (left, top, width, height, color) => {
+      const fill = color === undefined ? colors.card : bitOf(color)
       const ready = style.button === 'rectangle' ? 'rectangle' : 'rounded'
-      return shape(width, height, { ready, use: 'box', color: colors.card, fill: colors.card }).at(left, top)[0]
+      return shape(width, height, { ready, use: 'box', color: fill, fill }).at(left, top)[0]
     },
     dot: (size) => shape(size, size, { ready: 'circle', use: 'icon', color: colors.main, fill: colors.main }),
     bit: (ready, left, top, size, color) => {
       const [width, height] = typeof size === 'number' ? [size, size] : size
-      const fill = colors.bits[color % colors.bits.length]
+      const fill = bitOf(color)
       return shape(width, height, { ready, use: 'icon', color: fill, fill }).at(left, top)[0]
     },
+    on: (color) => easiest(colors, bitOf(color)),
+    orbit: (thing, around) => {
+      const { left, top, width, height } = placeOf(thing)
+      return { ...thing, route: circleAround(around, [left + width / 2, top + height / 2]) }
+    },
+    lean: (things, degrees) => {
+      const middleOf = (thing: Thing) => {
+        const { left, top, width, height } = placeOf(thing)
+        return [left + width / 2, top + height / 2]
+      }
+      const [x, y] = middleOf(things[0])
+      const a = (degrees * Math.PI) / 180
+      return things.map((thing) => {
+        const [dx, dy] = [middleOf(thing)[0] - x, middleOf(thing)[1] - y]
+        const [to, down] = [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]
+        return spin({ ...thing, x: thing.x + to - dx, y: thing.y + down - dy }, degrees)
+      })
+    },
+    nth,
     row: (...blocks) => ({
       width: blocks.reduce((sum, b) => sum + b.width, 16 * (blocks.length - 1)),
       height: Math.max(...blocks.map((b) => b.height)),
@@ -292,7 +353,7 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
 /** Puts a template on a slide, instead of what was on it. Without a look, it gets the template's own. */
 export function fillSlide(site: Site, id: string, name: LayoutName, wanted: Look | null, measure: Measure): Site {
   const look = wanted ?? LAYOUTS[name].look
-  const height = Math.max(SLIDE_HEIGHT, site.slides.find((s) => s.id === id)?.height ?? 0)
+  const height = LAYOUTS[name].height ?? Math.max(SLIDE_HEIGHT, site.slides.find((s) => s.id === id)?.height ?? 0)
   const changed = changeSlide(site, id, { design: { ...look, art: LAYOUTS[name].art }, height })
   const others = changed.things.filter((t) => t.slide !== id)
   return { ...changed, things: [...others, ...makeLayout(name, look, id, measure)] }
@@ -319,7 +380,9 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
   const renew = (thing: Thing): Thing => {
     const { content } = thing
     if (content?.type === 'text') {
-      const words = { ...content, color: recolored(content.color, forWords(before), forWords(after)) }
+      const chips = content.folds?.chips?.map((chip) => recolored(chip, before, after))
+      const color = recolored(content.color, forWords(before), forWords(after))
+      const words = { ...content, color, ...(chips && { folds: { chips } }) }
       const [from, to] = content.font === 'heading' ? [was.heading, now.heading] : [was.body, now.body]
       if (from === to || content.face !== from) return { ...thing, content: words }
       const wide = content.font === 'heading' ? now.wide / was.wide : 1
@@ -341,8 +404,26 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
     return next
   }
   const here = changed.things.filter((t) => t.slide === id)
-  const next = new Map(keepApart(here, here.map(renew)).map((t) => [t.id, t]))
+  const next = new Map(keepReadable(here, keepApart(here, here.map(renew)), before, after).map((t) => [t.id, t]))
   return { ...changed, things: changed.things.map((t) => next.get(t.id) ?? t) }
+}
+
+/** In other colors, a card can be as dark as the words on it. Then they get the color that is easiest to read there. */
+function keepReadable(before: Thing[], after: Thing[], from: Palette, to: Palette): Thing[] {
+  return after.map((thing, i) => {
+    const { content } = thing
+    const was = before[i].content
+    if (content?.type !== 'text' || was?.type !== 'text' || ![from.ink, from.paper, from.card].includes(was.color)) return thing
+    const { left, top, width, height } = placeOf(before[i])
+    const [x, y] = [left + width / 2, top + height / 2]
+    const card = before.findLastIndex((other, n) => {
+      const box = placeOf(other)
+      return n < i && kindOf(other) === 'box' && x > box.left && x < box.left + box.width && y > box.top && y < box.top + box.height
+    })
+    const under = after[card]?.fill
+    // White on our blue is fine, and so is anything that was fine before.
+    return under && contrast(content.color, under) < 4 ? { ...thing, content: { ...content, color: easiest(to, under) } } : thing
+  })
 }
 
 const MOST_OF_SLIDE = 480 // px; something this tall is beside or behind everything, and stays
@@ -375,7 +456,7 @@ function keepApart(before: Thing[], after: Thing[]): Thing[] {
     }
     // Something tall can have several things beside it, below each other. Those keep apart too.
     const above = row.parts.filter((p) => p.bottom - 1 < part.top && p.left < part.right && part.left < p.right)
-    part.down = Math.max(0, ...above.map((p) => p.down + p.grown))
+    part.down = above.length ? Math.max(...above.map((p) => p.down + p.grown)) : 0
     row.parts.push(part)
     row.bottom = Math.max(row.bottom, part.bottom)
   }
@@ -405,9 +486,14 @@ function keepApart(before: Thing[], after: Thing[]): Thing[] {
     })
     return holds.sort((a, b) => a.size - b.size)[0]?.card
   }
+  // What goes round stays where it is, and so does the picture that it goes round on.
+  const rounds = before.filter((t) => t.route).map(placeOf)
+  const isRound = ({ left, top, width, height }: ReturnType<typeof placeOf>) =>
+    rounds.some((r) => r.left >= left && r.top >= top && r.left + r.width <= left + width && r.top + r.height <= top + height)
   const settle = (i: number) => {
-    const { left, top, width, height } = placeOf(before[i])
-    if (inRow(before[i], i) || height > MOST_OF_SLIDE) return
+    const own = placeOf(before[i])
+    const { left, top, width, height } = own
+    if (inRow(before[i], i) || height > MOST_OF_SLIDE || isRound(own)) return
     const at = top + height / 2
     const inside = parts.filter((p) => {
       const middle = (p.top + p.bottom) / 2

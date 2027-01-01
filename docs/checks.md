@@ -222,12 +222,12 @@ to the login page until you are logged in (the small script at the top of both).
 **A template is a whole website now.** Tap your letter, Websites, From a template:
 
 - [ ] Before you pick one, See website says the slide is still empty, and its button brings you back
-- [ ] Pick one: there are five slides, and the buttons on them go to another slide
+- [ ] Pick one: there are five slides (twenty with Mosaic), and the buttons on them go to another slide
 - [ ] Change a word, delete a slide and add one. The new slide offers single templates in the same colors
 - [ ] Undo brings the templates back
 - [ ] On a dark slide you can see the phone and share buttons in See website
-- [ ] Under Design, other letters change on all five slides, and nothing overlaps. Undo brings the old ones back
-- [ ] On a new website, choose colors and letters first and then a template: you get five slides in your own look
+- [ ] Under Design, other letters change on all slides, and nothing overlaps. Undo brings the old ones back
+- [ ] On a new website, choose colors and letters first and then a template: you get its slides in your own look
 
 **The link arrow and Logo.** Tap a button on a blue slide:
 
@@ -245,3 +245,13 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] The downloaded website does the same
 - [ ] Shapes, Plain has a flower, star, leaf, arch, quarter and slope
 - [ ] Your older websites look the same as before, and now arrive while you scroll
+
+**Mosaic is our whole home page now.** Websites, From a template, Mosaic, then See website:
+
+- [ ] Scroll from the top to the bottom. Tiles fly into place, the blue is painted over the black, five cards slide over each other, shapes fall, and pixels appear at the end
+- [ ] The buttons at the top, the sixteen colorful ones and the links in the footer all go to the right slide
+- [ ] Tap a question to open it, and again to close it. Tap a step on “Your start, step by step” too
+- [ ] The same on a phone: everything is below each other, and nothing is cut off
+- [ ] Choose a card and pull the round handle above it to turn it. It stops for a moment when it is straight
+- [ ] Tap a slide in the row, then its name: “Button at the top” and “Next slide slides over it” work
+- [ ] Tap a text, then Edit: “Questions that open” makes a list of it

@@ -8,7 +8,7 @@ import { LinkTo } from './LinkTo'
 import { stretches, stretchFrom } from './readyShapes'
 import { turnBy, turnsItself } from './solids'
 import { ThingLook } from './ThingLook'
-import { kindOf, placeOf, resize, type Thing } from './things'
+import { kindOf, placeOf, resize, spin, turnOf, type Thing } from './things'
 import { answerOf, answers, answerStyle, feelOf } from './touch'
 import { Ripple } from './Ripple'
 import { usePress } from './usePress'
@@ -106,12 +106,13 @@ export const ThingView = memo(function ThingView(props: Props) {
   }
 
   const ownMotion = turnsItself(thing)
+  const folds = trying && thing.content?.type === 'text' && thing.content.folds
   const moving = (
     <span
       key={ownMotion && trying ? thing.motion : `${thing.motion} ${plays}`}
       className={`motion motion-${ownMotion ? 'none' : thing.motion}`}
     >
-      <ThingLook thing={thing} answer={answer} plays={trying ? 'always' : plays > 0 ? 'once' : undefined} drawsItself={thing.motion === 'draw' || arrivalOf(thing) === 'draw'} />
+      <ThingLook thing={thing} answer={answer} finished={trying} plays={trying ? 'always' : plays > 0 ? 'once' : undefined} drawsItself={thing.motion === 'draw' || arrivalOf(thing) === 'draw'} />
     </span>
   )
 
@@ -136,6 +137,14 @@ export const ThingView = memo(function ThingView(props: Props) {
     event.currentTarget.style.removeProperty('--lean')
     delete event.currentTarget.dataset.over
     release(event.currentTarget)
+  }
+
+  /** In the flat, it follows your finger around its own middle. */
+  function turnTo(from: Thing, event: PointerEvent, dx: number, dy: number): Thing {
+    const { left, top, width, height } = own.current!.getBoundingClientRect() // its middle stays when it turns
+    const [x, y] = [event.clientX - left - width / 2, event.clientY - top - height / 2]
+    const turned = Math.atan2(y, x) - Math.atan2(y - dy, x - dx)
+    return spin(from, (from.turn ?? 0) + (turned * 180) / Math.PI)
   }
 
   const events = {
@@ -163,18 +172,18 @@ export const ThingView = memo(function ThingView(props: Props) {
       data-arrives={arrives}
       data-route={trying && route ? routeText(route) : undefined}
       data-linked={thing.goesTo ? '' : undefined}
-      style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
+      style={{ left: place.left, top: place.top, width: place.width, height: place.height, rotate: turnOf(thing) }}
     >
       {chosen && !trying && route && (
         <svg className="route" aria-hidden="true">
           <path d={`M${route.points.map(([x, y]) => `${x + place.width / 2} ${y + place.height / 2}`).join('L')}`} />
         </svg>
       )}
-      {trying && thing.goesTo ? (
+      {trying && thing.goesTo && !folds ? (
         <LinkTo className="thing-body" goesTo={thing.goesTo} onGo={onGo} {...events}>
           {look}
         </LinkTo>
-      ) : kind === 'button' || thing.goesTo ? (
+      ) : (kind === 'button' || thing.goesTo) && !folds ? (
         <button type="button" className="thing-body" {...events}>
           {look}
         </button>
@@ -183,7 +192,7 @@ export const ThingView = memo(function ThingView(props: Props) {
           {look}
         </div>
       )}
-      {chosen && !drawing && !trying && thing.solid && (
+      {chosen && !drawing && !trying && (
         <button
           type="button"
           className="turn-handle"
@@ -193,9 +202,9 @@ export const ThingView = memo(function ThingView(props: Props) {
             event.stopPropagation() // this is not ink, even from the Pencil
             event.currentTarget.setPointerCapture(event.pointerId)
             const { clientX: x, clientY: y } = event
-            drag.current = { x, y, from: thing, zoom: DEGREE, name: `turn ${event.timeStamp}` }
+            drag.current = { x, y, from: thing, zoom: thing.solid ? DEGREE : 1, name: `turn ${event.timeStamp}` }
           }}
-          onPointerMove={(event) => moveTo(event, (from, dx, dy) => turnBy(from, dx, dy))}
+          onPointerMove={(event) => moveTo(event, (from, dx, dy) => (from.solid ? turnBy(from, dx, dy) : turnTo(from, event, dx, dy)))}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onKeyDown={(event) => {
@@ -203,7 +212,7 @@ export const ThingView = memo(function ThingView(props: Props) {
             if (!by) return
             event.preventDefault()
             event.stopPropagation()
-            onChange(turnBy(thing, ...by), `turn ${thing.id}`)
+            onChange(thing.solid ? turnBy(thing, ...by) : spin(thing, (thing.turn ?? 0) + (by[0] + by[1]) / 2), `turn ${thing.id}`)
           }}
         >
           <TurnIcon />

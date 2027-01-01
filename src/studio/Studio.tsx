@@ -55,6 +55,7 @@ import {
   type Site,
   slideToShow,
   stretchSlide,
+  menuOf,
   webPages,
   type Written,
 } from './site'
@@ -912,16 +913,17 @@ export function Studio({ opened }: { opened: Opened }) {
         {!saving && <span className="unsaved">Not saved</span>}
       </a>
     )
-  const webNav = trying && pages.length > 1 && (
+  const links = menuOf({ slides: site.slides })
+  const webNav = trying && links.length > 0 && (
     <nav className="web-pages glass" aria-label="Web pages">
-      {!site.hidePageButtons && pages.map((p) => (
+      {!site.hidePageButtons && links.map(({ id, name }) => (
         <button
-          key={p[0].id}
+          key={id}
           type="button"
-          aria-current={p === page ? 'page' : undefined}
-          onClick={() => goTo(p[0].id)}
+          aria-current={pages.length > 1 && id === page[0].id ? 'page' : undefined}
+          onClick={() => goTo(id)}
         >
-          {p[0].name || 'Untitled'}
+          {name || 'Untitled'}
         </button>
       ))}
       {/* For you, not for visitors, just like the button to go back. */}

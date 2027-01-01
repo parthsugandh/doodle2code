@@ -89,6 +89,15 @@ export const PALETTES = {
     card: '#0b23b8',
     bits: [COLOR.sun, COLOR.rose, '#ffffff', COLOR.sky, '#0b23b8'],
   },
+  sky: {
+    name: 'Sky',
+    paper: COLOR.sky,
+    ink: '#101010',
+    quiet: '#2c3350',
+    main: COLOR.blue,
+    card: '#ffffff',
+    bits: [COLOR.blue, COLOR.sun, '#ffffff', COLOR.rose, '#121212'],
+  },
   night: {
     name: 'Night',
     paper: '#11142b',
@@ -146,9 +155,17 @@ export const ARTS = {
   flower: 'Flower',
   sunrise: 'Sunrise',
   dots: 'Dots',
+  grid: 'Fine dots',
   tiles: 'Quiet mosaic',
+  gather: 'Flying mosaic',
+  frame: 'Mosaic frame',
+  scribble: 'Scribble',
+  arc: 'Ticks',
+  pixels: 'Pixels',
 }
 export type ArtName = keyof typeof ARTS
+/** These start with the color of the slide before, so they have to be there from the start. */
+export const startsCovered = (art: string) => art === 'scribble' || art === 'pixels'
 
 /** Ready-made, or one, two or three colors of your own as `ownColors` writes them down. */
 export type AnyPalette = PaletteName | `#${string}`

@@ -6,7 +6,8 @@ import { routeText } from '../motion/routes'
 import { SlideArt } from '../page/SlideArt'
 import { SlideGround } from '../page/SlideGround'
 import { brandOf, markPicture, type Brand } from '../studio/brand'
-import { paletteOf } from '../studio/designs'
+import { paletteOf, startsCovered } from '../studio/designs'
+import { chipOf, partsOf } from '../studio/folds'
 import { cssNameOf, fontsOf, fontsReady, fontStyle, sizeOfWords, type WordStyle } from '../studio/fonts'
 import { ForFiles } from '../studio/forFiles'
 import { isWeb, linkName } from '../studio/links'
@@ -16,11 +17,11 @@ import { phoneSlide } from '../studio/phone'
 import { pictureFile } from '../studio/pictures'
 import { readyOf } from '../studio/readyShapes'
 import { Ripple } from '../studio/Ripple'
-import { picturesIn, webPages, type Site, type Slide } from '../studio/site'
+import { liesOver, menuOf, picturesIn, webPages, type Site, type Slide } from '../studio/site'
 import { movesOf, specOf } from '../studio/solidSpec'
 import type { Spec } from '../studio/solidStage'
 import { ThingLook } from '../studio/ThingLook'
-import { kindOf, placeOf, type Content, type Thing } from '../studio/things'
+import { kindOf, placeOf, turnOf, type Content, type Thing } from '../studio/things'
 import { answerOf, answers, feelOf, type Moment } from '../studio/touch'
 import { zip, type Entry } from '../studio/zip'
 import { fontsFor, HANKEN, licensesFor, sayFamily, type Used } from './letters'
@@ -137,9 +138,9 @@ class Writer {
       this.#logo = file
     }
     this.#css.wide.push(this.#logoStyle())
-    if (pages.length > 1 && !this.#site.hidePageButtons) this.#blocks.add('nav')
+    if (menuOf(this.#site).length > 0) this.#blocks.add('nav')
     this.#use({ family: HANKEN, weight: 400, italic: false, text: '' })
-    if (this.#blocks.has('nav')) this.#use({ family: HANKEN, weight: 600, italic: false, text: pages.map((p) => p[0].name).join('') })
+    if (this.#blocks.has('nav')) this.#use({ family: HANKEN, weight: 600, italic: false, text: menuOf(this.#site).map((slide) => slide.name).join('') })
 
     const fonts = await fontsFor(this.#used)
     const script = scriptOf(this.#parts)
@@ -243,16 +244,31 @@ class Writer {
   }
 
   #nav(current: Slide): Element {
-    const links = webPages(this.#site.slides).map(([first]) =>
-      this.#make('a', { href: this.#files.get(first.id)!, ...(first === current && { 'aria-current': 'page' }) }, first.name || 'Untitled'),
+    const isOnePage = webPages(this.#site.slides).length === 1
+    const links = menuOf(this.#site).map((slide) =>
+      this.#make(
+        'a',
+        { href: isOnePage ? `#${this.#spot(slide.id)}` : this.#files.get(slide.id)!, ...(!isOnePage && slide === current && { 'aria-current': 'page' }) },
+        slide.name || 'Untitled',
+      ),
     )
-    return this.#make('nav', { class: 'pages', 'aria-label': 'Web pages' }, ...links)
+    return this.#make('nav', { class: 'pages', 'aria-label': isOnePage ? 'On this page' : 'Web pages' }, ...links)
+  }
+
+  /** Where a link to a slide goes. One that stays is always on the screen already, so then it is a spot just before it. */
+  #spot(slide: string): string {
+    const name = this.#ids.get(slide)!
+    return this.#staying(slide) ? `${name}-start` : name
+  }
+
+  #staying(id: string): boolean {
+    return !this.#site.still && Boolean(this.#site.slides.find((slide) => slide.id === id)?.stays)
   }
 
   #body(slides: Slide[]): Node[] {
     const small = slides.map((slide, i) => phoneSlide(slide, this.#site.things, sizeOfText, i === 0))
     const main = this.#mainHeading(slides)
-    return slides.flatMap((slide, i) => {
+    const made = slides.map((slide, i): Node[] => {
       const { id, ground, height, design, backdrop } = slide
       const name = this.#ids.get(id)!
       const isSample = ground !== 'empty'
@@ -266,11 +282,11 @@ class Writer {
       const art: Element[] = []
       if (backdrop && this.#pictures.has(backdrop)) back.push(`url('${this.#pictures.get(backdrop)}') 0 0 / 100% auto no-repeat`)
       else if (!isSample && design && design.art !== 'plain' && !this.#site.still) {
-        art.push(this.#livingArt(name, <SlideArt design={design} height={height} />))
+        art.push(this.#livingArt(name, <SlideArt design={design} height={height} />, startsCovered(design.art)))
         if (phone) {
           this.#blocks.add('onlyWide')
           art[0].classList.add('on-wide')
-          art.push(this.#livingArt(`${name}-phone`, <SlideArt design={design} height={phone.height} phone />))
+          art.push(this.#livingArt(`${name}-phone`, <SlideArt design={design} height={phone.height} phone />, startsCovered(design.art)))
           art[1].classList.add('on-phone')
         }
       } else if (!isSample && design && design.art !== 'plain') {
@@ -283,11 +299,25 @@ class Writer {
         rule(`#${name}`, phone ? [...(isSample ? ['--height: 0'] : [`--height: ${num(phone.height)}`, ...phoneBack])] : ['--px: calc(100cqw / 1024)']),
       )
       const things = pairs.map((pair) => this.#thing(pair, isSample ? 'div' : pair.wide.id === main ? 'h1' : null, i))
-      const label = { id: name, class: 'slide', 'aria-label': slide.name || 'Untitled' }
+      const stays = this.#staying(id)
+      if (stays) this.#blocks.add('stays')
+      const over = !this.#site.still && liesOver(slides[i - 1], slide, this.#site.things)
+      if (over) this.#blocks.add('over')
+      const label = { id: name, class: ['slide', ...(stays ? ['stays'] : []), ...(over ? ['over'] : [])].join(' '), 'aria-label': slide.name || 'Untitled' }
       const note = this.#page.createComment(slide.name.replace(/-+/g, '-') || 'Untitled')
-      if (!isSample) return [note, this.#make('section', label, ...art, ...things)]
-      return [note, this.#make('div', { ...label, role: 'group' }, this.#ground(slide, things, phone && phone.things.length > 0 ? phone.height : null, phone !== null))]
+      const spot = stays ? [this.#make('span', { id: this.#spot(id) })] : []
+      if (!isSample) return [note, ...spot, this.#make('section', label, ...art, ...things)]
+      return [note, ...spot, this.#make('div', { ...label, role: 'group' }, this.#ground(slide, things, phone && phone.things.length > 0 ? phone.height : null, phone !== null))]
     })
+    // What stays is let go at the end of the element around it, when the last slide of the stack is there.
+    const nodes: Node[] = []
+    for (let i = 0; i < slides.length; i++) {
+      let last = i
+      while (last < slides.length - 1 && this.#staying(slides[last].id)) last++
+      nodes.push(...(last > i ? [this.#make('div', { class: 'stack' }, ...made.slice(i, last + 1).flat())] : made[i]))
+      i = last
+    }
+    return nodes
   }
 
   /** The biggest heading at the start says what the page is about. */
@@ -316,12 +346,14 @@ class Writer {
   }
 
   /** The shapes of a template in the page itself, where script.js can reach them. */
-  #livingArt(name: string, art: ReactNode): Element {
+  #livingArt(name: string, art: ReactNode, isThere: boolean): Element {
     const [svg] = this.#draw(art)
     clean(svg, `${name}-background`)
     svg.setAttribute('class', 'art')
     this.#blocks.add('art')
-    this.#arrives(svg, 'mosaic')
+    this.#blocks.add('arrive')
+    this.#parts.add('arrive')
+    if (!isThere) this.#arrives(svg, 'mosaic')
     return svg
   }
 
@@ -390,7 +422,9 @@ class Writer {
     const moves = motion !== 'none' && !turnsItself
 
     let inside: Node[]
-    if (isText) inside = this.#words(content, small?.content as Text | undefined)
+    const folds = isText ? content.folds : undefined
+    if (folds) inside = this.#folds(content as Text, small?.content as Text | undefined, name)
+    else if (isText) inside = this.#words(content, small?.content as Text | undefined)
     else if (content) inside = [this.#photo(content as Extract<Content, { type: 'picture' }>, slide)]
     else inside = this.#drawing(wide, small, name)
 
@@ -418,10 +452,12 @@ class Writer {
     }
 
     this.#place(name, wide, small, presses)
-    const link = wide.goesTo
+    const link = folds ? null : wide.goesTo
     const label = link && !isText && kind !== 'button' && content?.type !== 'picture' ? (linkName(this.#site, link) ?? 'Link') : null
     let element: Element
-    if (isText) {
+    if (folds) {
+      element = this.#make('div', { class: [...classes, 'folds'].join(' ') }, ...inside)
+    } else if (isText) {
       element = this.#make(tag ?? (content.font !== 'heading' ? 'p' : headingSize(wide) < 0.7 * headingSize(this.#biggest(wide.slide)!) ? 'h3' : 'h2'), { class: classes.join(' ') })
       const holder = link ? this.#make('a', {}) : element
       if (link) this.#link(holder, link)
@@ -466,6 +502,7 @@ class Writer {
     if (looks[1]) {
       const other = (key: 'place' | 'rest') => looks[1][key].filter((line) => !looks[0][key].includes(line))
       const place = other('place')
+      if (wide.turn && !small!.turn) place.push('rotate: none')
       this.#css.phone.push(rule(`.${name}`, [...place, ...other('rest')]))
     }
     if (!presses) return
@@ -477,10 +514,11 @@ class Writer {
 
   #look(thing: Thing): { place: string[]; rest: string[] } {
     const { content, solid } = thing
+    const turned = [`rotate: ${turnOf(thing) ?? 'none'}`].filter((line) => line !== 'rotate: none')
     let { left, top, width, height } = placeOf(thing)
     if (content?.type !== 'text') {
       const words = !content && kindOf(thing) === 'button' && !solid?.wrap ? this.#wordsOn(thing) : null
-      return { place: [`--x: ${num(left)}; --y: ${num(top)}; --w: ${num(width)}; --h: ${num(height)}`], rest: words ?? [] }
+      return { place: [`--x: ${num(left)}; --y: ${num(top)}; --w: ${num(width)}; --h: ${num(height)}`], rest: [...turned, ...(words ?? [])] }
     }
     // Letters are never exactly as wide on every device. A little room keeps the lines as they are.
     // Longer texts have lines that end where there is no more room, so there it would move words up.
@@ -490,7 +528,7 @@ class Writer {
     left -= { left: 0, center: spare / 2, right: spare }[content.align ?? 'left']
     width += spare
     const size = sizeOfWords(content) * thing.scale
-    return { place: [`--x: ${num(left)}; --y: ${num(top)}; --w: ${num(width)}; --size: ${num(size)}`], rest: this.#fontLines(content) }
+    return { place: [`--x: ${num(left)}; --y: ${num(top)}; --w: ${num(width)}; --size: ${num(size)}`], rest: [...turned, ...this.#fontLines(content)] }
   }
 
   /** How these words differ from other headings or texts. */
@@ -552,6 +590,18 @@ class Writer {
     const holder = this.#make('p', {})
     this.#breakLines(holder, wide.text, small && small.text !== wide.text)
     return [...holder.childNodes]
+  }
+
+  #folds({ text, folds }: Text, small: Text | undefined, name: string): Node[] {
+    this.#blocks.add('folds')
+    this.#use({ family: HANKEN, weight: 600, italic: false, text })
+    return partsOf(text).map(({ question, answer }, i) => {
+      const chip = chipOf(folds!, i)
+      const words = this.#make('p', {})
+      this.#breakLines(words, answer, small !== undefined)
+      const number = chip ? [this.#make('i', { style: `background: ${chip}` }, `${i + 1}`)] : []
+      return this.#make('details', { name: `${name}-list`, ...(i === 0 && { open: '' }) }, this.#make('summary', {}, ...number, this.#make('span', {}, question)), words)
+    })
   }
 
   #breakLines(holder: Element, text: string, joinsOnPhone = false) {
@@ -678,7 +728,7 @@ class Writer {
       return
     }
     const page = this.#files.get(goesTo)
-    element.setAttribute('href', page ? `${page}#${this.#ids.get(goesTo)}` : '#')
+    element.setAttribute('href', page ? `${page}#${this.#spot(goesTo)}` : '#')
   }
 
   #use(font: Used) {

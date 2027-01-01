@@ -1,4 +1,4 @@
-import { brightness, hexToHsv, hsvToHex, mix, readableOn } from '../draw/color'
+import { brightness, contrast, hexToHsv, hsvToHex, mix, readableOn } from '../draw/color'
 import { bodyOf, faceOf, kindOf, wordsStyle, type Thing } from './things'
 
 /** How a button moves when you press it. */
@@ -38,6 +38,13 @@ export function shade(color: string, moment: 'over' | 'press'): string {
   return hsvToHex({ h, s: Math.min(1, s * (1 + 4 * much)), v: v * (1 - much * (0.45 + 0.55 * s)) })
 }
 
+/** The same under words, but lighter when dark words would get lost on it. */
+function deeper(face: string, moment: 'over' | 'press', words: string) {
+  const deep = shade(face, moment)
+  const isLost = contrast(words, deep) < 4 && contrast(words, deep) < contrast(words, face)
+  return isLost ? mix(face, '#ffffff', SHADE[moment]) : deep
+}
+
 /** Whether a visitor can press it. */
 export const answers = (thing: Thing) => kindOf(thing) === 'button' || thing.goesTo !== null
 
@@ -62,7 +69,7 @@ export function answerOf(thing: Thing): Answer {
     face: face
       ? look === 'neon' && !thing.fill
         ? { rest: face, over: touch.over ?? mix(face, ink, 0.2), press: touch.press ?? mix(face, ink, 0.45) } // more light
-        : three(face)
+        : { rest: face, over: touch.over ?? deeper(face, 'over', words), press: touch.press ?? deeper(face, 'press', words) }
       : { rest: `${ink}00`, over: touch.over ?? ink + TINT.over, press: touch.press ?? ink + TINT.press },
     ink: null,
     words: { rest: words, over: wordsOn(touch.over), press: wordsOn(touch.press) },

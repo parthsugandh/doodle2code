@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { contrast } from '../draw/color'
 import { createButton, BUTTON_STYLES } from './buttonStyles'
 import { createContent } from './things'
 import { answerOf, answers, colorAt, shade, withTouch } from './touch'
@@ -19,6 +20,14 @@ it('gives every button style three different colors', () => {
     expect(new Set(Object.values(face!)).size, name).toBe(3)
     expect(answers(make(name))).toBe(true)
   }
+})
+
+it('gets lighter when dark words would get lost on a deeper color', () => {
+  const on = (fill: string) => answerOf({ ...make('Pill'), fill })
+  const light = on('#4f6bff')
+  expect(light.words!.rest).toBe('#111111')
+  expect(contrast('#111111', light.face!.press)).toBeGreaterThan(contrast('#111111', '#4f6bff'))
+  expect(contrast('#ffffff', on('#0f2ef1').face!.press)).toBeGreaterThan(contrast('#ffffff', '#0f2ef1'))
 })
 
 it('fills an outlined button a little, and leaves its words alone', () => {

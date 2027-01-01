@@ -1,16 +1,19 @@
-import type { ArtName, Look, PaletteName } from './designs'
-import { addSlide, changeSlide, type Site } from './site'
+import type { ArtName, Look } from './designs'
+import { addSlide, changeSlide, SLIDE_HEIGHT, type Site, type Slide } from './site'
 import { LAYOUTS, makeLayout, type LayoutName, type Measure, type OtherWords } from './templates'
-import { kindOf } from './things'
+import { kindOf, type Thing } from './things'
 
 type Website = {
   name: string
   look: Look
   art: ArtName // behind the first slide
-  slides: LayoutName[]
-  palettes?: PaletteName[] // for each slide, when they are not all the same
+  slides: (LayoutName | Part)[]
   words: OtherWords // what it says instead of the words in the templates
+  goal?: string // the slide that the buttons go to; without it, the last one
+  links?: Record<string, string> // from these words to the slide with this name
 }
+/** A slide that has something of its own. Without a palette it has the one from its template. */
+type Part = { layout: LayoutName; name?: string } & Pick<Slide, 'stays' | 'menu'>
 
 /** Whole websites to start from: a few templates that belong together. */
 export const WEBSITES = {
@@ -18,18 +21,52 @@ export const WEBSITES = {
     name: 'Mosaic',
     look: { palette: 'mosaic', style: 'modern' },
     art: 'wall',
-    slides: ['wall', 'statement', 'bright', 'numbers', 'contact'],
-    palettes: ['mosaic', 'mosaic', 'ink', 'sun', 'cobalt'],
+    // Our own home page, from the header to the footer.
+    slides: [
+      { layout: 'wall' },
+      { layout: 'gather', name: 'How we work' },
+      { layout: 'orbit', name: 'Why us', menu: true },
+      { layout: 'choices', name: 'Where to next' },
+      { layout: 'scribble', name: 'Big words' },
+      { layout: 'showcase', name: 'Our work' },
+      { layout: 'guide', name: 'How it works', menu: true },
+      { layout: 'headline', name: 'What you get' },
+      ...[1, 2, 3, 4, 5].map((n): Part => ({ layout: 'feature', name: `Card ${n}`, ...(n < 5 && { stays: true }) })),
+      { layout: 'tools', name: 'And more' },
+      { layout: 'posters', name: 'Favorites', menu: true },
+      { layout: 'plan', name: 'What’s next' },
+      { layout: 'play', name: 'Play' },
+      { layout: 'questions', name: 'Questions', menu: true },
+      { layout: 'finale', name: 'Contact', menu: true },
+      { layout: 'footer', name: 'Footer' },
+    ],
+    goal: 'Contact',
+    links: {
+      'Show me': 'Why us',
+      'Our work': 'Our work',
+      Prices: 'Questions',
+      'Our story': 'Why us',
+      Ideas: 'Favorites',
+      Questions: 'Questions',
+      Shop: 'Favorites',
+      News: 'What’s next',
+      Gallery: 'Our work',
+      Team: 'How we work',
+      Events: 'What’s next',
+      Go: 'Play',
+      'Why us': 'Why us',
+      'How it works': 'How it works',
+      'What you get': 'What you get',
+      Favorites: 'Favorites',
+      'What’s next': 'What’s next',
+      Email: 'Contact',
+      Phone: 'Contact',
+    },
     words: {
       'Say hello\nin two lines': 'Ideas that\nstand out',
       'Who you are and what\nyou do, in a few words.': 'A small team that makes\nbrands easy to love.',
       'Get started': 'Work with us',
-      'Say why you do it.\nA few honest lines,\nin your own words.\nThey light up while\nsomeone scrolls.':
-        'Most websites look\nthe same. Yours does\nnot have to. We start\nwith what makes you\ndifferent, and build\neverything on that.',
-      'First thing': 'Strategy',
-      'Second thing': 'Design',
-      'Third thing': 'Websites',
-      'happy customers': 'projects',
+      'Say what you\nbelieve in. Big\nwords light up\nwhile someone\nreads along.': 'Most things\nlook the same.\nYours do not\nhave to. We start\nwith what makes\nyou different.',
     },
   },
   business: {
@@ -208,7 +245,7 @@ export type WebsiteName = keyof typeof WEBSITES
 export const WEBSITE_NAMES = Object.keys(WEBSITES) as WebsiteName[]
 const websiteOf = (name: WebsiteName): Website => WEBSITES[name]
 
-const NAMES: Record<LayoutName, string> = {
+const NAMES: Partial<Record<LayoutName, string>> = {
   wall: 'Home',
   statement: 'Why',
   bright: 'What we do',
@@ -222,30 +259,51 @@ const NAMES: Record<LayoutName, string> = {
   contact: 'Contact',
 }
 
+/** The slides of a whole website, in their own colors unless it has one look for all of them. */
+export function partsOf(name: WebsiteName): (Part & { look: Look; art: ArtName; name: string; nth: number })[] {
+  const { look, art, slides, words } = websiteOf(name)
+  return slides.map((slide, i) => {
+    const part = typeof slide === 'string' ? { layout: slide } : slide
+    const own = LAYOUTS[part.layout]
+    const title = part.name ?? NAMES[part.layout] ?? own.name
+    return {
+      ...part,
+      name: words[title] ?? title,
+      look: typeof slide === 'string' ? look : own.look,
+      art: i === 0 ? art : own.art,
+      nth: slides.slice(0, i).filter((other) => typeof other !== 'string' && other.layout === part.layout).length,
+    }
+  })
+}
+
 /** Makes a whole website out of one that is still empty. Its buttons already go somewhere. */
 export function fillWebsite(empty: Site, name: WebsiteName, measure: Measure, wanted: Look | null = null): Site {
-  const { look: own, art, slides, palettes, words } = websiteOf(name)
-  // Without a look, it gets the template's own.
-  const looks = slides.map((_, i): Look => wanted ?? { ...own, palette: palettes?.[i] ?? own.palette })
+  const { words, goal, links = {} } = websiteOf(name)
+  const parts = partsOf(name).map((part) => ({ ...part, look: wanted ?? part.look }))
   let site = empty
-  const ids = slides.map((_, i) => {
+  const ids = parts.map((_, i) => {
     if (i === 0) return empty.slides[0].id
     const added = addSlide(site, site.slides.at(-1)!.id)
     site = added.site
     return added.id
   })
-  const last = ids.at(-1)!
-  const things = slides.flatMap((layout, i) => {
-    const made = makeLayout(layout, looks[i], ids[i], measure, words)
-    if (ids[i] === last) return made
+  const idOf = (slide: string) => ids[parts.findIndex((part) => part.name === slide)]
+  const last = goal ? idOf(goal) : ids.at(-1)!
+  const things = parts.flatMap(({ layout, look, nth }, i) => {
+    const made = makeLayout(layout, look, ids[i], measure, words, nth)
     const buttons = made.filter((thing) => kindOf(thing) === 'button')
     // With two buttons on the first slide, the first one goes on to the next slide.
     const next = i === 0 && buttons.length > 1 ? buttons[0] : null
-    return made.map((thing) => (buttons.includes(thing) ? { ...thing, goesTo: thing === next ? ids[1] : last } : thing))
+    return made.map((thing): Thing => {
+      const isButton = buttons.includes(thing)
+      const said = isButton ? thing.words : thing.content?.type === 'text' ? thing.content.text : ''
+      const goesTo = Object.hasOwn(links, said) ? idOf(links[said]) : isButton ? (thing === next ? ids[1] : last) : null
+      return goesTo && goesTo !== ids[i] ? { ...thing, goesTo } : thing
+    })
   })
-  slides.forEach((layout, i) => {
-    const design = { ...looks[i], art: i === 0 ? art : LAYOUTS[layout].art }
-    site = changeSlide(site, ids[i], { design, name: words[NAMES[layout]] ?? NAMES[layout] })
+  parts.forEach(({ layout, look, art, name: title, stays, menu }, i) => {
+    const { height = SLIDE_HEIGHT } = LAYOUTS[layout]
+    site = changeSlide(site, ids[i], { design: { ...look, art }, name: title, height, ...(stays && { stays }), ...(menu && { menu }) })
   })
   return { ...site, things: [...site.things, ...things] }
 }

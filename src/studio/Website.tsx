@@ -2,13 +2,15 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { arrivesAs, markSample } from '../motion/arrivals'
 import { watchArrivals } from '../motion/arrive.js'
 import { followRoutes } from '../motion/route.js'
+import { letStay } from '../motion/stay'
 import '../motion/arrive.css'
 import { PageFrame } from '../page/PageFrame'
 import { SlideGround } from '../page/SlideGround'
+import { startsCovered } from './designs'
 import { fontsOf, fontsReady, haveFonts } from './fonts'
 import { sizeOfText } from './measure'
 import { PHONE_WIDTH, phoneSlide } from './phone'
-import { isFree, PAGE_WIDTH, type Slide } from './site'
+import { isFree, liesOver, PAGE_WIDTH, type Slide } from './site'
 import type { Thing } from './things'
 import { ThingView } from './ThingView'
 
@@ -119,7 +121,11 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
   useLayoutEffect(() => {
     const sheet = first.current?.parentElement
     if (!sheet || !ready || still) return
-    for (const art of sheet.querySelectorAll<SVGElement>('.slide-art')) art.dataset.arrives = 'mosaic'
+    for (const art of sheet.querySelectorAll<SVGElement>('.slide-art')) {
+      const slide = slides.find(({ id }) => id === art.closest('.slide')!.id)
+      if (art.closest('[data-over]')) continue // not there at all
+      if (!startsCovered(slide?.design?.art ?? '')) art.dataset.arrives = 'mosaic'
+    }
     for (const ground of sheet.querySelectorAll('.ground')) markSample(ground)
     // Opening goes through a curtain of tiles. It starts when they fall, or you would miss it.
     let stop = () => {}
@@ -135,6 +141,11 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
     if (sheet && ready) return followRoutes(sheet)
   }, [ready, slides, things])
 
+  useLayoutEffect(() => {
+    const sheet = first.current?.parentElement
+    if (sheet && ready && !still) return letStay(sheet)
+  }, [ready, still, slides])
+
   return (
     <PageFrame width={phone ? PHONE_WIDTH : PAGE_WIDTH}>
       {slides.map((slide, i) => (
@@ -144,6 +155,8 @@ export function Website({ slides, things, phone, still, onGo, onFill }: Props) {
           id={slide.id}
           className="slide"
           aria-label={slide.name}
+          data-over={!phone && !still && liesOver(slides[i - 1], slide, things) ? '' : undefined}
+          data-stays={slide.stays && !still ? '' : undefined}
           style={{ visibility: phone && !measurable ? 'hidden' : undefined }}
         >
           {phone ? onPhone(slide, i) : asDrawn(slide)}

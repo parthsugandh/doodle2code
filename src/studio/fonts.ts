@@ -1,3 +1,4 @@
+import type { Folds } from './folds'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/bodoni-moda'
 import '@fontsource-variable/bodoni-moda/wght-italic.css'
@@ -96,6 +97,7 @@ export type WordStyle = {
   align?: 'left' | 'center' | 'right'
   line?: number // from one line to the next, as in the PDF it came from; 1 is the size of the letters
   room?: number // how wide it was there, in page units
+  folds?: Folds // questions that open and close
 }
 
 const REGULAR = 400

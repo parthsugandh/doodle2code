@@ -26,7 +26,7 @@ import { SLIDE_HEIGHT, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
 import { LAYOUT_NAMES, LAYOUTS, makeLayout, styleReady, type LayoutName, type OtherWords } from './templates'
 import type { Thing } from './things'
-import { WEBSITE_NAMES, WEBSITES, type WebsiteName } from './websites'
+import { partsOf, WEBSITE_NAMES, WEBSITES, type WebsiteName } from './websites'
 
 const NO_THINGS: Thing[] = []
 
@@ -42,8 +42,8 @@ const oneSlide = (look: Look | null): Choice[] =>
   })
 const wholeSite = (look: Look | null): Choice[] =>
   WEBSITE_NAMES.map((key) => {
-    const { name, look: own, art, slides, words } = WEBSITES[key]
-    return { key, name, layout: slides[0], design: { ...(look ?? own), art }, words }
+    const { name, look: own, art, words } = WEBSITES[key]
+    return { key, name, layout: partsOf(key)[0].layout, design: { ...(look ?? own), art }, words }
   })
 
 type PicturesProps = {

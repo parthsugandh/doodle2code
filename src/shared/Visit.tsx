@@ -5,7 +5,7 @@ import { MadeWith, OwnBrand } from '../studio/Logo'
 import { useNarrow } from '../studio/hands'
 import { putOnTab } from '../studio/ownLogo'
 import { showPart } from '../studio/showPart'
-import { webPages, type Site } from '../studio/site'
+import { menuOf, webPages, type Site } from '../studio/site'
 import '../studio/studio.css'
 import { Website } from '../studio/Website'
 
@@ -15,6 +15,7 @@ type Spot = { slide: string; smooth: boolean }
 export function Visit({ site, name }: { site: Site; name: string }) {
   const pages = webPages(site.slides)
   const [spot, setSpot] = useState<Spot>(() => ({ slide: location.hash.slice(1), smooth: false }))
+  const menu = menuOf(site)
   const page = pages.find((slides) => slides.some((slide) => slide.id === spot.slide)) ?? pages[0]
   const scroller = useRef<HTMLElement>(null)
   const phone = useNarrow()
@@ -71,9 +72,9 @@ export function Visit({ site, name }: { site: Site; name: string }) {
       <header>
         <OwnBrand brand={brand} name={name} first={pages[0][0].id} onGo={goTo} />
       </header>
-      {pages.length > 1 && !site.hidePageButtons && (
+      {menu.length > 0 && (
         <nav className="web-pages glass" aria-label="Web pages">
-          {pages.map(([{ id, name }]) => (
+          {menu.map(({ id, name }) => (
             <button key={id} type="button" aria-current={id === first ? 'page' : undefined} onClick={() => goTo(id)}>
               {name || 'Untitled'}
             </button>

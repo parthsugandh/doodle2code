@@ -19,11 +19,20 @@ export const READY_SHAPES = {
   quarter: 'Quarter',
   slope: 'Slope',
 }
-export type ReadyShape = keyof typeof READY_SHAPES
+/** Drawn by hand, for the buttons in our templates. On a tile of 100 by 100, like the mosaic. */
+const WOBBLY = {
+  wobbly1: 'M0.4 49.6C-3.5 13.4 19.4 -2.7 48.6 0.4C80.2 2.4 101.5 16.4 99.9 51.6C98.7 89.7 73.1 101.8 43.9 99.8C16.2 98.8 3.6 82.7 0.4 49.6Z',
+  wobbly2: 'M2.8 18.7C15.3 -2.4 33.6 11.7 51.1 4.7C68.7 -2.4 89.2 -4.1 97.3 18.7C103.1 39.8 98.7 76.7 92.1 90.8C79 103.1 65 89 49.7 94.3C34.3 99.6 12.3 106.6 5 87.3C-0.8 69.7 -1.6 34.5 2.8 18.7Z',
+  wobbly3: 'M8.7 4.1C33.9 -7.4 66.4 9.9 90.1 0.3C99.5 8 95.9 32.9 98.8 52.1C101.7 71.2 99.5 92.3 90.9 98.1C64.2 103.8 34.7 90.4 10.2 100C-0.7 98.1 3 67.4 0.8 50.1C-1.4 32.9 0.8 8 8.7 4.1Z',
+  wobbly4: 'M50 0C72.4 0 99.2 22 100 49.1C100.7 76.2 77.6 101.6 50.7 99.9C23.9 98.2 0 77.9 0 50.8C0 23.7 27.6 0 50 0Z',
+}
+export type PlainShape = keyof typeof READY_SHAPES
+export type ReadyShape = PlainShape | keyof typeof WOBBLY
 /** The ones that are also in the mosaic on the home page. */
-type MosaicShape = Exclude<ReadyShape, 'square' | 'rectangle' | 'rounded' | 'pill' | 'circle'>
+type MosaicShape = Exclude<keyof typeof READY_SHAPES, 'square' | 'rectangle' | 'rounded' | 'pill' | 'circle'>
 const MOSAIC: readonly ReadyShape[] = ['flower', 'star', 'leaf', 'arch', 'quarter', 'slope'] satisfies MosaicShape[]
 const isMosaic = (shape: ReadyShape): shape is MosaicShape => MOSAIC.includes(shape)
+const isWobbly = (shape: ReadyShape): shape is keyof typeof WOBBLY => shape in WOBBLY
 export type ReadyUse = 'button' | 'icon'
 
 const SIZES: Record<ReadyUse, Partial<Record<ReadyShape, [width: number, height: number]>>> = {
@@ -41,9 +50,9 @@ export function outlineFor(shape: ReadyShape, width: number, height: number): st
     const [rx, ry] = [width / 2, height / 2]
     return ovalPath(rx, ry, ([x, y]) => [x + rx, y + ry])
   }
-  if (isMosaic(shape)) {
+  if (isMosaic(shape) || isWobbly(shape)) {
     // Its tile is 100 by 100. Every curve is three points.
-    const numbers = SHAPES[shape].match(/-?\d+(?:\.\d+)?/g)!.map((n, i) => Math.round(Number(n) * (i % 2 ? height : width)) / 100)
+    const numbers = (isMosaic(shape) ? SHAPES[shape] : WOBBLY[shape]).match(/-?\d+(?:\.\d+)?/g)!.map((n, i) => Math.round(Number(n) * (i % 2 ? height : width)) / 100)
     const curves = Array.from({ length: (numbers.length - 2) / 6 }, (_, i) => `C${numbers.slice(2 + i * 6, 8 + i * 6).join(' ')}`)
     return `M${numbers[0]} ${numbers[1]} ${curves.join(' ')} Z`
   }
@@ -65,7 +74,7 @@ function strokeFor(ready: ReadyShape, width: number, height: number, color: stri
   const line = createLine(path, { color, size: LINE, thinning: 0 })
   const points = pointsAlong(path).map(([x, y]): Point => [x, y])
   const read = { points, closed: true, corners: [], size: sizeOf(points) }
-  const name = ready === 'rounded' || ready === 'pill' || isMosaic(ready) ? ('rectangle' as const) : ready
+  const name = ready === 'rounded' || ready === 'pill' || isMosaic(ready) || isWobbly(ready) ? ('rectangle' as const) : ready
   return { ...line, shape: { drawn: line.points, read, perfect: { name, path }, finish: 'perfect', smoothness: 0, ready } }
 }
 
