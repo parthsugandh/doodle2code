@@ -226,3 +226,5 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] Change a word, delete a slide and add one. The new slide offers single templates in the same colors
 - [ ] Undo brings the templates back
 - [ ] On a dark slide you can see the phone and share buttons in See website
+- [ ] Under Design, other letters change on all five slides, and nothing overlaps. Undo brings the old ones back
+- [ ] On a new website, choose colors and letters first and then a template: you get five slides in your own look

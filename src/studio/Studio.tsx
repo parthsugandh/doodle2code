@@ -74,7 +74,7 @@ import { Corners } from './Corners'
 import { isUpright, makeRoom, stripOn, type Edge } from './dock'
 import './studio.css'
 import type { News } from './sync'
-import { fillSlide, recolorSite, redesign, styleReady, type LayoutName } from './templates'
+import { fillSlide, redesign, restyleSite, styleReady, type LayoutName } from './templates'
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
@@ -555,7 +555,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   const isBlank = !sheet && !slide.design && isFree(site, slide.id)
-  const isNew = isBlank && site.slides.length === 1
+  const isNew = !sheet && site.slides.length === 1 && isFree(site, slide.id)
   // A new slide follows the ones you already gave a template.
   const siteLook = useMemo<Look | null>(() => {
     const design = site.slides.findLast((s) => s.design)?.design
@@ -596,9 +596,9 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   /** A new website gets all the slides of a template at once, and then you change what you like. */
-  function pickWebsite(name: WebsiteName) {
+  function pickWebsite(name: WebsiteName, look: Look | null = null) {
     setDesigning(null)
-    const made = fillWebsite(site, name, sizeOfText)
+    const made = fillWebsite(site, name, sizeOfText, look)
     update(() => made)
     setNotice(`Your ${made.slides.length} slides are ready. Tap anything to change it.`)
   }
@@ -665,12 +665,12 @@ export function Studio({ opened }: { opened: Opened }) {
     }, designing?.step)
   }
 
-  /** Colors are for every slide with a template, so that the whole website matches. */
-  function changeColors({ palette, style }: Look) {
+  /** Colors and letters are for every slide with a template, so that the whole website matches. */
+  function changeLook(look: Look, part: keyof Look) {
     update((all) => {
-      const fresh = slide.ground === 'empty' && !slide.design
-      const ready = fresh ? changeSlide(all, slide.id, { design: { palette, style, art: 'plain' } }) : all
-      return recolorSite(ready, palette, sizeOfText)
+      const fresh = slide.ground === 'empty' && !slide.design && !slide.backdrop
+      const ready = fresh ? changeSlide(all, slide.id, { design: { ...look, art: 'plain' } }) : all
+      return restyleSite(ready, { [part]: look[part] }, sizeOfText)
     }, designing?.step)
   }
 
@@ -1358,7 +1358,8 @@ export function Studio({ opened }: { opened: Opened }) {
               onReuse={(one) =>
                 putTemplates([{ file: one.slide.backdrop!, width: PAGE_WIDTH, height: one.slide.height, things: one.things }])
               }
-              onColors={changeColors}
+              onColors={(look) => changeLook(look, 'palette')}
+              onLetters={(look) => void styleReady(look).then(() => changeLook(look, 'style'))}
               onDesign={changeDesign}
               onClose={closeDesigning}
             />

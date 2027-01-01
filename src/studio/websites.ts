@@ -201,8 +201,9 @@ const NAMES: Record<LayoutName, string> = {
 }
 
 /** Makes a whole website out of one that is still empty. Its buttons already go somewhere. */
-export function fillWebsite(empty: Site, name: WebsiteName, measure: Measure): Site {
-  const { look, art, slides, words } = websiteOf(name)
+export function fillWebsite(empty: Site, name: WebsiteName, measure: Measure, wanted: Look | null = null): Site {
+  const { look: own, art, slides, words } = websiteOf(name)
+  const look = wanted ?? own // without a look, it gets the template's own
   let site = empty
   const ids = slides.map((_, i) => {
     if (i === 0) return empty.slides[0].id

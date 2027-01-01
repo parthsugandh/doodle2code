@@ -1,8 +1,8 @@
-import { paletteOf, styleOf, type AnyPalette, type ArtName, type Design, type Look, type Palette } from './designs'
+import { paletteOf, styleOf, type ArtName, type Design, type Look, type Palette } from './designs'
 import { fontReady, type WordStyle } from './fonts'
 import { createShape, reshape, readyOf } from './readyShapes'
 import { changeSlide, SLIDE_HEIGHT, type Site } from './site'
-import { createContent, kindOf, refit, type Thing } from './things'
+import { createContent, kindOf, placeOf, refit, type Thing } from './things'
 
 type Size = { width: number; height: number }
 export type Measure = (words: WordStyle & { text: string }) => Size
@@ -292,13 +292,87 @@ export function redesign(site: Site, id: string, design: Design, measure: Measur
     if (kindOf(thing) === 'box' && readyOf(thing) === corner(from)) return reshape(next, corner(to))
     return next
   }
-  return { ...changed, things: changed.things.map((t) => (t.slide === id ? renew(t) : t)) }
+  const here = changed.things.filter((t) => t.slide === id)
+  const next = new Map(keepApart(here, here.map(renew)).map((t) => [t.id, t]))
+  return { ...changed, things: changed.things.map((t) => next.get(t.id) ?? t) }
 }
 
-/** Gives every slide with a template the same colors, so that the whole website matches. */
-export function recolorSite(site: Site, palette: AnyPalette, measure: Measure): Site {
+const MOST_OF_SLIDE = 480 // px; something this tall is beside or behind everything, and stays
+
+type Row = { top: number; bottom: number; grown: number; down: number }
+
+/**
+ * Other letters can be taller. Words and buttons beside each other are one row, and the space between rows stays
+ * the same, so columns stay in line and choosing the old letters again puts everything back.
+ * The slide grows from its middle. Cards, pictures and drawings move along with the rows they are at.
+ */
+function keepApart(before: Thing[], after: Thing[]): Thing[] {
+  const inRow = ({ content }: Thing, i: number) => content?.type === 'text' || kindOf(before[i]) === 'button'
+  const parts = before
+    .map((thing, i) => {
+      const { left, top, width, height } = placeOf(thing)
+      const grown = placeOf(after[i]).height - height
+      return { i, left, right: left + width, top, bottom: top + height, grown, down: 0 }
+    })
+    .filter(({ i }) => inRow(before[i], i))
+    .sort((a, b) => a.top - b.top)
+  if (parts.every((p) => p.grown === 0)) return after
+
+  const rows: (Row & { parts: typeof parts })[] = []
+  for (const part of parts) {
+    const row = rows.at(-1)
+    if (!row || part.top > row.bottom - 1) {
+      rows.push({ ...part, down: 0, parts: [part] })
+      continue
+    }
+    // Something tall can have several things beside it, below each other. Those keep apart too.
+    const above = row.parts.filter((p) => p.bottom - 1 < part.top && p.left < part.right && part.left < p.right)
+    part.down = Math.max(0, ...above.map((p) => p.down + p.grown))
+    row.parts.push(part)
+    row.bottom = Math.max(row.bottom, part.bottom)
+  }
+  let down = 0
+  for (const row of rows) {
+    row.down = down
+    row.grown = Math.max(...row.parts.map((p) => p.bottom + p.down + p.grown)) - row.bottom
+    down += row.grown
+  }
+
+  const moved = [...after]
+  const move = (i: number, by: number) => {
+    const shift = placeOf(before[i]).top + by - placeOf(after[i]).top
+    if (Math.abs(shift) > 0.01) moved[i] = { ...after[i], y: after[i].y + shift }
+  }
+  for (const row of rows) for (const part of row.parts) move(part.i, row.down + part.down - down / 2)
+
+  // How far the middle of each row moved. In between, it is something in between.
+  const middles = rows.map((row) => ({ at: (row.top + row.bottom) / 2, by: row.down + row.grown / 2 - down / 2 }))
+  before.forEach((thing, i) => {
+    const { left, top, width, height } = placeOf(thing)
+    if (inRow(thing, i) || height > MOST_OF_SLIDE) return
+    const at = top + height / 2
+    const inside = parts.filter((p) => {
+      const middle = (p.top + p.bottom) / 2
+      return p.left >= left && p.right <= left + width && middle > top && middle < top + height
+    })
+    if (inside.length > 0) {
+      const places = inside.map((p) => placeOf(moved[p.i]))
+      const middle = (Math.min(...places.map((b) => b.top)) + Math.max(...places.map((b) => b.top + b.height))) / 2
+      return move(i, middle - (Math.min(...inside.map((p) => p.top)) + Math.max(...inside.map((p) => p.bottom))) / 2)
+    }
+    const next = middles.findIndex((m) => m.at > at)
+    if (next === 0) return move(i, middles[0].by)
+    if (next < 0) return move(i, middles.at(-1)!.by)
+    const [a, b] = [middles[next - 1], middles[next]]
+    move(i, a.by + ((b.by - a.by) * (at - a.at)) / (b.at - a.at))
+  })
+  return moved
+}
+
+/** Gives every slide with a template the same colors or letters, so that the whole website matches. */
+export function restyleSite(site: Site, change: Partial<Look>, measure: Measure): Site {
   return site.slides.reduce(
-    (all, { id, design }) => (design ? redesign(all, id, { ...design, palette }, measure) : all),
+    (all, { id, design }) => (design ? redesign(all, id, { ...design, ...change }, measure) : all),
     site,
   )
 }
