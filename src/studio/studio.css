@@ -198,6 +198,11 @@
   isolation: isolate;
 }
 
+/* Their edges rarely end on a whole pixel, and then the white behind them shows as a thin line. */
+.slide + .slide {
+  margin-top: -1px;
+}
+
 /* A slide that stays as you drew it, on a phone */
 .as-drawn {
   position: relative;
@@ -4811,6 +4816,66 @@ a.menu-row {
   order: 1; /* under the ready-made ones, where there is room */
   justify-self: center;
   margin-top: 6px;
+}
+
+/* In See website, so that a blank page never looks broken. */
+.still-empty {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 12px;
+  place-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-height: 600px;
+  padding: 24px;
+  background: #fff;
+  color: var(--ink);
+  text-align: center;
+}
+
+/* Clear of the buttons at the top, also on a phone, where a slide is not as tall. */
+.slide:has(> .still-empty) {
+  min-height: 440px;
+}
+
+.still-empty h2,
+.still-empty p {
+  margin: 0;
+}
+
+.still-empty h2 {
+  font: 650 32px/1.15 var(--font);
+  letter-spacing: -0.03em;
+}
+
+.still-empty p {
+  color: var(--quiet);
+  font-size: 18px;
+}
+
+.studio .still-empty button {
+  height: 52px;
+  margin-top: 10px;
+  padding: 0 26px;
+  border-radius: 26px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  transition: scale 0.35s var(--spring);
+}
+
+.still-empty button:active {
+  scale: 0.95;
+}
+
+/* Light enough to see them on a dark slide too. */
+.trying header :is(.brand, .which-phone, .see-phone:not([aria-pressed='true']), .share:not([aria-expanded='true'])).glass {
+  background: #fbfcffeb;
 }
 
 /* An upright iPad: only the "d", so there is more room for your slides. */

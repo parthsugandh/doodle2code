@@ -80,6 +80,7 @@ import { ThingMenu } from './ThingMenu'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
 import { Wall } from './Wall'
+import { fillWebsite, type WebsiteName } from './websites'
 import { Website } from './Website'
 import { Zoom } from './Zoom'
 
@@ -315,6 +316,17 @@ export function Studio({ opened }: { opened: Opened }) {
     [site.slides, slide.id, many],
   )
 
+  /** From an empty slide in See website, back to where you can put something on it. */
+  const fillEmpty = useCallback(
+    (id: string) => {
+      setPicking(null)
+      setSharing(null)
+      setTrying(false)
+      open(id)
+    },
+    [open],
+  )
+
   /** As a visitor: scrolls to a slide on this web page, or opens the page it is on. */
   const goTo = useCallback(
     (id: string) => {
@@ -543,6 +555,7 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   const isBlank = !sheet && !slide.design && isFree(site, slide.id)
+  const isNew = isBlank && site.slides.length === 1
   // A new slide follows the ones you already gave a template.
   const siteLook = useMemo<Look | null>(() => {
     const design = site.slides.findLast((s) => s.design)?.design
@@ -581,6 +594,17 @@ export function Studio({ opened }: { opened: Opened }) {
     // The card stays, to try others and to pick the colors. It all counts as one step to undo.
     setDesigning({ fills: id, step })
   }
+
+  /** A new website gets all the slides of a template at once, and then you change what you like. */
+  function pickWebsite(name: WebsiteName) {
+    setDesigning(null)
+    const made = fillWebsite(site, name, sizeOfText)
+    update(() => made)
+    setNotice(`Your ${made.slides.length} slides are ready. Tap anything to change it.`)
+  }
+
+  const pickStarter = (key: LayoutName | WebsiteName) =>
+    isNew ? pickWebsite(key as WebsiteName) : pickTemplate(key as LayoutName, siteLook)
 
   /** Your own templates, made in Canva, PowerPoint, Figma or anything else. A PDF or PowerPoint brings its words along. */
   async function takeTemplates(files: File[]) {
@@ -839,7 +863,7 @@ export function Studio({ opened }: { opened: Opened }) {
         const under = document.elementFromPoint(...toScreen([x, y]))
         if (under?.closest('.starter .own-template')) return templateInput.current?.click()
         const template = under?.closest<HTMLElement>('.starter [data-template]')?.dataset.template
-        if (template) return pickTemplate(template as LayoutName, siteLook)
+        if (template) return pickStarter(template as LayoutName | WebsiteName)
       }
       const tapped = thingAt(things, [x, y])
       // A tap chooses a thing. On the chosen thing it is a dot, such as an eye.
@@ -906,7 +930,7 @@ export function Studio({ opened }: { opened: Opened }) {
         <main ref={scroller} className="page-scroll">
           {trying ? (
             <>
-              <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} onGo={goTo} />
+              <Website key={`${shown} ${asPhone}`} slides={page} things={site.things} phone={narrow || asPhone} onGo={goTo} onFill={fillEmpty} />
               {site.logo && <MadeWith onClick={leaveFor} />}
             </>
           ) : (
@@ -966,7 +990,8 @@ export function Studio({ opened }: { opened: Opened }) {
                                   look={siteLook}
                                   asleep={drawing}
                                   draws={draws}
-                                  onPick={(layout) => pickTemplate(layout, siteLook)}
+                                  whole={isNew}
+                                  onPick={pickStarter}
                                   onOwn={askForTemplate}
                                 />
                               )}
@@ -1318,6 +1343,8 @@ export function Studio({ opened }: { opened: Opened }) {
           )}
           {designing && (
             <TemplatesCard
+              whole={isNew}
+              onWhole={pickWebsite}
               design={slide.design}
               look={siteLook}
               strip={settings.strip}

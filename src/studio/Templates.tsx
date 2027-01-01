@@ -24,16 +24,30 @@ import { sizeOfText, startAtChosen } from './measure'
 import { nameOf, threeOf, type Three } from './ownColors'
 import { SLIDE_HEIGHT, type Slide } from './site'
 import { SlidePicture } from './SlidePicture'
-import { LAYOUT_NAMES, LAYOUTS, makeLayout, styleReady, type LayoutName } from './templates'
+import { LAYOUT_NAMES, LAYOUTS, makeLayout, styleReady, type LayoutName, type OtherWords } from './templates'
 import type { Thing } from './things'
+import { WEBSITE_NAMES, WEBSITES, type WebsiteName } from './websites'
 
 const NO_THINGS: Thing[] = []
 
 type Own = { slide: Slide; things: Thing[] }
 
+/** What you can pick, with the slide you see of it. */
+type Choice = { key: string; name: string; layout: LayoutName; design: Design; words?: OtherWords }
+
+const oneSlide = (look: Look | null): Choice[] =>
+  LAYOUT_NAMES.map((key) => {
+    const { name, art, look: own } = LAYOUTS[key]
+    return { key, name, layout: key, design: { ...(look ?? own), art } }
+  })
+const WHOLE: Choice[] = WEBSITE_NAMES.map((key) => {
+  const { name, look, art, slides, words } = WEBSITES[key]
+  return { key, name, layout: slides[0], design: { ...look, art }, words }
+})
+
 type PicturesProps = {
-  look: Look | null // null: every template in its own colors and letters
-  onPick: (layout: LayoutName) => void
+  choices: Choice[]
+  onPick: (key: string) => void
   onOwn: () => void // brings a template of your own
   own?: Own[] // the ones you brought before
   onReuse?: (own: Own) => void
@@ -49,27 +63,26 @@ const slideWith = (design: Design): Slide => ({
 })
 
 /** Every template, as a small picture of the slide you get. */
-function TemplatePictures({ look, onPick, onOwn, own = [], onReuse }: PicturesProps) {
-  const [made, setMade] = useState<{ name: LayoutName; slide: Slide; things: Thing[] }[]>([])
+function TemplatePictures({ choices, onPick, onOwn, own = [], onReuse }: PicturesProps) {
+  const [made, setMade] = useState<{ key: string; slide: Slide; things: Thing[] }[]>([])
 
   useEffect(() => {
     let current = true
-    const looks = LAYOUT_NAMES.map((name) => look ?? LAYOUTS[name].look)
     // Letters can only be measured once they are there.
-    Promise.all(looks.map(styleReady)).then(() => {
+    Promise.all(choices.map((c) => styleReady(c.design))).then(() => {
       if (!current) return
       setMade(
-        LAYOUT_NAMES.map((name, i) => ({
-          name,
-          slide: slideWith({ ...looks[i], art: LAYOUTS[name].art }),
-          things: makeLayout(name, looks[i], 'template', sizeOfText),
+        choices.map(({ key, layout, design, words }) => ({
+          key,
+          slide: slideWith(design),
+          things: makeLayout(layout, design, 'template', sizeOfText, words),
         })),
       )
     })
     return () => {
       current = false
     }
-  }, [look])
+  }, [choices])
 
   return (
     <div className="templates">
@@ -88,14 +101,14 @@ function TemplatePictures({ look, onPick, onOwn, own = [], onReuse }: PicturesPr
           Yours{own.length > 1 && ` ${i + 1}`}
         </button>
       ))}
-      {LAYOUT_NAMES.map((name) => {
-        const picture = made.find((m) => m.name === name)
+      {choices.map(({ key, name }) => {
+        const picture = made.find((m) => m.key === key)
         return (
-          <button key={name} type="button" data-template={name} disabled={!picture} onClick={() => onPick(name)}>
+          <button key={key} type="button" data-template={key} disabled={!picture} onClick={() => onPick(key)}>
             <span className="template-picture">
               {picture && <SlidePicture slide={picture.slide} things={picture.things} />}
             </span>
-            {LAYOUTS[name].name}
+            {name}
           </button>
         )
       })}
@@ -103,18 +116,24 @@ function TemplatePictures({ look, onPick, onOwn, own = [], onReuse }: PicturesPr
   )
 }
 
-type StarterProps = PicturesProps & {
+type StarterProps = {
+  look: Look | null // null: every template in its own colors and letters
+  whole: boolean // the website is still empty, so you can take all of one
+  onPick: (key: LayoutName | WebsiteName) => void
+  onOwn: () => void
   asleep: boolean // the Pencil is busy; then it gets out of the way
   draws: boolean
 }
 
 /** On an empty slide: something to begin with, so that you never face a blank page. */
-export function Starter({ asleep, draws, ...pictures }: StarterProps) {
+export function Starter({ look, whole, asleep, draws, onPick, onOwn }: StarterProps) {
+  const choices = useMemo(() => (whole ? WHOLE : oneSlide(look)), [whole, look])
+  const or = draws ? 'Or draw right over this. It goes away.' : 'Or begin from nothing with the tools below.'
   return (
     <section className={asleep ? 'starter asleep' : 'starter'} aria-label="Templates">
       <h2>Start with a template</h2>
-      <p>{draws ? 'Or draw right over this. It goes away.' : 'Or begin from nothing with the tools below.'}</p>
-      <TemplatePictures {...pictures} />
+      <p>{whole ? 'You get a whole website, and can change all of it.' : or}</p>
+      <TemplatePictures choices={choices} onPick={(key) => onPick(key as LayoutName | WebsiteName)} onOwn={onOwn} />
     </section>
   )
 }
@@ -125,6 +144,8 @@ type CardProps = {
   strip: Edge // where your slides lie, to stay clear of them
   ownBackground: boolean // off for the sample's slides, which have their own
   fills: boolean // whether a template goes on this slide or on a new one
+  whole: boolean // the website is still empty, so you can take all of one
+  onWhole: (website: WebsiteName) => void
   ink: { presets: string[]; recent: string[] } // colors to choose from
   onPresets: (presets: string[]) => void
   onPick: (layout: LayoutName, look: Look | null) => void
@@ -140,7 +161,7 @@ const TABS = { layout: 'Layout', background: 'Background' }
 
 /** Everything about how a slide is set up: colors, letters, layout and background. */
 export function TemplatesCard(props: CardProps) {
-  const { design, look: first, strip, ownBackground, fills, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
+  const { design, look: first, strip, ownBackground, fills, whole, onWhole, ink, onPresets, onPick, own, onOwn, onReuse, onColors, onDesign, onClose } = props
   const corner = { right: strip === 'right' ? 108 : 14, below: strip === 'bottom' ? 74 : 0 }
   const [tab, setTab] = useState<keyof typeof TABS>('layout')
   const fonts = useRef<HTMLDivElement>(null)
@@ -150,6 +171,7 @@ export function TemplatesCard(props: CardProps) {
 
   // The pictures follow a moment later, so the wheel never waits for them.
   const calmLook = useDeferredValue(look)
+  const choices = useMemo(() => (whole ? WHOLE : oneSlide(calmLook)), [whole, calmLook])
   const calmPlain = useDeferredValue(plain)
 
   const ownFonts = useOwnFonts()
@@ -228,7 +250,7 @@ export function TemplatesCard(props: CardProps) {
       ) : (
         <>
           {!fills && <p className="note">Your slide stays as it is. The template goes on a new one.</p>}
-          <TemplatePictures look={calmLook} onPick={(layout) => onPick(layout, look)} own={own} onOwn={onOwn} onReuse={onReuse} />
+          <TemplatePictures choices={choices} onPick={(key) => (whole ? onWhole(key as WebsiteName) : onPick(key as LayoutName, look))} own={own} onOwn={onOwn} onReuse={onReuse} />
         </>
       )}
     </Popover>

@@ -175,12 +175,16 @@ export async function styleReady(look: Look) {
   ])
 }
 
+/** Other words for some of those in a template. */
+export type OtherWords = Record<string, string>
+
 /** The things of a template, on a slide. */
-export function makeLayout(name: LayoutName, look: Look, slide: string, measure: Measure): Thing[] {
+export function makeLayout(name: LayoutName, look: Look, slide: string, measure: Measure, other: OtherWords = {}): Thing[] {
   const colors = paletteOf(look)
   const style = styleOf(look)
 
-  const words = (text: string, how: WordStyle, color: Color): Block => {
+  const words = (own: string, how: WordStyle, color: Color): Block => {
+    const text = other[own] ?? own
     const size = measure({ text, ...how })
     const content = { type: 'text' as const, text, ...how, ...size, color: forWords(colors)[color] }
     return {
@@ -206,7 +210,7 @@ export function makeLayout(name: LayoutName, look: Look, slide: string, measure:
         use: 'button',
         color: outline ? colors.ink : colors.main,
         fill: outline ? null : colors.main,
-        words: label,
+        words: other[label] ?? label,
       }),
     box: (left, top, width, height) => {
       const ready = style.button === 'rectangle' ? 'rectangle' : 'rounded'

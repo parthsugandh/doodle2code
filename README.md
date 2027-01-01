@@ -29,7 +29,7 @@ phone or a laptop you can draw with your finger, a mouse or a trackpad, or use w
 
 | What | How it works |
 | --- | --- |
-| Start from scratch | Begin with a template or an empty website instead of the sample one, behind the circle with your letter. |
+| Start from a template | A new website starts with eight to choose from: Business, Portfolio, Shop, App, Restaurant, Event, Course and Studio. Each gives you five slides in one look, with buttons that already go somewhere, and you can change all of it. Slides you add later get a template of their own. |
 | Your own template | Bring a design from PowerPoint, Canva, Figma or anywhere else as a PowerPoint, a PDF or a picture. Every page or slide in it becomes a slide, and its words become real text that you can change, in the closest font there is. Words in a picture or a scan cannot be changed. Charts in a PowerPoint do not come along, but they do in a PDF of it. The file is opened on your own device and goes nowhere. |
 | Your own colors | One, two or three colors of your own, or a ready-made mix, for every slide with a template. The words on them always stay easy to read. |
 | Pictures and words | Add your own photos and text, in one of 24 fonts or a font file of your own, in any color and size, with bold, italic, underline, strikethrough and alignment. Tap the sample's words or pictures to replace them with yours. |

@@ -4,7 +4,7 @@ import { SlideGround } from '../page/SlideGround'
 import { fontsOf, fontsReady, haveFonts } from './fonts'
 import { sizeOfText } from './measure'
 import { PHONE_WIDTH, phoneSlide } from './phone'
-import { PAGE_WIDTH, type Slide } from './site'
+import { isFree, PAGE_WIDTH, type Slide } from './site'
 import type { Thing } from './things'
 import { ThingView } from './ThingView'
 
@@ -13,13 +13,14 @@ type Props = {
   things: Thing[]
   phone: boolean // rearranged for a small screen
   onGo: (slide: string) => void
+  onFill?: (slide: string) => void // only for who makes it: back to a slide that is still empty
 }
 
 const nothing = () => {}
 const PATIENCE = 1500 // ms to wait for fonts; without internet they may never come
 
 /** One web page of the finished website: its slides, joined without a gap. */
-export function Website({ slides, things, phone, onGo }: Props) {
+export function Website({ slides, things, phone, onGo, onFill }: Props) {
   const fonts = useMemo(() => fontsOf(things.filter((t) => slides.some((s) => s.id === t.slide))), [slides, things])
   // Words can only be given a place on a phone once their letters are there.
   const [measurable, setMeasurable] = useState(false)
@@ -119,6 +120,15 @@ export function Website({ slides, things, phone, onGo }: Props) {
           style={{ visibility: phone && !measurable ? 'hidden' : undefined }}
         >
           {phone ? onPhone(slide, i) : asDrawn(slide)}
+          {onFill && !slide.design && isFree({ slides, things }, slide.id) && (
+            <div className="still-empty">
+              <h2>This slide is still empty</h2>
+              <p>Visitors see a blank page here.</p>
+              <button type="button" onClick={() => onFill(slide.id)}>
+                Choose a template
+              </button>
+            </div>
+          )}
         </section>
       ))}
     </PageFrame>

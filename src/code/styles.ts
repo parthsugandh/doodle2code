@@ -27,6 +27,11 @@ main {
   isolation: isolate;
 }
 
+/* So that no thin line shows between two slides. */
+.slide + .slide {
+  margin-top: -1px;
+}
+
 /* Everything you put on a slide: --x and --y are its place, --w and --h its size. */
 .thing {
   position: absolute;

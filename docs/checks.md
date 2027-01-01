@@ -218,3 +218,11 @@ to the login page until you are logged in (the small script at the top of both).
 - [ ] On a phone: tap Draw and draw with your finger. Two or three fingers scroll
 - [ ] Tapping something chooses it, and then dragging moves it
 - [ ] On an iPad nothing changed: the Pencil draws, a finger scrolls
+
+**A template is a whole website now.** Tap your letter, Websites, From a template:
+
+- [ ] Before you pick one, See website says the slide is still empty, and its button brings you back
+- [ ] Pick one: there are five slides, and the buttons on them go to another slide
+- [ ] Change a word, delete a slide and add one. The new slide offers single templates in the same colors
+- [ ] Undo brings the templates back
+- [ ] On a dark slide you can see the phone and share buttons in See website
