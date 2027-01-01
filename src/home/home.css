@@ -656,6 +656,62 @@ h1 span {
     animation: step-in 0.45s var(--spring);
   }
 }
+/* How it works: the steps come in one after the other, and the words of an open step rise into place. */
+@media (prefers-reduced-motion: no-preference) {
+  #guide ol.waiting li {
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+      opacity 0.6s ease-out,
+      translate 0.8s cubic-bezier(0.2, 1.25, 0.4, 1);
+  }
+  #guide ol.waiting li:nth-child(2) {
+    transition-delay: 70ms;
+  }
+  #guide ol.waiting li:nth-child(3) {
+    transition-delay: 140ms;
+  }
+  #guide ol.waiting li:nth-child(4) {
+    transition-delay: 210ms;
+  }
+  #guide ol.waiting li:nth-child(5) {
+    transition-delay: 280ms;
+  }
+  #guide ol.waiting.in li {
+    opacity: 1;
+    translate: none;
+  }
+  #guide summary + div {
+    overflow: hidden;
+  }
+  #guide [open] p {
+    animation: words-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards;
+  }
+  #guide .closing img {
+    opacity: 0;
+    transform: translateX(-16px);
+    transition:
+      opacity 0.25s ease-in,
+      transform 0.3s ease-in;
+  }
+  #guide summary h3 {
+    transition: translate 0.35s var(--spring);
+  }
+  #guide [open] summary h3 {
+    translate: 4px 0;
+  }
+  @media (hover: hover) {
+    #guide summary:hover .step {
+      rotate: -8deg;
+    }
+  }
+}
+@keyframes words-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
 @keyframes step-in {
   from {
     opacity: 0;
