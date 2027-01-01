@@ -64,7 +64,16 @@ export default function App() {
     }
     tourBegun()
     let here = true
+    const giveUp = () => {
+      // Never a blue screen: without the practice website you get your own, as always.
+      if (!here) return
+      history.replaceState(null, '', location.pathname)
+      if (!wasLoggedIn()) return location.assign('/')
+      setTouring(false)
+    }
+    const late = setTimeout(giveUp, 15_000)
     void makePractice().then((practice) => {
+      clearTimeout(late)
       if (!here) return
       // A reload goes on where you were, so the address keeps saying that this is the tour.
       if (location.hash !== TUTORIAL) history.replaceState(null, '', `${location.pathname}${TUTORIAL}`)
@@ -79,9 +88,13 @@ export default function App() {
           setTouring(false)
         },
       })
+    }, () => {
+      clearTimeout(late)
+      giveUp()
     })
     return () => {
       here = false
+      clearTimeout(late)
     }
   }, [touring])
 

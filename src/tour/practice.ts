@@ -104,13 +104,33 @@ const words = (text: string, look: WordStyle, slide: string, left: number, top: 
 
 const QUESTIONS = 'Is this my real website?\nNo, it is only here to practice.\n\nCan I break something?\nNothing at all.'
 
+/** Words are measured inside the app. The practice website is made before the app is there, so it gets a room of its own. */
+async function inRoom<T>(make: () => Promise<T>): Promise<T> {
+  if (document.querySelector('.studio')) return make()
+  const room = Object.assign(document.createElement('div'), { className: 'studio' })
+  room.setAttribute('aria-hidden', 'true')
+  Object.assign(room.style, { position: 'fixed', left: '-10000px', top: '0', visibility: 'hidden', pointerEvents: 'none' })
+  document.body.append(room)
+  try {
+    return await make()
+  } finally {
+    room.remove()
+  }
+}
+
+/** Something that may take long, such as making the logo, is left out rather than waited for. */
+const inTime = <T>(work: Promise<T>, ms: number): Promise<T | undefined> =>
+  Promise.race([work, new Promise<undefined>((done) => setTimeout(() => done(undefined), ms))])
+
 /** A website with one of everything, made in the same way as you would make it. */
-export async function makePractice(): Promise<Practice> {
+export const makePractice = () => inRoom(makeIt)
+
+async function makeIt(): Promise<Practice> {
   const { home, about, contact, yours } = SLIDES
   const [title, body]: WordStyle[] = [{ font: 'heading', face: 'hanken', size: 60 }, { font: 'body', face: 'hanken', size: 22 }]
   const folded: WordStyle = { ...body, size: 20, room: 420, folds: {} as WordStyle['folds'] }
   // Without the fonts the words would be measured wrongly. Without the internet they are still fine to practice on.
-  await Promise.all([title, body].map((look) => fontReady({ ...look, text: 'Aa' }).catch(() => {})))
+  await inTime(Promise.all([title, body].map((look) => fontReady({ ...look, text: 'Aa' }).catch(() => {}))), 2500)
   const [view, mark] = await Promise.all([paint(paintView, 680, 440), paint(paintLogo, 420, 420)])
   const picture = await keepNew(view, 680, 440)
   const slide = (id: string, name: string, part: Partial<Slide> = {}): Slide => ({ id, name, ground: 'empty', height: SLIDE_HEIGHT, starts: false, ...part })
@@ -150,7 +170,7 @@ export async function makePractice(): Promise<Practice> {
   }
   const { route: _, ...still } = made.star
   const parts = [copyThing(still, home)]
-  const logo = await logoFrom(parts).then((cut) => keepLogo(cut, parts)).then(({ logo }) => logo, () => undefined)
+  const logo = await inTime(logoFrom(parts).then((cut) => keepLogo(cut, parts)).then(({ logo }) => logo, () => undefined), 4000)
   const things = Object.fromEntries(Object.entries(made).map(([name, { id }]) => [name, id])) as Record<ThingName, number>
   return { site: { ...site, ...(logo && { logo }) }, things, photo: new File([mark], 'house.png', { type: 'image/png' }) }
 }
