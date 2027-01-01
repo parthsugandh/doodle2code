@@ -5,6 +5,16 @@ import { OUTLINES } from '../shapes'
 const root = find('#cards')
 const stack = [...root.children] as HTMLElement[]
 let stops: number[] = [] // where each card sticks, from the top of the screen
+let heights: number[] = []
+// A dark sheet over each card: fading it in darkens the card as a filter would, but only the graphics card has
+// to do it, while a filter paints the whole card again on every frame of a scroll.
+const shades = stack.map((card) => {
+  const shade = document.createElement('i')
+  shade.className = 'shade'
+  shade.ariaHidden = 'true'
+  card.append(shade)
+  return shade
+})
 
 const shape = OUTLINES[0]
 const flat = (fill: string, more = '') => `<path d="${shape}" fill="${fill}" ${more}/>`
@@ -48,6 +58,7 @@ if (!still) setInterval(() => onScreen() && nextLook(), 2600)
 
 function layout() {
   stops = stack.map((card) => parseFloat(getComputedStyle(card).top))
+  heights = stack.map((card) => card.offsetHeight)
 }
 
 /** A card shrinks and darkens a little while the next one slides over it. */
@@ -55,9 +66,9 @@ function draw() {
   if (still) return
   stack.slice(0, -1).forEach((card, i) => {
     const gap = stack[i + 1].getBoundingClientRect().top - stops[i + 1]
-    const covered = clamp(1 - gap / card.offsetHeight)
+    const covered = clamp(1 - gap / (heights[i] || card.offsetHeight))
     card.style.transform = `scale(${1 - covered * 0.022 * (stack.length - i)})`
-    card.style.filter = covered > 0.02 ? `brightness(${1 - covered * 0.14})` : ''
+    shades[i].style.opacity = covered > 0.02 ? `${covered * 0.14}` : '0'
   })
 }
 

@@ -415,6 +415,10 @@ h1 span {
 .swap h2 {
   grid-area: 1/1;
 }
+/* The buttons flip over as you scroll, each on a layer of its own, so they flip without being painted again. */
+#pills svg {
+  will-change: transform, opacity;
+}
 #pills {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -744,6 +748,15 @@ h1 span {
   border-radius: 34px;
   overflow: hidden;
   box-shadow: 0 -14px 40px -18px #0003;
+  will-change: transform;
+}
+.card > .shade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
 }
 @media (min-height: 760px) {
   #features > h2 {
@@ -1324,7 +1337,7 @@ footer p.wrap {
   display: block;
   width: 74%;
   height: 74%;
-  animation: pop 0.6s var(--spring) backwards;
+  animation: welcome-pop 0.6s var(--spring) backwards;
 }
 .welcome-tiles .welcome-mark {
   background: var(--blue);
@@ -1383,7 +1396,7 @@ footer p.wrap {
     transform: translateY(60px) scale(0.92);
   }
 }
-@keyframes pop {
+@keyframes welcome-pop {
   from {
     transform: scale(0) rotate(-60deg);
   }
