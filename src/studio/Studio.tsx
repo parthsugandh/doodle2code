@@ -4,7 +4,7 @@ import { ColorPicker } from '../draw/ColorPicker'
 import { newHistory, record, redo, undo, type History } from '../draw/history'
 import { DEFAULT_THINNING, type InkPoint } from '../ink/stroke'
 import { burst } from '../mosaic/burst'
-import { throughCurtain } from '../mosaic/curtain'
+import { leaveThroughCurtain, throughCurtain } from '../mosaic/curtain'
 import { PageFrame } from '../page/PageFrame'
 import { wayDown } from '../page/wayDown'
 import { SlideGround } from '../page/SlideGround'
@@ -81,7 +81,6 @@ import { fillSlide, redesign, restyleSite, styleReady, type LayoutName } from '.
 import { Starter, TemplatesCard } from './Templates'
 import { ThingMenu } from './ThingMenu'
 import { Tour, type Stage as TourStage } from '../tour/Tour'
-import { exampleBox, pretendAccount, SLIDES, type Practice } from '../tour/practice'
 import type { Scene } from '../tour/steps'
 import { addStroke, createContent, kindName, kindOf, placeOf, refit, thingAt, type Content, type Thing } from './things'
 import { ThingView } from './ThingView'
@@ -122,8 +121,8 @@ const CANNOT_OPEN: Record<string, string> = {
   OldPowerPoint: 'That is an older kind of PowerPoint. Save it as .pptx or PDF, and try again.',
 }
 
-/** The tour: a practice website in place of yours, and what to do when it is over. */
-export type Touring = { practice: Practice; from: string | null; onEnd: (stoppedAt: string | null) => void }
+/** The tour, over your own drawing page: where you stopped it last time, and what to do when it is over. */
+export type Touring = { from: string | null; onEnd: (stoppedAt: string | null) => void }
 
 export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
@@ -133,7 +132,7 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     if (before === opened.site) return null
     return { before: newHistory(before), dark: opened.site.logo?.light ?? false }
   })
-  const [settings, change] = useSettings(tour ? { inSight: true, draws: false } : undefined)
+  const [settings, change] = useSettings()
   const [tablet] = useState(() => isTablet(thisScreen()))
   const draws = settings.draws ?? tablet
   // On an iPad a finger scrolls, because there is a Pencil to draw with. Anywhere else there is not.
@@ -160,7 +159,6 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
   const [reshaping, setReshaping] = useState<Reshaping | null>(null) // what you circled, as shapes
   const [adding, setAdding] = useState<DOMRect | null>(null)
   const drawnInTour = useRef<number | null>(null) // what you drew during the tour
-  const stash = useRef<History<Site> | null>(null) // the practice website, while the tour shows an empty one
   const [shaping, setShaping] = useState<DOMRect | null>(null)
   const [changing, setChanging] = useState<Changing | null>(null)
   const [designing, setDesigning] = useState<Designing | null>(null)
@@ -219,10 +217,8 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
 
   const site = work.present
   const latest = useRef(site)
-  const [saving, saveNow] = useSaving(opened, site, !!tour)
-  const [, redraw] = useState(0)
-  const [pretend] = useState(() => tour && pretendAccount('you@example.com', tour.practice.site, () => redraw((n) => n + 1)))
-  const real = useSync(opened, making?.before.present ?? site, {
+  const [saving, saveNow] = useSaving(opened, site)
+  const account = useSync(opened, making?.before.present ?? site, {
     busy: making !== null || drawing || !!changing || !!pull || !!linking || !!reshaping || !!opening,
     onReplace: (next) => {
       choose(null)
@@ -236,7 +232,6 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     },
     onNews: (news) => setNotice(NEWS[news]),
   })
-  const account = pretend ?? real
   // Undo can take away the slide you are on, or the thing you chose.
   const sheet = useMemo(() => making && sheetFor(making.dark), [making])
   const slide = sheet ?? site.slides.find((s) => s.id === openSlide) ?? site.slides[0]
@@ -620,10 +615,12 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     setNotice(`Your ${made.slides.length} slides are ready. Tap anything to change it.`)
   }
 
-  /** Puts on the screen what a step of the tour is about. Everything else closes first, so each step begins the same. */
-  function setScene(scene: Scene) {
-    if (!tour) return
-    const { practice } = tour
+  /**
+   * Puts on the screen what a step of the tour is about. It runs on your own website, so it only opens and
+   * closes things and chooses what is there: it never changes your website. What you try yourself, Undo takes back.
+   */
+  function setScene(scene: Scene): boolean {
+    if (!tour) return false
     setMenu(null)
     closeSharing()
     setPicking(null)
@@ -640,67 +637,46 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     setNotice('')
     setTool('pencil')
     setDrawing(false)
-
-    // The templates only show on an empty website, so the practice one waits aside meanwhile.
-    const blank = scene.slide === 'blank'
-    let now = work
-    if (blank) {
-      stash.current ??= work
-      now = newHistory({ ...EMPTY_SITE, name: 'Practice website' })
-    } else if (stash.current) {
-      now = stash.current
-      stash.current = null
-    }
-    if (making && scene.on !== 'logo') {
-      now = making.before
+    if (making) {
+      setWork(making.before)
       setMaking(null)
     }
-    // What the step is about has to be there, even if you deleted it on the way.
-    const missing = (id: number) => !now.present.things.some((t) => t.id === id)
-    const name = scene.reshape ?? (scene.thing !== 'yours' ? scene.thing : undefined)
-    const original = name && practice.site.things.find((t) => t.id === practice.things[name])
-    if (original && missing(original.id)) now = { ...now, present: { ...now.present, things: [...now.present.things, original] } }
-    let mine = drawnInTour.current
-    if (scene.thing === 'yours' && (mine === null || missing(mine))) {
-      const made = addStroke([], null, exampleBox(SLIDES.yours), style, 'smooth', SLIDES.yours)
-      const box = { ...made.things[0], kind: 'button' as const, words: 'My button', fill: style.color }
-      mine = drawnInTour.current = box.id
-      now = { ...now, present: { ...now.present, things: [...now.present.things, box] } }
-    }
-    setWork(now)
-    if (scene.on === 'logo' && !making) makeLogo(now, !now.present.logo)
-
     const website = scene.on === 'website' || scene.on === 'phone'
     setTrying(website)
     setOnPhone(scene.on === 'phone')
     const small = !!scene.small
-    if ((settings.draws ?? false) !== !!scene.draws || isCorner(settings.spot) !== small) {
+    if ((settings.draws ?? tablet) !== !!scene.draws || isCorner(settings.spot) !== small) {
       change({ draws: !!scene.draws, spot: small ? cornerFor(settings.spot) : edgeFor(settings.spot) })
     }
-    if (scene.on !== 'logo') {
-      const id = blank ? EMPTY_SITE.slides[0].id : SLIDES[scene.thing === 'yours' ? 'yours' : scene.slide && scene.slide !== 'blank' ? scene.slide : 'home']
-      setOpenSlide(id)
-      if (!many) setDesk(id)
+    if (!scene.thing) {
+      choose(null)
+      return true
     }
-    const picked = scene.thing === 'yours' ? mine : (scene.thing && practice.things[scene.thing]) ?? null
-    choose(picked)
-    setHeld(picked !== null)
-    if (scene.reshape) {
-      const id = practice.things[scene.reshape]
-      // Reshape begins from what is on the screen, so it waits until the slide is there.
-      setTimeout(() => {
-        const element = document.querySelector<HTMLElement>(`.cell.open .canvas [data-thing="${id}"]`)
-        if (!element) return
-        const box = element.getBoundingClientRect()
-        const around: Point[] = Array.from({ length: 24 }, (_, i) => {
-          const turn = (i / 24) * Math.PI * 2
-          return [box.left + box.width / 2 + Math.cos(turn) * box.width * 0.6, box.top + box.height / 2 + Math.sin(turn) * box.height * 0.6]
-        })
-        void reshape({ targets: [{ kind: 'thing', thing: id, element, box, slide: SLIDES.home }], circle: around })
-      }, 450)
+    // Something of yours to show it on: what you drew in the tour, what you chose, or else the first thing there is.
+    const all = site.things
+    const mine = [drawnInTour.current, chosenId].map((id) => all.find((t) => t.id === id)).find(Boolean)
+    const drawn = (t: Thing) => !t.content // what you drew shows the most
+    const picked = mine ?? all.find((t) => t.slide === slide.id && drawn(t)) ?? all.find(drawn) ?? all.find((t) => t.slide === slide.id) ?? all[0]
+    if (!picked) {
+      choose(null)
+      return false
     }
+    if (picked.slide !== slide.id) {
+      setOpenSlide(picked.slide)
+      if (!many) setDesk(picked.slide)
+    }
+    choose(picked.id)
+    setHeld(true)
+    return true
   }
-  const stage: TourStage = { set: setScene, tap: tapSlide, photo: tour?.practice.photo }
+  const stage: TourStage = { set: setScene, tap: tapSlide }
+  // Your tools go back to how you had them, once the tour is over.
+  const before = useRef({ draws: settings.draws, spot: settings.spot })
+  const endTour = (stoppedAt: string | null) => {
+    setScene({})
+    change(before.current)
+    tour?.onEnd(stoppedAt)
+  }
 
   /** Between the slide you make and See website. */
   function look(on: boolean, from = new DOMRect(innerWidth - 80, 38)) {
@@ -778,19 +754,20 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     }, designing?.step)
   }
 
-  /** To the home page, once your work is safe. */
-  async function goHome() {
+  /** To the home page, once your work is safe. The mosaic tiles grow from the logo on the way. */
+  async function goHome(from: [x: number, y: number]) {
     const kept = await saveNow()
     if (account && account.status !== 'saved') setNotice('Saving…')
     const sent = account ? await account.onLeave() : false
-    if (kept || sent) location.assign('/')
+    if (kept || sent) void leaveThroughCurtain(...from, '/')
     else setNotice('Your work could not be saved, so leaving now would lose it.')
   }
 
   function leaveFor(event: MouseEvent) {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return // in a tab of its own
     event.preventDefault()
-    void goHome()
+    const box = event.currentTarget.getBoundingClientRect()
+    void goHome([event.clientX || box.left + box.width / 2, event.clientY || box.top + box.height / 2])
   }
 
   /** Undo or redo, and show the slide where it happened. */
@@ -992,7 +969,7 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
     setThings(added.things)
     choose(added.id)
     setHeld(false)
-    if (tour && slide.id === SLIDES.yours) drawnInTour.current = added.id
+    if (tour) drawnInTour.current = added.id
     if (!things.some((t) => t.id === added.id)) fresh.current = added.id
     if (settings.recent[0] !== settings.color) {
       const others = settings.recent.filter((c) => c !== settings.color)
@@ -1677,7 +1654,7 @@ export function Studio({ opened, tour }: { opened: Opened; tour?: Touring }) {
           from={tour.from}
           stage={stage}
           changes={work.present}
-          onEnd={tour.onEnd}
+          onEnd={endTour}
         />
       )}
     </div>

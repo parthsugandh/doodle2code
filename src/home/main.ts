@@ -5,7 +5,7 @@ import { moveBar } from '../bar/bar'
 import { swallowInto } from '../mosaic/curtain'
 import { playOpening } from './opening'
 import { setUpPhoneMenu } from './phoneMenu'
-import { warmUpDrawing } from './warmUp'
+import { warmUpDrawing, warmUpOnTheWay } from './warmUp'
 import { find, setUpPause, type Scene } from './scene'
 import { showRisingWords } from './risingWords'
 import { app } from './scenes/app'
@@ -57,7 +57,7 @@ showRisingWords()
 if (wasLoggedIn()) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
   warmUpDrawing()
-}
+} else warmUpOnTheWay()
 layout()
 addEventListener('scroll', wake, { passive: true })
 document.addEventListener('visibilitychange', wake)

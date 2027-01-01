@@ -2,8 +2,8 @@ import { chance, pickBy } from './chance'
 import { BRIGHT, COLOR, SHAPE_NAMES, SHAPES } from './shapes'
 
 const TILE = 118 // px, about
-const GROW = 260 // ms for one tile
-const SPREAD = 200 // ms from the first tile to the last
+const GROW = 220 // ms for one tile
+const SPREAD = 170 // ms from the first tile to the last
 const FULL = 'scale(1.02)' // a little too big, so no gaps show between them
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -108,6 +108,37 @@ export async function openCurtain() {
   }
 }
 
+/** On the way to another page: the tiles grow from your tap until they cover the screen, and then it goes. */
+export async function leaveThroughCurtain(x: number, y: number, to: string) {
+  if (hanging || calm()) return location.assign(to)
+  hanging = true
+  const { curtain, tiles } = hang(x, y)
+  // Coming back with the back button can show this same page again, so the tiles go away then.
+  addEventListener(
+    'pageshow',
+    () => {
+      curtain.remove()
+      hanging = false
+    },
+    { once: true },
+  )
+  try {
+    await all(
+      tiles.map(({ box, face, wait }) => {
+        face.animate([{ transform: 'scale(0) rotate(-60deg)' }, { transform: 'none' }], { duration: GROW, delay: wait, fill: 'backwards' })
+        return box.animate([{ transform: 'scale(0)' }, { transform: FULL }], {
+          duration: GROW,
+          delay: wait,
+          easing: 'cubic-bezier(.2,.9,.3,1)',
+          fill: 'both',
+        })
+      }),
+    )
+  } finally {
+    location.assign(to)
+  }
+}
+
 /** On the way to the drawing app: a blue circle grows from your tap until the screen is blue. */
 export function swallowInto(link: HTMLAnchorElement) {
   link.addEventListener('click', async (event) => {
@@ -125,7 +156,7 @@ export function swallowInto(link: HTMLAnchorElement) {
     addEventListener('pageshow', () => blue.remove(), { once: true })
     try {
       await blue.animate([{ transform: 'scale(0)' }, { transform: 'none' }], {
-        duration: 480,
+        duration: 420,
         easing: 'cubic-bezier(.6,0,.3,1)',
       }).finished
     } finally {

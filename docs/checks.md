@@ -259,16 +259,14 @@ drawing page sends you to the login page (the small script at its top).
 
 **The tutorial.** Tap See tutorial on the home page:
 
-- [ ] Every step lights up the right thing, and the card never lies on it, on a laptop, an iPad both ways, and a phone both ways
-- [ ] A big part, such as the slide, gets the card in a corner
-- [ ] Menus open by themselves (the profile menu, Share, the code, Design, Motion, the slide menu) and close again at the next part
-- [ ] The Motion steps play each way of moving on the practice button
-- [ ] Try steps (draw a box, drag the star, circle to link) say “Done” once you did it, and never go on by themselves
-- [ ] “Step 4 of …” and the part's name are on the card. Back, Next and Skip work on every step
+- [ ] It opens over your own drawing page, quickly, with no other screen in between
+- [ ] About 14 steps, well under five minutes. Each one scrolls to its tool and lights it up, and the card never lies on it
+- [ ] The same on a laptop, an iPad both ways, and a phone both ways
+- [ ] Your website is exactly as it was afterwards, apart from what you drew yourself
+- [ ] With nothing drawn yet, the steps about a drawing tell it in the middle of the screen
 - [ ] Close it halfway and come back with See tutorial: it offers “Go on at step …” and “Start again”
-- [ ] Your own website is exactly as it was afterwards
 - [ ] Sign up with a new email: the tour begins by itself once, the first time you open the drawing page. Log in again, or on another device: it does not
-- [ ] Logged out, See tutorial works too, and the end of it brings you to Sign up
+- [ ] The logo on the drawing page takes you home through the mosaic tiles
 
 **The phone.** On a phone held upright:
 

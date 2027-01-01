@@ -6,7 +6,7 @@ import './tour.css'
 
 /** What the tour can ask of the app: put a scene on the screen. */
 export type Stage = {
-  set: (scene: Scene) => void
+  set: (scene: Scene) => boolean // false when there is nothing on the screen to show it on
   tap: (x: number, y: number) => void
   photo?: File // a picture to pick for you, where a step needs one
 }
@@ -44,7 +44,9 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
   const now = `${id} ${round}`
   const [readyFor, setReadyFor] = useState('') // the step and round that are on the screen now
   const [triedFor, setTriedFor] = useState('') // the step that you tried
-  const ready = readyFor === now
+  const ready = readyFor === now || readyFor === `${now} bare`
+  // Nothing on your page to show it on yet, such as motion before you drew anything: the card tells it in the middle.
+  const bare = readyFor === `${now} bare`
   const tried = triedFor === id
   const changesNow = useRef(changes)
   const before = useRef<Step | undefined>(undefined)
@@ -55,11 +57,6 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
   const shade = useRef<SVGPathElement>(null)
   const block = useRef<HTMLDivElement>(null)
 
-  const go = (to: number) => {
-    const next = steps[to]
-    if (!next) return finish()
-    setPlace({ id: next.id, index: to })
-  }
   const finish = () => {
     keepStop(null)
     onEnd(null)
@@ -68,6 +65,26 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
     if (at > 0) keepStop(step.id)
     onEnd(step.id)
   }
+  const way = useRef(1) // forward or back, for a step that can't be shown and is skipped
+  const go = (to: number) => {
+    const next = steps[to]
+    if (!next) return to < 0 ? undefined : finish()
+    way.current = to >= at ? 1 : -1
+    setPlace({ id: next.id, index: to })
+  }
+  const goRef = useRef(go)
+  useEffect(() => {
+    goRef.current = go
+  })
+  // A step about something that is not on your page, such as the templates on a website that has slides already.
+  const skip = () => {
+    if (at === 0 || at === steps.length - 1) return
+    goRef.current(at + way.current)
+  }
+  const skipRef = useRef(skip)
+  useEffect(() => {
+    skipRef.current = skip
+  })
 
   // Each step puts its scene on the screen and opens what is hidden, one button after the other.
   useEffect(() => {
@@ -80,7 +97,10 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
     void (async () => {
       if (!stays) {
         await closeAll(stop)
-        stage.set(step.scene)
+        if (!stage.set(step.scene)) {
+          if (!stop()) setReadyFor(`${step.id} ${round} bare`)
+          return
+        }
         await pause(step.scene.reshape ? 1300 : 420)
       }
       // Staying in the same menu, only what the last step did not open yet is pressed.
@@ -88,6 +108,12 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
       for (const name of opened) if (stop() || !(await press(name, stop, stage))) break
       for (const name of step.press ?? []) if (stop() || !(await press(name, stop, stage))) break
       if (stop()) return
+      // It comes to you: the page scrolls to what the step is about.
+      const first = step.target.map((name) => find(name)).find(Boolean)
+      first?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest', inline: 'nearest' })
+      if (step.target.length > 0 && !first) await pause(500)
+      if (stop()) return
+      if (step.target.length > 0 && !step.target.some((name) => find(name))) return skipRef.current()
       baseline.current = changesNow.current
       setReadyFor(`${step.id} ${round}`)
     })()
@@ -129,12 +155,12 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
       frame = requestAnimationFrame(follow)
       if (!card.current || !ring.current || !shade.current || !block.current) return
       const screen = { width: innerWidth, height: innerHeight }
-      const target = step.target.length > 0 ? light(step.target) : null
+      const target = step.target.length > 0 && !bare ? light(step.target) : null
       const memory = last.current
-      if (step.target.length > 0 && !target && ready) {
+      if (step.target.length > 0 && !bare && !target && ready) {
         // It went away, because you closed its menu or the screen turned: open it again, a few times at most.
         memory.missing += 1
-        if (memory.missing > 150 && memory.tries < TRIES) {
+        if (memory.missing > 90 && memory.tries < TRIES) {
           memory.missing = 0
           memory.tries += 1
           before.current = undefined
@@ -175,7 +201,7 @@ export function Tour({ about, from, stage, changes, onEnd }: Props) {
     }
     follow()
     return () => cancelAnimationFrame(frame)
-  }, [step, ready])
+  }, [step, ready, bare])
 
   // A try that waits for something to show up, such as the code of what you drew.
   useEffect(() => {

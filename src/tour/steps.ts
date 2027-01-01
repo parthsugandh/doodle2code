@@ -1,4 +1,6 @@
-import type { SlideName, ThingName } from './practice'
+/** Names from the time the tour had a website of its own. Now a slide is yours, and so is what it chooses. */
+type SlideName = string
+type ThingName = string
 
 /** What you draw with here. */
 export type Hand = 'pencil' | 'mouse' | 'finger'
@@ -1474,7 +1476,58 @@ export function stepsFor(about: About): Step[] {
     ],
   }
 
-  return SECTIONS.flatMap((section) => all[section].filter((step) => step !== false).map((step) => ({ ...step, section })))
+  const every = SECTIONS.flatMap((section) => all[section].filter((step) => step !== false).map((step) => ({ ...step, section })))
+  // A few minutes for the main tools. It runs on your own website, so it shows and opens, and presses nothing for you.
+  const main = MAIN.flatMap((id) => every.find((step) => step.id === id) ?? [])
+  return main.map((step) => ({ ...step, press: undefined, ...CHANGED[step.id]?.(about) }))
+}
+
+/** The steps of the tour, in order: the main thing of each part, no more. About a minute and a half. */
+export const MAIN = [
+  'welcome',
+  'template', // only on a new, empty website
+  'draw',
+  'try-drawing',
+  'kind',
+  'add-words',
+  'motion',
+  'link',
+  'slides',
+  'design',
+  'logo',
+  'see-website',
+  'share',
+  'finish',
+]
+
+/** What the short tour says differently, now that it is your own website. */
+const CHANGED: Record<string, (about: About) => Partial<Step>> = {
+  welcome: () => ({
+    text: 'You draw, and it becomes a real website. This short tour shows the main tools, right here on your page.',
+  }),
+  'try-drawing': ({ hand }) => ({
+    title: 'Draw',
+    text: 'Pick a color and a thickness here. The eraser and Undo are right next to them.',
+    tries: {
+      ask: `Try it: draw a wide box with ${{ pencil: 'your Pencil', mouse: 'your mouse', finger: 'one finger' }[hand]}. Undo takes it away again.`,
+      well: 'Nice. A wide box becomes a button by itself.',
+    },
+  }),
+  'add-words': () => ({
+    title: 'Words, pictures and shapes',
+    text: 'Add words, a photo, or a ready-made button or shape, for what you don’t want to draw.',
+    target: ['.add-tools'],
+  }),
+  kind: () => ({
+    title: 'Your drawing works',
+    text: 'Choose a drawing, and its menu says what it is: a button, an icon or a box. Color, effects and 3D are there too.',
+  }),
+  link: () => ({ text: 'Choose anything and pull its round arrow to a slide, or tap it for a web address.' }),
+  motion: () => ({ text: 'Choose anything, then “Motion”: how it comes into view, and what it does when someone taps it.' }),
+  finish: () => ({
+    title: 'You’re ready',
+    text: 'It saves by itself. Your letter at the top has your websites and account. “See tutorial” on the home page shows this again.',
+  }),
 }
 
 /** Whether what is open for one step can stay open for the next. Then only the light moves. */
