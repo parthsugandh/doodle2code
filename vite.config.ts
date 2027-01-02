@@ -48,15 +48,16 @@ export async function start(address) {
 }
 
 /**
- * Coming from the home page, the drawing page lays the same tiles the home page left on the screen with its very
- * first frame, before its own code has arrived, so going from one to the other shows no empty moment between them.
+ * Going between the home page and the drawing app, the next page lays the same tiles the last one left on the
+ * screen with its very first frame, before its own code has arrived, so there is no empty moment between them.
+ * Should its code never come, they go by themselves after ten seconds.
  */
 const earlyTiles: Plugin = {
   name: 'early-tiles',
   transformIndexHtml(_, { path }) {
-    if (!path.startsWith('/draw/')) return
+    if (!['/draw/index.html', '/index.html'].includes(path)) return
     const lay = `(${layTiles})(${[BRIGHT, COLOR.ink, Object.values(SHAPES), TILE, FULL].map((x) => JSON.stringify(x)).join(',')})`
-    const script = `try{if(Date.now()-Number(sessionStorage.getItem(${JSON.stringify(ARRIVING)}))<8e3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const c=${lay};c.dataset.early='';document.body.append(c)}}catch{}`
+    const script = `try{if(Date.now()-Number(sessionStorage.getItem(${JSON.stringify(ARRIVING)}))<8e3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const c=${lay};c.dataset.early='';document.body.append(c);setTimeout(()=>c.remove(),1e4)}}catch{}`
     return [{ tag: 'script', children: script, injectTo: 'body-prepend' }]
   },
 }

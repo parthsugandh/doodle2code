@@ -92,11 +92,7 @@ export function hangCurtain() {
   if (hanging || waiting || !root.classList.contains('opening')) return
   // Coming from the home page, the tiles were already laid as the page loaded, just as the home page left them.
   const early = document.querySelector<HTMLElement>('.curtain[data-early]')
-  try {
-    sessionStorage.removeItem(ARRIVING)
-  } catch {
-    // Storage is turned off.
-  }
+  forget()
   if (!early && calm()) return
   hanging = true
   root.classList.remove('opening')
@@ -114,6 +110,11 @@ export async function openCurtain() {
   root.classList.remove('opening')
   if (!now) return
   const { curtain, tiles } = await now
+  await fallAway(curtain, tiles)
+}
+
+/** The tiles turn and shrink away, one after the other from where they began, and show the page under them. */
+async function fallAway(curtain: HTMLElement, tiles: Tile[]) {
   try {
     await quiet()
     await nextFrame()
@@ -133,10 +134,39 @@ export async function openCurtain() {
   }
 }
 
+/**
+ * Back on the home page from the drawing app: the tiles the drawing app left were laid again with the page's first
+ * frame, and once the page is ready they fall away, starting from its logo, where you tapped.
+ */
+export async function revealHome(from: Element | null) {
+  const early = document.querySelector<HTMLElement>('.curtain[data-early]')
+  forget()
+  if (!early) return
+  hanging = true
+  const spot = from?.getBoundingClientRect()
+  const [x, y] = spot ? [spot.left + spot.width / 2, spot.top + spot.height / 2] : [innerWidth / 2, innerHeight / 2]
+  await fallAway(early, timed(early, x, y))
+}
+
+function forget() {
+  try {
+    sessionStorage.removeItem(ARRIVING)
+  } catch {
+    // Storage is turned off.
+  }
+}
+
 /** On the way to another page: the tiles grow from your tap until they cover the screen, and then it goes. */
-export async function leaveThroughCurtain(x: number, y: number, to: string) {
+export async function leaveThroughCurtain(x: number, y: number, to: string, handOff = false) {
   if (hanging || calm()) return location.assign(to)
   hanging = true
+  // The next page lays the same tiles as it loads, and takes them away once it is ready.
+  if (handOff)
+    try {
+      sessionStorage.setItem(ARRIVING, String(Date.now()))
+    } catch {
+      // Storage is turned off: the next page simply appears.
+    }
   const { curtain, tiles } = await hang(x, y)
   // Coming back with the back button can show this same page again, so the tiles go away then.
   addEventListener(
@@ -164,11 +194,6 @@ export function swallowInto(link: HTMLAnchorElement) {
     // Pressed with a keyboard, a click has no place of its own.
     const x = event.clientX || box.left + box.width / 2
     const y = event.clientY || box.top + box.height / 2
-    try {
-      sessionStorage.setItem(ARRIVING, String(Date.now()))
-    } catch {
-      // Storage is turned off: the drawing page grows its own tiles then.
-    }
-    void leaveThroughCurtain(x, y, link.href)
+    void leaveThroughCurtain(x, y, link.href, true)
   })
 }

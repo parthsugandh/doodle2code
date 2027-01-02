@@ -259,7 +259,7 @@ drawing page sends you to the login page (the small script at its top).
 
 **Transitions.**
 
-- [ ] The logo on the drawing page takes you home through the mosaic tiles
+- [ ] The logo on the drawing page takes you home through the mosaic tiles: they grow from the logo, stay while the home page loads, with no empty or white moment, and fall away from the home page's logo
 - [ ] On the home page, How it works, Features, What’s next and Questions glide to their part, and a line grows under them with a mouse
 - [ ] Log in and Sign up come through the mosaic tiles, from where you tapped. The back button brings the home page back without tiles
 

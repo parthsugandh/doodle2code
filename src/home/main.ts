@@ -2,7 +2,7 @@ import '@fontsource-variable/host-grotesk/wght.css'
 import '@fontsource/caveat/600.css'
 import { wasLoggedIn } from '../account/loggedIn'
 import { moveBar } from '../bar/bar'
-import { swallowInto } from '../mosaic/curtain'
+import { revealHome, swallowInto } from '../mosaic/curtain'
 import { playOpening } from './opening'
 import { setUpGuideMotion } from './guideMotion'
 import { setUpHeaderMotion } from './headerMotion'
@@ -74,7 +74,7 @@ new ResizeObserver(layout).observe(find('#tiles'))
 const fonts = Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 1200))])
 void fonts
   .then(layout)
-  .then(() => playOpening(logoTile))
+  .then(() => Promise.all([revealHome(document.querySelector('.top a[href="/"]')), playOpening(logoTile)]))
   .then(() => {
     startMosaic()
     wake()

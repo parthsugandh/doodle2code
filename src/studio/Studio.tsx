@@ -690,7 +690,7 @@ export function Studio({ opened }: { opened: Opened }) {
     const kept = await saveNow()
     if (account && account.status !== 'saved') setNotice('Saving…')
     const sent = account ? await account.onLeave() : false
-    if (kept || sent) void leaveThroughCurtain(...from, '/')
+    if (kept || sent) void leaveThroughCurtain(...from, '/', true)
     else setNotice('Your work could not be saved, so leaving now would lose it.')
   }
 
