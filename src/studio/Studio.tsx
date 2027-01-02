@@ -686,12 +686,16 @@ export function Studio({ opened }: { opened: Opened }) {
   }
 
   /** To the home page, once your work is safe. The mosaic tiles grow from the logo on the way. */
-  async function goHome(from: [x: number, y: number]) {
-    const kept = await saveNow()
-    if (account && account.status !== 'saved') setNotice('Saving…')
-    const sent = account ? await account.onLeave() : false
-    if (kept || sent) void leaveThroughCurtain(...from, '/', true)
-    else setNotice('Your work could not be saved, so leaving now would lose it.')
+  function goHome(from: [x: number, y: number]) {
+    // The tiles grow over the page the moment you tap, while your work is saved under them.
+    const saved = (async () => {
+      const kept = await saveNow()
+      if (account && account.status !== 'saved') setNotice('Saving…')
+      const sent = account ? await account.onLeave() : false
+      if (!kept && !sent) setNotice('Your work could not be saved, so leaving now would lose it.')
+      return kept || sent
+    })()
+    void leaveThroughCurtain(...from, '/', true, saved)
   }
 
   function leaveFor(event: MouseEvent) {

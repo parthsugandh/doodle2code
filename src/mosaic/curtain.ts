@@ -157,16 +157,9 @@ function forget() {
 }
 
 /** On the way to another page: the tiles grow from your tap until they cover the screen, and then it goes. */
-export async function leaveThroughCurtain(x: number, y: number, to: string, handOff = false) {
-  if (hanging || calm()) return location.assign(to)
+export async function leaveThroughCurtain(x: number, y: number, to: string, handOff = false, ready: Promise<boolean> = Promise.resolve(true)) {
+  if (hanging || calm()) return (await ready) && location.assign(to)
   hanging = true
-  // The next page lays the same tiles as it loads, and takes them away once it is ready.
-  if (handOff)
-    try {
-      sessionStorage.setItem(ARRIVING, String(Date.now()))
-    } catch {
-      // Storage is turned off: the next page simply appears.
-    }
   const { curtain, tiles } = await hang(x, y)
   // Coming back with the back button can show this same page again, so the tiles go away then.
   addEventListener(
@@ -177,13 +170,18 @@ export async function leaveThroughCurtain(x: number, y: number, to: string, hand
     },
     { once: true },
   )
-  try {
-    await grow(tiles)
-  } finally {
-    location.assign(to)
-  }
+  // The tiles start at once, and anything that has to happen first, like saving, happens while they grow.
+  const [, go] = await Promise.all([grow(tiles).catch(() => {}), ready.catch(() => false)])
+  if (!go) return fallAway(curtain, tiles) // staying: the page shows again
+  // The next page lays the same tiles as it loads, and takes them away once it is ready.
+  if (handOff)
+    try {
+      sessionStorage.setItem(ARRIVING, String(Date.now()))
+    } catch {
+      // Storage is turned off: the next page simply appears.
+    }
+  location.assign(to)
 }
-
 
 /** On the way to the drawing app: the mosaic tiles grow from your tap, and the drawing page opens behind the same tiles. */
 export function swallowInto(link: HTMLAnchorElement) {
