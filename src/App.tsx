@@ -1,18 +1,31 @@
 import { useEffect, useState } from 'react'
 import { wasLoggedIn } from './account/loggedIn'
 import { hangCurtain, openCurtain } from './mosaic/curtain'
+import { isGuestVisit } from './studio/guest'
+import { fontsAsGuest } from './studio/ownFonts'
+import { pictureAsGuest } from './studio/pictures'
 import { openSite, type OpenAccount, type Opened } from './studio/save'
-import type { Site } from './studio/site'
+import { SAMPLE_SITE, type Site } from './studio/site'
 import { Studio } from './studio/Studio'
 import { hasWork } from './studio/sync'
 
 const PATIENCE = 2000 // ms to wait for the website in your account; after that it comes in as soon as it is there
 
 let opening: Promise<Opened> | undefined
+
+// A guest gets the sample website, and nothing on this device is read or written: not even someone else's work.
+const guest = isGuestVisit(location.search, wasLoggedIn())
+if (guest) {
+  pictureAsGuest()
+  fontsAsGuest()
+  opening = Promise.resolve({ site: SAMPLE_SITE, safe: false })
+}
 // The account part is large, so it starts to load right away, while the website on this device is read.
 let connecting: Promise<typeof import('./account/connect')> | undefined
 const loadConnect = () => (connecting ??= import('./account/connect'))
 if (wasLoggedIn()) void loadConnect().catch(() => {})
+// Someone who is logged in and came by the guest address simply gets their own work, at the usual address.
+if (wasLoggedIn() && isGuestVisit(location.search)) history.replaceState(null, '', location.pathname + location.hash)
 
 /** Opens the website on this device. When there is nothing here yet, it first looks in your account. */
 async function openAll(): Promise<Opened> {
@@ -67,5 +80,5 @@ export default function App() {
     if (opened) openCurtain()
   }, [opened])
 
-  return opened && <Studio opened={opened} />
+  return opened && <Studio opened={opened} guest={guest} />
 }

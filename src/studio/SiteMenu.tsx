@@ -20,6 +20,7 @@ type Props = {
   anchor: DOMRect
   saving: boolean
   account: AccountView | null // null while nobody is logged in
+  guest?: boolean // trying it without an account, so nothing is kept
   name: string // of the website on screen
   onRename: (name: string) => void
   onOpen: (id: string) => void // another website from your account
@@ -35,12 +36,14 @@ type Name = 'websites' | 'account'
 
 /** Behind the circle with your letter: your websites, and your account. Opening one closes the other. */
 export function MenuCard(props: Props) {
-  const { anchor, saving, account, name, onRename, onOpen, onBringBack, onEmpty, onSample, inSight, onInSight, onClose } = props
+  const { anchor, saving, account, guest, name, onRename, onOpen, onBringBack, onEmpty, onSample, inSight, onInSight, onClose } = props
   const [open, setOpen] = useState<Name | null>(null)
   const [older, setOlder] = useState(false)
   const problem = account
     ? PROBLEM[account.status]
-    : !saving && 'This browser is not saving your work. Leaving or reloading will lose it.'
+    : guest
+      ? 'You’re a guest, so nothing you make is saved. Leaving or reloading starts over. Sign up to keep your work.'
+      : !saving && 'This browser is not saving your work. Leaving or reloading will lose it.'
   const list = listOf(name, account)
   const count = list.length === 1 ? '1 website' : `${list.length} websites`
   const back = () => {
@@ -88,7 +91,7 @@ export function MenuCard(props: Props) {
         <Section
           {...section('account')}
           title="Account"
-          note={account?.email ?? 'Not logged in'}
+          note={account?.email ?? (guest ? 'Trying it as a guest' : 'Not logged in')}
           icon={account?.initial || <PersonIcon />}
         >
           <div className="menu-rows">
@@ -105,7 +108,19 @@ export function MenuCard(props: Props) {
                 <span className="switch" />
               </button>
             )}
-            {!account && (
+            {!account && guest && (
+              <>
+                <a className="menu-row" href="/signup/">
+                  <PersonIcon />
+                  Sign up to keep your work
+                </a>
+                <a className="menu-row" href="/login/">
+                  <PersonIcon />
+                  Log in
+                </a>
+              </>
+            )}
+            {!account && !guest && (
               <a className="menu-row" href="/login/">
                 <PersonIcon />
                 Log in or sign up

@@ -48,6 +48,13 @@ export function visitPictures(from: NonNullable<typeof source>) {
 }
 let visiting = false
 
+/** For a guest: pictures live only while the page is open, and none from this device are shown. */
+export function pictureAsGuest() {
+  visiting = true
+  guest = true
+}
+let guest = false
+
 export const getPicture = (name: string) => get<Blob>(name, store()).catch(() => undefined)
 export const keepPicture = (name: string, file: Blob) => set(name, file, store()).catch(() => {})
 
@@ -96,6 +103,8 @@ export async function addPicture(file: Blob, use: 'photo' | 'page' = 'photo'): P
 export async function keepNew(ready: Blob, width: number, height: number): Promise<Added> {
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   shown.set(name, Promise.resolve(URL.createObjectURL(ready)))
+  // A guest knows nothing is kept, so there is no need to warn that this is not.
+  if (guest) return { file: name, width, height, saved: true }
   const saved = await set(name, ready, store()).then(
     () => true,
     () => false,

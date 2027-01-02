@@ -119,7 +119,8 @@ const CANNOT_OPEN: Record<string, string> = {
   OldPowerPoint: 'That is an older kind of PowerPoint. Save it as .pptx or PDF, and try again.',
 }
 
-export function Studio({ opened }: { opened: Opened }) {
+/** `guest` is someone trying it without an account: nothing they make is kept. */
+export function Studio({ opened, guest = false }: { opened: Opened; guest?: boolean }) {
   const [work, setWork] = useState(() => newHistory(opened.site))
   // While you make your logo: how everything was, for when you change your mind. A reload halfway goes on with it.
   const [making, setMaking] = useState<Making | null>(() => {
@@ -127,7 +128,7 @@ export function Studio({ opened }: { opened: Opened }) {
     if (before === opened.site) return null
     return { before: newHistory(before), dark: opened.site.logo?.light ?? false }
   })
-  const [settings, change] = useSettings()
+  const [settings, change] = useSettings(!guest)
   const [tablet] = useState(() => isTablet(thisScreen()))
   const draws = settings.draws ?? tablet
   // On an iPad a finger scrolls, because there is a Pencil to draw with. Anywhere else there is not.
@@ -157,7 +158,8 @@ export function Studio({ opened }: { opened: Opened }) {
   const [changing, setChanging] = useState<Changing | null>(null)
   const [designing, setDesigning] = useState<Designing | null>(null)
   const designs = useRef(0) // counts, so that every time is its own step to undo
-  const [notice, setNotice] = useState('')
+  // A guest hears once, right away, that nothing is kept.
+  const [notice, setNotice] = useState(guest ? 'You’re a guest. Try anything, but nothing you make is saved.' : '')
   const [opening, setOpening] = useState('') // what to say while a template is being opened
   const writing = useRef(0) // goes up when you finish writing, so that undo never goes back further
   const pictureInput = useRef<HTMLInputElement>(null)
@@ -687,6 +689,8 @@ export function Studio({ opened }: { opened: Opened }) {
 
   /** To the home page, once your work is safe. The mosaic tiles grow from the logo on the way. */
   function goHome(from: [x: number, y: number]) {
+    // A guest's work is never kept, so there is nothing to wait for.
+    if (guest) return void leaveThroughCurtain(...from, '/', true)
     // The tiles grow over the page the moment you tap, while your work is saved under them.
     const saved = (async () => {
       const kept = await saveNow()
@@ -920,7 +924,7 @@ export function Studio({ opened }: { opened: Opened }) {
       // Our logo is the way home while you make it.
       <a className="brand glass" href="/" draggable={false} onClick={leaveFor}>
         <Logo alt="doodle2code, back to the home page" />
-        {!saving && <span className="unsaved">Not saved</span>}
+        {guest ? <span className="unsaved guest">Guest</span> : !saving && <span className="unsaved">Not saved</span>}
       </a>
     )
   const links = menuOf({ slides: site.slides })
@@ -1221,6 +1225,7 @@ export function Studio({ opened }: { opened: Opened }) {
               anchor={menu}
               saving={saving}
               account={account}
+              guest={guest}
               name={site.name ?? account?.name ?? 'My website'}
               onRename={(name) => update((all) => ({ ...all, name }))}
               onOpen={(id) => void switchTo(account!.onOpen(id))}
@@ -1232,7 +1237,7 @@ export function Studio({ opened }: { opened: Opened }) {
               onClose={closeMenu}
             />
           )}
-          {!sheet && !welcomed && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
+          {!sheet && !welcomed && !notice && !circling && tool !== 'reshape' && !drawing && !linking && !pull && things.length === 0 && !isBlank && (
             <p
               className={`hint at-${settings.spot}`}
               onAnimationEnd={() => setWelcomed(true)}

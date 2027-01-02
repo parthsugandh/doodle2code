@@ -957,6 +957,11 @@ a.brand:active {
   font-weight: 600;
 }
 
+/* Someone trying it without an account: calm, not a warning, because they know nothing is kept. */
+.unsaved.guest {
+  background: #101010;
+}
+
 .brand img {
   display: block;
   height: 26px;

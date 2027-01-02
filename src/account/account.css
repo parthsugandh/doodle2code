@@ -287,6 +287,11 @@ a.go {
   font-weight: 600;
 }
 
+.switch-view.guest {
+  margin-top: 0;
+  color: var(--quiet);
+}
+
 /* The mosaic */
 .account-wall {
   position: sticky;

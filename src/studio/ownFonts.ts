@@ -111,8 +111,15 @@ export function openOwnFonts() {
   }))
 }
 
+/** For a guest: fonts are there while the page is open, and none from this device are shown. */
+export function fontsAsGuest() {
+  guest = true
+}
+let guest = false
+
 // With storage turned off, even asking for it throws. That must not take the app down.
 async function readKept(): Promise<Kept[]> {
+  if (guest) return []
   try {
     return await values<Kept>(store())
   } catch {
@@ -158,6 +165,7 @@ export function onFontsChange(watcher: () => void) {
 const changes = new Set<() => void>()
 
 async function keep(font: Kept): Promise<boolean> {
+  if (guest) return true // a guest knows nothing is kept, so there is no need to warn
   try {
     await set(keyOf(font), font, store())
     return true
@@ -220,7 +228,7 @@ export async function removeFont(family: string) {
   families = families.filter((name) => name !== family)
   tell()
   try {
-    await delMany(keys, store())
+    if (!guest) await delMany(keys, store()) // a guest's were never kept, and the same name here may be someone else's
   } catch {
     // Nothing was kept, so there is nothing to take out.
   }

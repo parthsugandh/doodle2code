@@ -8,10 +8,12 @@
     <link rel="apple-touch-icon" href="/src/assets/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      // You log in first. This only picks the page; what someone can reach is decided by the server.
+      // You log in first, or try it as a guest (/draw/?guest), when nothing is saved.
+      // This only picks the page; what someone can reach is decided by the server.
       const logInFirst = () => {
         try {
-          if (!localStorage.getItem('doodle2code.account')) location.replace('/login/' + location.hash)
+          const guest = new URLSearchParams(location.search).has('guest')
+          if (!guest && !localStorage.getItem('doodle2code.account')) location.replace('/login/' + location.hash)
         } catch {} // storage is turned off, so nobody could stay logged in
       }
       logInFirst()

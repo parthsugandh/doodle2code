@@ -1,6 +1,9 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import logo from '../assets/logo.svg'
+import { warmUpDrawing } from '../home/warmUp'
+import { leaveThroughCurtain } from '../mosaic/curtain'
+import { GUEST_PAGE } from '../studio/guest'
 import { AccountWall } from './AccountWall'
 import { arrival, cloud, hasGoogle } from './cloud'
 import { emailProblem, passwordProblem, SHORTEST_PASSWORD } from './check'
@@ -238,6 +241,7 @@ export function Account() {
                 {isNew && <>Already have an account? {to('/login/', 'Log in')}</>}
                 {view === '/forgot/' && to('/login/', 'Back to log in')}
               </p>
+              {wantsPassword && wantsEmail && <TryAsGuest />}
             </>
           )}
         </div>
@@ -250,6 +254,25 @@ export function Account() {
       </main>
       <AccountWall filled={typed} />
     </div>
+  )
+}
+
+/** The drawing page without an account. The mosaic tiles grow from your tap, and it opens behind the same tiles. */
+function TryAsGuest() {
+  function go(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button > 0) return
+    event.preventDefault()
+    const box = event.currentTarget.getBoundingClientRect()
+    void leaveThroughCurtain(event.clientX || box.left + box.width / 2, event.clientY || box.top + box.height / 2, GUEST_PAGE, true)
+  }
+  return (
+    <p className="switch-view guest">
+      Just looking?{' '}
+      <a href={GUEST_PAGE} onClick={go} onPointerEnter={() => warmUpDrawing(true)} onFocus={() => warmUpDrawing(true)}>
+        Try it as a guest
+      </a>
+      . Nothing you make is saved.
+    </p>
   )
 }
 

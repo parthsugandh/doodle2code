@@ -3,6 +3,7 @@ import '@fontsource/caveat/600.css'
 import { wasLoggedIn } from '../account/loggedIn'
 import { moveBar } from '../bar/bar'
 import { revealHome, swallowInto } from '../mosaic/curtain'
+import { GUEST_PAGE } from '../studio/guest'
 import { playOpening } from './opening'
 import { setUpGuideMotion } from './guideMotion'
 import { setUpHeaderMotion } from './headerMotion'
@@ -61,6 +62,11 @@ showRisingWords()
 if (wasLoggedIn()) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/draw/"]')) swallowInto(link)
   warmUpDrawing()
+} else {
+  // A visitor can try it right away as a guest, when nothing is saved. Try it now means just that.
+  const tryNow = document.querySelector<HTMLAnchorElement>('#guide a.cta[href="/draw/"]')
+  if (tryNow) tryNow.href = GUEST_PAGE
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href="${GUEST_PAGE}"]`)) swallowInto(link)
 }
 warmUpOnTheWay()
 layout()

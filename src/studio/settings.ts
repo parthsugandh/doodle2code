@@ -37,11 +37,12 @@ export type Settings = typeof DEFAULTS
 
 const STORAGE_KEY = 'doodle2code.studio'
 
-/** Your tools, remembered on this iPad between visits. */
-export function useSettings() {
-  const [settings, setSettings] = useState(load)
+/** Your tools, remembered on this iPad between visits. A guest starts with the usual ones, and nothing is remembered. */
+export function useSettings(remember = true) {
+  const [settings, setSettings] = useState(() => load(remember))
 
   useEffect(() => {
+    if (!remember) return
     // Saving makes the browser wait, so do it once things have settled, not mid-animation.
     const timer = setTimeout(() => {
       try {
@@ -51,17 +52,17 @@ export function useSettings() {
       }
     }, 800)
     return () => clearTimeout(timer)
-  }, [settings])
+  }, [settings, remember])
 
   const change = (part: Partial<Settings>) => setSettings((all) => ({ ...all, ...part }))
   return [settings, change] as const
 }
 
-function load(): Settings {
+function load(remember: boolean): Settings {
   try {
     // A phone is so small that a slide begins at its biggest there.
     const zoom = innerWidth < 600 ? ZOOM.most : DEFAULTS.zoom
-    const stored = localStorage.getItem(STORAGE_KEY)
+    const stored = remember ? localStorage.getItem(STORAGE_KEY) : null
     const all: Settings = { ...DEFAULTS, zoom, ...JSON.parse(stored ?? '{}') }
     if (!(all.zoom >= ZOOM.least && all.zoom <= ZOOM.most)) all.zoom = zoom
     return all.zoom > 1 && isUpright(all.strip) ? { ...all, strip: 'top', stripHome: all.strip } : all
